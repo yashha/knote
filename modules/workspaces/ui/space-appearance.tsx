@@ -17,11 +17,13 @@ export function SpaceIcon({
   icon,
   color = "none",
   size = 17,
+  emojiSize,
   className = "",
 }: {
   icon: string;
   color?: string;
   size?: number;
+  emojiSize?: number;
   className?: string;
 }) {
   // An uploaded image (#251) fills the square; the colour does not show.
@@ -36,7 +38,7 @@ export function SpaceIcon({
       className={`space-icon space-color-${spaceColors.some(([value]) => value === color) ? color : "none"} ${className}`.trim()}
       aria-hidden="true"
     >
-      <PageIcon name={icon} size={size} />
+      <PageIcon name={icon} size={size} emojiSize={emojiSize} />
     </span>
   );
 }
@@ -46,14 +48,16 @@ export function SpaceIcon({
 export function SubspaceIcon({
   space,
   size = 17,
+  emojiSize,
   className = "",
 }: {
   space: { icon?: string | null; icon_color?: string | null };
   size?: number;
+  emojiSize?: number;
   className?: string;
 }) {
   if (!hasOwnSpaceIcon(space)) return <FolderSimple size={size} className={`subspace-folder-icon ${className}`.trim()} aria-hidden />;
-  return <SpaceIcon icon={space.icon!} color={space.icon_color ?? "none"} size={size} className={`subspace-own-icon ${className}`.trim()} />;
+  return <SpaceIcon icon={space.icon!} color={space.icon_color ?? "none"} size={size} emojiSize={emojiSize} className={`subspace-own-icon ${className}`.trim()} />;
 }
 export function SpaceAppearance({
   icon,

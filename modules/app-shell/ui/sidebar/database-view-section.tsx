@@ -7,7 +7,7 @@
 // (sidebar-home.tsx); asked again when the live signal names the database.
 import { useCallback, useState } from "react";
 import { Lock } from "@phosphor-icons/react";
-import { api, reportError, PageIcon, SIDEBAR_LIST_ICON } from "@/modules/ui/ui/ui";
+import { api, reportError, PageIcon, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import { useAbortableTask } from "@/modules/ui/ui/use-abortable-task";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { localDay, localZone } from "@/modules/ui/ui/format";
@@ -79,7 +79,7 @@ export function DatabaseViewSection({ shell, section, label }: { shell: ShellMod
           // The address opens it (the hash route); the drawer closes.
           onClick={() => setMobile(false)}
         >
-          <PageIcon name={shownPageIcon("", "document")} size={SIDEBAR_LIST_ICON} />
+          <PageIcon name={shownPageIcon("", "document")} size={SIDEBAR_PAGE_ICON} />
           <span>{row.title || t("Ohne Titel", "Untitled")}</span>
         </a>
       ))}

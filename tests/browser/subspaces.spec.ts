@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createdResult } from "../helpers/created-result";
 
-// Sub-spaces (#818): "Unterbereich hinzufügen" at the end of a space opens
-// a dialog (inherited or own access), the new sub-space opens as its
+// Sub-spaces (#818): "Unterbereich hinzufügen" in the space's "…" menu
+// opens a dialog (inherited or own access), the new sub-space opens as its
 // overview (wiki home: pinned pages, its sub-spaces with their pages,
 // recently changed), the folder row in the sidebar carries a lock with own
 // access, the breadcrumb shows Space / Sub-space, the overview switches to
@@ -41,9 +41,15 @@ test("create a sub-space, its overview, own access and the settings", async ({ p
       await expect(page.locator(".app-shell.nav-open")).toHaveCount(1, { timeout: 1000 });
     }).toPass();
   const section = page.locator(`[data-space-id="${f.spaceId}"]`);
+  await expect(section.getByRole("treeitem", { name: "Unterbereich hinzufügen" })).toHaveCount(0);
   const dialog = page.getByRole("dialog", { name: "Unterbereich hinzufügen" });
+  const menuButton = section.getByRole("button", { name: `Bereich ${f.name} verwalten`, exact: true });
+  const addItem = page.getByRole("menuitem", { name: "Unterbereich hinzufügen", exact: true });
   await expect(async () => {
-    if (!(await dialog.isVisible())) await section.getByRole("treeitem", { name: "Unterbereich hinzufügen" }).click({ timeout: 2000 });
+    if (!(await dialog.isVisible())) {
+      if (!(await addItem.isVisible())) await menuButton.click({ timeout: 2000 });
+      await addItem.click({ timeout: 2000 });
+    }
     await expect(dialog).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
   await expect(dialog).toContainText(`In ${f.name}`, { timeout: 30_000 });

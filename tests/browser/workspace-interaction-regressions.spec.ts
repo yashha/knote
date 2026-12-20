@@ -42,7 +42,7 @@ test("sidebar page rows share one Tab stop that follows arrow-key focus", async 
   await expect(tabStop).toHaveCount(1)
   await expect(tabStop).toBeFocused()
   await page.keyboard.press("Tab")
-  // The separate Add sub-space action can still be inside the tree.
+  // Tab leaves the page rows (Add sub-space is in the space's ... menu, not the tree).
   await expect(tree.locator("[role=treeitem][data-page-id]:focus-within")).toHaveCount(0)
   await page.keyboard.press("Shift+Tab")
   await expect(rows.nth(1)).toBeFocused()

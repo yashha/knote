@@ -1,7 +1,7 @@
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { SpaceIcon, SubspaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { openModeOf } from "@/modules/settings-kit/open-place";
-import { Plus, DotsThree, X, Lock, CalendarBlank, CalendarCheck, CalendarDots, FolderSimple, ArrowLeft } from "@phosphor-icons/react";
+import { DotsThree, X, Lock, CalendarBlank, CalendarCheck, CalendarDots, FolderSimple, ArrowLeft } from "@phosphor-icons/react";
 import { useLayoutSync } from "@/modules/ui/ui/effects";
 import { dropSpace, moveSpaceBy } from "@/modules/workspaces/space-moves";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
@@ -10,7 +10,7 @@ import { branchPath, branchUp } from "@/modules/app-shell/sidebar-branch";
 import { flipList, sameRelativeOrder } from "@/modules/ui/motion";
 import { Collapse } from "@/modules/ui/ui/motion";
 import type { Bootstrap, Page } from "@/modules/shared/types";
-import { deviceOffline } from "@/modules/ui/ui/ui";
+import { deviceOffline, SIDEBAR_EMOJI, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import { localDay } from "@/modules/journal/ui/journal-view";
 import { JournalTreeItem, monthLabel } from "@/modules/journal/ui/journal-nav";
 import { childSpaces, spaceAncestors, spaceDescendants, subspaceHash, SUBSPACE_DEPTH } from "@/modules/workspaces/subspace-tree";
@@ -418,8 +418,7 @@ export function useSpaceTree({ addPageFlow, core, dialogs, docListPlace, env, fr
     // the open page and a page being dragged.
     const byId = indexById(activePages);
     const keep = [stop, treeFocus, screen === "page" ? pageId : null, pageDrag ? treeDragSourceRef.current : null].map((id) => levelItemOf(id, pages, byId));
-    // A space's sub-spaces and "Unterbereich hinzufügen" follow its pages
-    // at the same level (`subspaceRows`).
+    // A space's sub-spaces follow its pages at the same level (`subspaceRows`).
     const after = parentId === null ? subspaceSiblings(sid, level).count : 0;
     return (
       <VirtualTreeLevel
@@ -431,24 +430,20 @@ export function useSpaceTree({ addPageFlow, core, dialogs, docListPlace, env, fr
       />
     );
   }
-  // The tree items after a space's pages: its sub-spaces, then at the top
-  // level "Unterbereich hinzufügen".
+  // The tree items after a space's pages: its sub-spaces.
   function subspaceSiblings(parentId: string, level: number) {
-    if (level > SUBSPACE_DEPTH + 1) return { subs: [], add: false, count: 0 };
-    const depth = spaceAncestors(boot.spaces, { id: parentId, parent_id: boot.spaces.find((sp) => sp.id === parentId)?.parent_id }).length;
+    if (level > SUBSPACE_DEPTH + 1) return { subs: [], count: 0 };
     const subs = childSpaces(boot.spaces, parentId).filter((sub) => spaceMatches(sub.id));
-    // Only once, at the end of a space: deeper sub-spaces are added from a
-    // sub-space's overview ("Unterbereich hinzufügen" there).
-    const add = level === 0 && writesIn(parentId) && !filterMatches && depth < SUBSPACE_DEPTH && !boot.spaces.find((sp) => sp.id === parentId)?.encrypted;
-    return { subs, add, count: subs.length + (add ? 1 : 0) };
+    return { subs, count: subs.length };
   }
   // Sub-spaces (#818): a folder row per sub-space of `parentId` with its
-  // pages and sub-spaces below, then "Unterbereich hinzufügen". Open by
-  // hand (so:<id>), while filtering when something below matches.
+  // pages and sub-spaces below. Open by hand (so:<id>), while filtering
+  // when something below matches. "Unterbereich hinzufügen" lives in the
+  // space's "…" menu (sidebar-spaces.tsx), not as a row in the tree.
   // `limit`: Show N of the space's section, as `tree` got it.
   function subspaceRows(parentId: string, level: number, stop: string | null, limit?: number): React.ReactNode {
     if (level > SUBSPACE_DEPTH + 1) return null;
-    const { subs, add, count: rows } = subspaceSiblings(parentId, level);
+    const { subs, count: rows } = subspaceSiblings(parentId, level);
     // After a virtualized level of pages not all siblings are rendered:
     // each row says its place among them (`tree`). A preview renders all
     // its pages (`previewLevel`): the rows count themselves.
@@ -470,7 +465,7 @@ export function useSpaceTree({ addPageFlow, core, dialogs, docListPlace, env, fr
                 parentTree={level ? `space:${parentId}` : ""}
                 level={level}
                 stop={stop}
-                icon={<SubspaceIcon space={sub} />}
+                icon={<SubspaceIcon space={sub} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />}
                 label={sub.name}
                 open={open}
                 onToggle={(next) => folds.change({ [`so:${sub.id}`]: next })}
@@ -558,22 +553,6 @@ export function useSpaceTree({ addPageFlow, core, dialogs, docListPlace, env, fr
               </JournalTreeItem>
             );
           })}
-        {add && (
-          <button
-            type="button"
-            role="treeitem"
-            aria-selected={false}
-            {...place(subs.length)}
-            className="page-nav add-subspace"
-            onClick={() => setNewSubspace({ id: parentId, name: boot.spaces.find((sp) => sp.id === parentId)?.name ?? "" })}
-            // The tree's keys from its last item too (End lands here).
-            onKeyDown={(e) => treeNavKey(e, { children: false, closed: true, fold: () => {}, activate: () => e.currentTarget.click() })}
-          >
-            <span className="tree-toggle" aria-hidden="true" />
-            <Plus size={15} aria-hidden />
-            <span>{t("Unterbereich hinzufügen", "Add sub-space")}</span>
-          </button>
-        )}
       </>
     );
   }
@@ -677,7 +656,7 @@ export function useSpaceTree({ addPageFlow, core, dialogs, docListPlace, env, fr
                 parentTree={journal.id}
                 level={level}
                 stop={stop}
-                icon={<CalendarCheck size={17} />}
+                icon={<CalendarCheck size={SIDEBAR_PAGE_ICON} />}
                 label={t("Heute", "Today")}
                 onFocus={setTreeFocus}
                 onKey={treeNavKey}
@@ -693,7 +672,7 @@ export function useSpaceTree({ addPageFlow, core, dialogs, docListPlace, env, fr
                 parentTree={journal.id}
                 level={level}
                 stop={stop}
-                icon={<CalendarDots size={17} />}
+                icon={<CalendarDots size={SIDEBAR_PAGE_ICON} />}
                 label={t("Alle Tage …", "All days …")}
                 count={entry.count}
                 muted
@@ -712,7 +691,7 @@ export function useSpaceTree({ addPageFlow, core, dialogs, docListPlace, env, fr
               parentTree={journal.id}
               level={level}
               stop={stop}
-              icon={<FolderSimple size={17} />}
+              icon={<FolderSimple size={SIDEBAR_PAGE_ICON} />}
               label={entry.year}
               count={entry.count}
               open={entry.open}
@@ -727,7 +706,7 @@ export function useSpaceTree({ addPageFlow, core, dialogs, docListPlace, env, fr
                   parentTree={entry.key}
                   level={level + 1}
                   stop={stop}
-                  icon={<CalendarBlank size={17} />}
+                  icon={<CalendarBlank size={SIDEBAR_PAGE_ICON} />}
                   label={monthLabel.format(new Date(`${month.month}-01T00:00:00Z`))}
                   count={month.count}
                   open={month.open}
@@ -904,7 +883,7 @@ export function useSpaceTree({ addPageFlow, core, dialogs, docListPlace, env, fr
             <ol>
               <li>
                 <button type="button" title={t("Ganzen Seitenbaum zeigen", "Show whole page tree")} onClick={() => setTreeBranch(null, { moveFocus: true })}>
-                  {space && <SpaceIcon icon={space.icon} color={space.icon_color} />}
+                  {space && <SpaceIcon icon={space.icon} color={space.icon_color} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />}
                   <span>{space?.name || t("Bereich", "Space")}</span>
                 </button>
               </li>

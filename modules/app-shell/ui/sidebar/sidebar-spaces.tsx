@@ -8,7 +8,7 @@ import { elementOf, nodeOf } from "@/modules/ui/dom-target";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { libraryHash } from "@/modules/document-model/library";
-import { CaretRight, ArrowUp, ArrowUpRight, ArrowDown, CheckSquare, Plus, GearSix, DotsThree, Lock, DownloadSimple, FunnelSimple, ArrowsInSimple, ArrowsOutSimple, UploadSimple, Archive, Books, Broom, CloudCheck, LockKey, SlidersHorizontal } from "@phosphor-icons/react";
+import { CaretRight, ArrowUp, ArrowUpRight, ArrowDown, CheckSquare, Plus, GearSix, DotsThree, Lock, DownloadSimple, FunnelSimple, ArrowsInSimple, ArrowsOutSimple, UploadSimple, Archive, Books, Broom, CloudCheck, LockKey, SlidersHorizontal, FolderSimplePlus } from "@phosphor-icons/react";
 import { dropSpace, moveSpaceBy } from "@/modules/workspaces/space-moves";
 import { Collapse } from "@/modules/ui/ui/motion";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
@@ -21,7 +21,7 @@ import { browseHash } from "@/modules/ui/browse-location";
 import { SectionMenuContext, ViewAllRow } from "./section-parts";
 import { openSidebarCustomize } from "./sidebar-customize";
 import { closePagesFilter, openPagesFilter, useShowPagesFilter } from "./pages-filter";
-import { deviceOffline } from "@/modules/ui/ui/ui";
+import { deviceOffline, SIDEBAR_EMOJI, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import { runWorkspaceAction } from "../background-tasks";
 import { PageSelectionBar } from "../page-selection/page-selection-bar";
 import type { ShellModel } from "../shell-model";
@@ -96,14 +96,14 @@ export function SidebarSpaces({ shell, only, among, exclude, limit, branch }: { 
   const { docList, setMobile } = frames;
   const { offlineKeep } = offlineSetup;
   const { bulkPages, clearSelection, previewTops, selectionMenuItems, tooManyPages } = pageSelection;
-  const { libraryPlace } = places;
+  const { libraryPlace, setNewSubspace } = places;
   const { bulkBusy, selectedPages, selecting, setBulkAsRecords, setBulkDialog, setBulkTarget, setSelecting } = selection;
   const { canReorderSpaces, reorderSpaces, setSpaceDrop, spaceDrop, spaceMoveNote } = spaceOrderState;
   const { filterMatches, previewCut, previewLevel, spaceMatches, subspaceRows, tree, treeBranchView, treeStop } = spaceTree;
   const { branchPage, foldAll } = treeBranchState;
   const { foldSpace, folds } = treeFolds;
   const { branchNote } = treeUi;
-  const { activePages, canCreate } = view;
+  const { activePages, canCreate, writesIn } = view;
   const listed = branchPage ? [] : rootSpaces(boot.spaces).filter((space) => (only ? space.id === only : !exclude?.has(space.id) && (!among || among.has(space.id))) && spaceMatches(space.id));
   const whole = !only && !among;
   const pageLimit = shownLimit(limit);
@@ -219,7 +219,7 @@ export function SidebarSpaces({ shell, only, among, exclude, limit, branch }: { 
             }}
           >
             <CaretRight size={10} className="space-caret" aria-hidden="true" />
-            <SpaceIcon icon={space.icon} color={space.icon_color} />
+            <SpaceIcon icon={space.icon} color={space.icon_color} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />
             {space.encrypted ? (
               <LockKey size={12} weight="fill" className="e2ee-space-icon" aria-label={t("Verschlüsselter Bereich", "Encrypted space")} />
             ) : space.visibility === "private" && (
@@ -293,6 +293,12 @@ export function SidebarSpaces({ shell, only, among, exclude, limit, branch }: { 
                       {t("Im Seitenbrowser öffnen", "Open in the page browser")}
                     </Dropdown.Item>
                     <Dropdown.Separator className="dropdown-separator" />
+                    {writesIn(space.id) && !space.encrypted && (
+                      <Dropdown.Item className="dropdown-item" onSelect={() => setNewSubspace({ id: space.id, name: space.name })}>
+                        <FolderSimplePlus />
+                        {t("Unterbereich hinzufügen", "Add sub-space")}
+                      </Dropdown.Item>
+                    )}
                     {(boot.workspace.role === "owner" || (canCreate && space.owner_id === boot.user.id)) && (
                       <>
                         <Dropdown.Item className="dropdown-item" onSelect={() => setSpaceManager({ space })}>

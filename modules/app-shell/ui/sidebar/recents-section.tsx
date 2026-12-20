@@ -7,7 +7,7 @@
 // workspace's live signal.
 import { useCallback, useState } from "react";
 import { Lock, LockKey } from "@phosphor-icons/react";
-import { api, reportError, PageIcon, SIDEBAR_LIST_ICON } from "@/modules/ui/ui/ui";
+import { api, reportError, PageIcon, SIDEBAR_EMOJI, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import { useAbortableTask } from "@/modules/ui/ui/use-abortable-task";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { openModeOf } from "@/modules/settings-kit/open-place";
@@ -99,7 +99,7 @@ export function RecentsSection({ shell, section, label }: { shell: ShellModel; s
           }}
           {...pressMenu(p)}
         >
-          <PageIcon name={shownPageIcon(p.icon, p.kind)} size={SIDEBAR_LIST_ICON} />
+          <PageIcon name={shownPageIcon(p.icon, p.kind)} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />
           <span>{p.title || t("Ohne Titel", "Untitled")}</span>
           {p.locked === 1 && <Lock className="favorite-mark" size={12} role="img" aria-label={t("Gesperrt", "Locked")} />}
           {!!p.protected_at && (

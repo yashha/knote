@@ -12,7 +12,7 @@ import { memo, useState, useSyncExternalStore, type DragEvent, type KeyboardEven
 import { CaretRight, DotsSixVertical, DotsThree, Lock, LockKey, Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { OfflineMark } from "@/modules/offline/ui/offline-mark";
-import { PageIcon, SIDEBAR_LIST_ICON } from "@/modules/ui/ui/ui";
+import { PageIcon, SIDEBAR_EMOJI, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import { haptic } from "@/modules/ui/haptics";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import type { Page } from "@/modules/shared/types";
@@ -274,7 +274,7 @@ export const PageTreeRow = memo(function PageTreeRow({
         onClick={(e) => actions.open(e, p)}
         onAuxClick={(e) => actions.auxOpen(e, p)}
       >
-        <PageIcon name={shownPageIcon(p.icon, p.kind)} size={SIDEBAR_LIST_ICON} />
+        <PageIcon name={shownPageIcon(p.icon, p.kind)} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />
         <span className="page-nav-label">{p.title}</span>
         {today && <span className="nav-badge flex-none p-[0_theme(--spacing-fixed-6)] rounded-control [background:var(--blue-light)] text-accent-strong [font-size:var(--text-fixed-2xs)] [font-weight:600] leading-fixed-17">{t("Heute", "Today")}</span>}
         {!!unsorted && (

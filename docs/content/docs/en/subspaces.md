@@ -10,7 +10,7 @@ Sub-spaces are folders inside a space: with their own pages, their own sub-space
 
 ## Create a sub-space {since=0.13.0}
 
-At the end of every space in the sidebar there is **Add sub-space** – also at the end of every sub-space and on its overview page. Enter a name and choose who has access:
+In the sidebar, open **Add sub-space** from **⋯** on the space; on a sub-space it is in its **⋯** menu and on its overview page. Enter a name and choose who has access:
 
 - **Like “Space”** (the default): everyone who sees the parent space, with the same permissions. Changes there apply here too.
 - **Own access**: only you and whoever you add in the sub-space's settings.

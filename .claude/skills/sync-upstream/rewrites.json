@@ -1099,7 +1099,7 @@
       "to": [
         "tests/browser/subspaces.spec.ts"
       ],
-      "note": "Fork fix (flaky spec): the drawer and the add-sub-space dialog are opened until they are, because a click before hydration is lost. Fork-added tests or assertions (upstream's stay): 2b6e97824 fix(tests): subspaces opens the drawer and the dialog once the shell reacts. Use createdResult in Playwright setup to check that space.create returns a string ID. Give the Playwright command helper a generic input type that requires a string action and infers the remaining fields."
+      "note": "Fork fix (flaky spec): the drawer and the add-sub-space dialog are opened until they are, because a click before hydration is lost. The sidebar opens \"Unterbereich hinzufügen\" from the space's … menu (the old tree row is gone). Fork-added tests or assertions (upstream's stay): 2b6e97824 fix(tests): subspaces opens the drawer and the dialog once the shell reacts. Use createdResult in Playwright setup to check that space.create returns a string ID. Give the Playwright command helper a generic input type that requires a string action and infers the remaining fields."
     },
     {
       "from": "tests/browser/test-servers.ts",

@@ -7,7 +7,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { CaretRight, Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Collapse } from "@/modules/ui/ui/motion";
-import { PageIcon, SIDEBAR_LIST_ICON } from "@/modules/ui/ui/ui";
+import { PageIcon, SIDEBAR_EMOJI, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import type { TreeKeyItem } from "@/modules/journal/ui/journal-nav";
 
 export function RecordTreeItem({
@@ -90,7 +90,7 @@ export function RecordTreeItem({
         </button>
         {/* A real link: ⌘/Ctrl or the middle button open a new tab. */}
         <a className="page-nav-title" tabIndex={-1} href={href} onClick={onOpen}>
-          <PageIcon name={icon || "file"} size={SIDEBAR_LIST_ICON} />
+          <PageIcon name={icon || "file"} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />
           <span className="page-nav-label">{label || t("Ohne Titel", "Untitled")}</span>
         </a>
         {onAdd && (

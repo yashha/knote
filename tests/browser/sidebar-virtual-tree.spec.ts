@@ -132,7 +132,7 @@ test("End reaches the last row of a large last branch", async ({ page }, info) =
   await expect(focused).toHaveAttribute("aria-setsize", "205");
 });
 
-test("rows of a large level count the sub-space and \"Add sub-space\" after them", async ({ page }, info) => {
+test("rows of a large level count the sub-space after them; no Add sub-space row remains", async ({ page }, info) => {
   const tag = `${info.project.name}${Date.now()}`;
   const f = await setup(page, tag);
   const first = await f.create(`Anfang ${tag}`);
@@ -141,13 +141,11 @@ test("rows of a large level count the sub-space and \"Add sub-space\" after them
   const tree = await openTree(page, info.project.name === "mobile", f.spaceId);
   const firstRow = tree.locator(`[role="treeitem"][data-page-id="${first}"]`);
   await expect(firstRow).toHaveAttribute("aria-posinset", "1");
-  await expect(firstRow).toHaveAttribute("aria-setsize", "202");
+  await expect(firstRow).toHaveAttribute("aria-setsize", "201");
   const subspace = tree.locator(".subspace-row");
   await expect(subspace).toHaveAttribute("aria-posinset", "201");
-  await expect(subspace).toHaveAttribute("aria-setsize", "202");
-  const add = tree.getByRole("treeitem", { name: "Unterbereich hinzufügen" });
-  await expect(add).toHaveAttribute("aria-posinset", "202");
-  await expect(add).toHaveAttribute("aria-setsize", "202");
+  await expect(subspace).toHaveAttribute("aria-setsize", "201");
+  await expect(tree.getByRole("treeitem", { name: "Unterbereich hinzufügen" })).toHaveCount(0);
 });
 
 test("ArrowUp past an unfolded large branch reaches the previous sibling, not that branch's last rendered row", async ({ page }, info) => {

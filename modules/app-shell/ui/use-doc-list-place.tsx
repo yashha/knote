@@ -8,7 +8,7 @@ import { useState, useMemo } from "react";
 import { type DocPlace, parsePlace, placeKey, docListIndex, shownPlace as docListPlace } from "@/modules/app-shell/document-list";
 import { useLayoutSync } from "@/modules/ui/ui/effects";
 import { isPhoneLayout } from "@/modules/ui/phone-media";
-import { PageIcon, SIDEBAR_EMOJI } from "@/modules/ui/ui/ui";
+import { PageIcon, SIDEBAR_EMOJI, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { openModeOf } from "@/modules/settings-kit/open-place";
@@ -87,7 +87,7 @@ export function useDocListPlace({ boot, mobile, screen, pageId, activePages, doc
   const docPlaceInfo = useMemo(() => {
     if (docPlace?.kind === "page") {
       const p = activePages.find((x) => x.id === docPlace.id);
-      return { title: p?.title || t("Ohne Titel", "Untitled"), icon: <PageIcon name={shownPageIcon(p?.icon || "", p?.kind || "document")} size={17} emojiSize={SIDEBAR_EMOJI} /> };
+      return { title: p?.title || t("Ohne Titel", "Untitled"), icon: <PageIcon name={shownPageIcon(p?.icon || "", p?.kind || "document")} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} /> };
     }
     const sp = boot.spaces.find((x) => x.id === docPlace?.id);
     return { title: sp?.name || "", icon: <SpaceIcon icon={sp?.icon || ""} color={sp?.icon_color} /> };

@@ -15,6 +15,7 @@
   --sidebar-list-inset: 4px;
   --sidebar-list-height: 30px;
   --sidebar-list-icon-size: 20px;
+  --sidebar-page-icon-size: 20px;
   --sidebar-list-gap: 12px;
   --action-gap: 2px;
   --sidebar-action-size: 20px;
@@ -23,7 +24,8 @@
   --sidebar-action-radius: 4px;
   --sidebar-action-hover: color-mix(in srgb, var(--text) 10%, transparent);
   --sidebar-tree-indent: 18px;
-  --sidebar-tree-inset: 9px;
+  /* The rows below a space's header sit just a little to its right. */
+  --sidebar-tree-inset: 17px;
   --hover: #efefee;
   --border: #e6e6e6;
   --text: #252522;
@@ -1519,13 +1521,13 @@ a.icon-button {
    smaller square, and without a colour no square at all – so caret,
    symbol, lock and name sit at even distances. */
 .space-toggle .space-icon {
-  width: var(--sidebar-list-icon-size);
-  height: var(--sidebar-list-icon-size);
+  width: var(--sidebar-page-icon-size);
+  height: var(--sidebar-page-icon-size);
   border-radius: 5px;
 }
 .space-toggle .space-icon svg {
-  width: 18px;
-  height: 18px;
+  width: var(--sidebar-page-icon-size);
+  height: var(--sidebar-page-icon-size);
 }
 .space-toggle .space-icon.space-color-none {
   width: auto;
@@ -1559,8 +1561,8 @@ a.icon-button {
    belongs in the leading icon slot, as on a page with children. */
 .space-toggle[data-navigable] .space-caret {
   order: -1;
-  width: var(--sidebar-list-icon-size);
-  height: var(--sidebar-list-icon-size);
+  width: var(--sidebar-page-icon-size);
+  height: var(--sidebar-page-icon-size);
   padding: 3px;
   margin-inline-end: calc(var(--sidebar-list-gap) - 4px);
 }
@@ -1573,11 +1575,11 @@ a.icon-button {
   }
   .space-toggle[data-navigable]:not(:hover, :focus-visible) .space-icon {
     display: inline-flex;
-    width: var(--sidebar-list-icon-size);
-    height: var(--sidebar-list-icon-size);
+    width: var(--sidebar-page-icon-size);
+    height: var(--sidebar-page-icon-size);
   }
   .space-toggle[data-navigable]:not(:hover, :focus-visible) .space-caret {
-    margin-inline-end: calc(-1 * var(--sidebar-list-icon-size) - 4px);
+    margin-inline-end: calc(-1 * var(--sidebar-page-icon-size) - 4px);
   }
   .space-toggle .space-caret:hover {
     background: var(--sidebar-list-active);
@@ -6105,7 +6107,7 @@ kbd.shortcut-badge {
 .page-image-icon {
   display: inline-block;
   flex-shrink: 0;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: var(--radius-xs);
   vertical-align: middle;
 }
@@ -13287,14 +13289,14 @@ details[data-heading] > summary {
 .space-appearance-controls label {
   margin: 0;
 }
-/* An uploaded image as the space symbol (#251) fills the square. */
+/* An uploaded image as the space symbol (#251) fits the square (contain). */
 .space-icon.has-image {
   overflow: hidden;
 }
 .space-icon.has-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .space-appearance .field-error {
   margin: 8px 0 0;
@@ -26791,8 +26793,18 @@ td.ai-filled {
 .sidebar :is(.favorites-section .favorite-nav, .page-nav-title) > :first-child {
   flex: none;
   color: var(--sidebar-list-icon);
-  width: var(--sidebar-list-icon-size);
-  height: var(--sidebar-list-icon-size);
+  width: var(--sidebar-page-icon-size);
+  height: var(--sidebar-page-icon-size);
+}
+/* Icons inside a wrapped icon (a coloured space/sub-space symbol in a row). */
+.sidebar :is(.favorites-section .favorite-nav, .page-nav-title) > :first-child svg {
+  width: var(--sidebar-page-icon-size);
+  height: var(--sidebar-page-icon-size);
+}
+/* Every sidebar page icon fills its 20px box without cropping or stretching. */
+.sidebar :is(.favorites-section .favorite-nav, .page-nav-title) > .page-image-icon,
+.sidebar .space-toggle .space-icon img {
+  object-fit: contain;
 }
 .sidebar .favorites-section .favorite-nav > span:nth-child(2) {
   min-width: 0;

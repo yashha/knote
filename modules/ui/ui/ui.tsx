@@ -90,6 +90,9 @@ const knownIcon = (name: string): name is keyof typeof icons => Object.hasOwn(ic
 export const SIDEBAR_EMOJI = 14;
 // Shared with --sidebar-list-icon-size for inline emoji and uploaded images.
 export const SIDEBAR_LIST_ICON = 20;
+// Page icons in the sidebar's page rows (tree, favourites, recents): a
+// 20×20 box like the list icons, with the icon scaled to fit (contain).
+export const SIDEBAR_PAGE_ICON = 20;
 export function PageIcon({
   name,
   size = 18,

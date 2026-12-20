@@ -11,7 +11,7 @@ import { useCallback, useRef, useState, type KeyboardEvent, type MouseEvent, typ
 import { useAbortableTask } from "@/modules/ui/ui/use-abortable-task";
 import { ArrowLeft, Lock, LockKey, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { PageIcon, SIDEBAR_EMOJI } from "@/modules/ui/ui/ui";
+import { PageIcon, SIDEBAR_EMOJI, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import { relativeTime } from "@/modules/ui/ui/format";
 import { SidebarResize } from "@/modules/ui/ui/sidebar-resize";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
@@ -258,7 +258,7 @@ export function DocumentList({
               onAuxClick={(e) => onAuxOpen(e, p.id)}
               onKeyDown={(e) => rowKey(e, p.id, i)}
             >
-              <PageIcon name={shownPageIcon(p.icon, p.kind)} size={17} emojiSize={SIDEBAR_EMOJI} />
+              <PageIcon name={shownPageIcon(p.icon, p.kind)} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />
               <span className="doclist-text flex gap-fixed-2 min-w-[0]">
                 {prefs.deep && entry.path.length > 0 && <span className="doclist-path">{entry.path.join(" / ")}</span>}
                 <span className="doclist-title-row flex items-baseline gap-fixed-5 min-w-[0]">

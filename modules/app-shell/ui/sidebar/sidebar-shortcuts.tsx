@@ -5,7 +5,7 @@
 // compact drawer they are chips, without the places the bottom bar has.
 import { useState, type ReactNode } from "react";
 import { MagnifyingGlass, Sparkle, House, CalendarCheck, Books, Bell, CheckSquare, NotePencil, Notebook, Cards, Graph, Plus, SquaresFour, GearSix, type Icon } from "@phosphor-icons/react";
-import { PageIcon } from "@/modules/ui/ui/ui";
+import { PageIcon, SIDEBAR_EMOJI, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { LIBRARY_HOME } from "@/modules/document-model/library";
 import { openModeOf } from "@/modules/settings-kit/open-place";
@@ -199,7 +199,7 @@ export function SidebarShortcuts({ shell, tab, divider }: { shell: ShellModel; t
                 tabs.openPlace(`page=${page.id}`, openModeOf(e));
               }}
             >
-              <PageIcon name={shownPageIcon(page.icon, page.kind)} size={19} />
+              <PageIcon name={shownPageIcon(page.icon, page.kind)} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />
               <span className="main-nav-label overflow-hidden text-ellipsis whitespace-nowrap">{page.title || t("Ohne Titel", "Untitled")}</span>
             </button>
           );

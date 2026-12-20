@@ -11,7 +11,7 @@ import { runWorkspaceAction } from "../background-tasks";
 import { HeldKeyBadge } from "../held-keys";
 import { favoriteNumber } from "@/modules/app-shell/workspace-shortcuts";
 import { openModeOf } from "@/modules/settings-kit/open-place";
-import { PageIcon, SIDEBAR_LIST_ICON } from "@/modules/ui/ui/ui";
+import { PageIcon, SIDEBAR_EMOJI, SIDEBAR_PAGE_ICON } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { browseHash } from "@/modules/ui/browse-location";
 import { shownLimit, type SidebarSectionSort } from "@/modules/shared/sidebar-layout";
@@ -145,7 +145,7 @@ export function FavoritesSection({
                 // The address opens it (the hash route); the drawer closes.
                 onClick={() => setMobile(false)}
               >
-                <PageIcon name={shownPageIcon(f.icon, "document")} size={SIDEBAR_LIST_ICON} />
+                <PageIcon name={shownPageIcon(f.icon, "document")} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />
                 <span>{f.title}</span>
                 <HeldKeyBadge chord="favorites" number={favoriteNumber(item.at)} />
               </a>
@@ -190,7 +190,7 @@ export function FavoritesSection({
               }}
               {...pressMenu(p)}
             >
-              <PageIcon name={shownPageIcon(p.icon, p.kind)} size={SIDEBAR_LIST_ICON} />
+              <PageIcon name={shownPageIcon(p.icon, p.kind)} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />
               <span>{p.title}</span>
               {/* Locked and protected as in the page tree (#1007). */}
               {p.locked === 1 && <Lock className="favorite-mark" size={12} role="img" aria-label={t("Gesperrt", "Locked")} />}
