@@ -1289,7 +1289,9 @@ export async function saveCalendarMapping(user: Identity, input: unknown) {
   const { fields, views } = await viewsOf(page.id);
   const view = views.find((v) => v.id === b.viewId);
   if (!view) throw new HttpError(404, "Ansicht nicht gefunden.");
-  if (!scheduleFields(fields, view).start) throw new HttpError(400, "Diese Ansicht hat kein Datum.");
+  const schedule = scheduleFields(fields, view);
+  if (!schedule.start) throw new HttpError(400, "Diese Ansicht hat kein Datum.");
+  if (!schedule.writable) throw new HttpError(400, "Die Datums-Eigenschaft ist berechnet und kann nicht geändert werden.");
   const taken = await one<{ id: string; page_id: string; view_id: string }>(
     "SELECT id,page_id,view_id FROM calendar_sync_mappings WHERE connection_id=? AND calendar_id=?",
     conn.id,
@@ -1361,7 +1363,7 @@ async function mappedViews(pageIds: string[]) {
   return (pageId: string, viewId: string) => {
     const d = databases.get(pageId);
     const view = d?.views.find((v) => v.id === viewId);
-    return { viewName: view?.name || "", viewMissing: !d || !view || !scheduleFields(d.fields, view).start };
+    return { viewName: view?.name || "", viewMissing: !d || !view || !scheduleFields(d.fields, view).writable };
   };
 }
 function unsyncedIn(raw: string | null): SyncResult["unsynced"] {
@@ -1501,7 +1503,7 @@ async function contextOf(mapping: MappingRow): Promise<Context> {
   if (await journalLocked(user, page)) throw new HttpError(423, "Dieses Journal ist gesperrt.");
   const { fields, views } = await viewsOf(page.id);
   const view = views.find((v) => v.id === mapping.view_id);
-  if (!view || !scheduleFields(fields, view).start) throw new HttpError(404, "Ansicht nicht gefunden.");
+  if (!view || !scheduleFields(fields, view).writable) throw new HttpError(404, "Ansicht nicht gefunden.");
   const calendar = calendarSchema.safeParse(view.calendar);
   const zone = calendar.success ? calendar.data.timeZone : "UTC";
   // Location and attendees only towards CalDAV servers (#1035).

@@ -16649,6 +16649,7 @@
   "The date could not be saved. Please try again.": "तारीख सहेजी नहीं जा सकी। कृपया दोबारा कोशिश करें।",
   "The date does not match the server time.": "तारीख सर्वर के समय से मेल नहीं खाती।",
   "The date format of the daily notes is not supported; they are imported as pages.": "दैनिक नोट्स का तारीख फ़ॉर्मेट समर्थित नहीं है; उन्हें पेज के रूप में इंपोर्ट किया जाता है।",
+  "The date property is computed and cannot be changed.": "",
   "The days of this period are closed to the AI.": "इस अवधि के दिन AI के लिए बंद हैं।",
   "The deadline for a record's first response or resolution is about to pass or has passed (the database's SLA).": "किसी रिकॉर्ड के पहले जवाब या समाधान की समय-सीमा खत्म होने वाली है या खत्म हो चुकी है (डेटाबेस का SLA)।",
   "The deadline of this approval has passed.": "इस स्वीकृति की समय-सीमा बीत चुकी है।",

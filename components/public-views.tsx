@@ -208,7 +208,7 @@ export async function PublicCalendar({
         month={month}
         labels={weekdayLabels(config, locale)}
         weekends={weekends}
-        editable={editable}
+        editable={editable && schedule.writable}
         token={token}
         pageId={pageId}
         startField={schedule.start?.id || ""}

@@ -1246,6 +1246,7 @@ const exact: Record<string, string> = {
   "Ungültige Position.": "Invalid position.",
   "Ungültige Zeitzone.": "Invalid time zone.",
   "Gültige, unterschiedliche Datumsfelder für Beginn und Ende auswählen.": "Choose valid, different date fields for start and end.",
+  "Die Datums-Eigenschaft ist berechnet und kann nicht geändert werden.": "The date property is computed and cannot be changed.",
   "Bitte gültige Datumswerte eingeben.": "Please enter valid dates.",
   "Für einen Zeitraum ein separates Enddatumsfeld auswählen.": "For a period choose a separate end date field.",
   "Beginn und Ende müssen beide ganztägig oder mit Uhrzeit sein. Das Ende muss nach dem Beginn liegen.": "Start and end must both be all-day or both have a time. The end must be after the start.",

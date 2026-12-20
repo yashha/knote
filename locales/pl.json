@@ -16649,6 +16649,7 @@
   "The date could not be saved. Please try again.": "Nie udało się zapisać daty. Spróbuj ponownie.",
   "The date does not match the server time.": "Data nie jest zgodna z czasem serwera.",
   "The date format of the daily notes is not supported; they are imported as pages.": "Format daty notatek dziennych nie jest obsługiwany; są importowane jako strony.",
+  "The date property is computed and cannot be changed.": "",
   "The days of this period are closed to the AI.": "Dni tego okresu są zamknięte dla AI.",
   "The deadline for a record's first response or resolution is about to pass or has passed (the database's SLA).": "Termin pierwszej odpowiedzi lub rozwiązania rekordu zaraz minie lub minął (SLA bazy danych).",
   "The deadline of this approval has passed.": "Termin wydania tej zgody minął.",

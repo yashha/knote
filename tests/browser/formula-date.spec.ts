@@ -81,3 +81,69 @@ test("a formula property can be saved with the Date format", async ({ page }, te
     await command({ action: "page.delete", pageId: p.id });
   }
 });
+
+test("a calendar view can use a Date formula as its read-only date field", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
+  await page.request.post("/api/auth/demo", { headers: { origin } });
+  await page.request.post("/api/command", { headers: { origin }, data: { action: "profile.onboarded" } });
+  const boot = await (await page.request.get("/api/bootstrap")).json();
+  const command = async (data: Record<string, unknown>) => {
+    const response = await page.request.post("/api/command", { headers: { origin }, data });
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json();
+  };
+  const p = await command({
+    action: "page.create",
+    workspaceId: boot.workspace.id,
+    spaceId: boot.spaces[0].id,
+    title: `Kalender-Formel-Datum ${testInfo.project.name} ${Date.now()}`,
+    kind: "database",
+  });
+  try {
+    const read = async () => (await page.request.get(`/api/pages/${p.id}`)).json();
+    const initial = await read();
+    await command({
+      action: "database.update",
+      pageId: p.id,
+      version: initial.database.version,
+      fields: [
+        { id: "title", name: "Name", type: "text" },
+        { id: "today", name: "Heute", type: "formula", formula: "today()", format: "date" },
+      ],
+      views: [
+        {
+          id: "cal",
+          name: "Kalender",
+          type: "calendar",
+          dateField: "today",
+          default: true,
+          calendar: { mode: "month", timeZone: "UTC" },
+          filters: [],
+          sorts: [],
+        },
+      ],
+    });
+    const day = new Date().toISOString().slice(0, 10);
+    await command({ action: "row.create", pageId: p.id, cells: { title: "Ana" } });
+    await page.goto(`/#page=${p.id}`);
+    const calendar = page.locator(".calendar-view");
+    await expect(calendar).toBeVisible();
+    await expect(calendar.locator(`.calendar-day[data-day="${day}"]`)).toContainText("Ana");
+    // Computed dates cannot be dragged or edited.
+    await expect(calendar.locator(".calendar-drag, .calendar-edit")).toHaveCount(0);
+
+    await page.getByTitle("Ansicht und Eigenschaften", { exact: true }).first().click();
+    const settings = page.getByRole("dialog", { name: "Ansicht konfigurieren", exact: true });
+    await settings.getByRole("tab", { name: "Datum", exact: true }).click();
+    const dateField = settings.getByLabel("Datumsfeld", { exact: true });
+    await expect(dateField.locator('option[value="today"]')).toHaveText("Heute");
+    await expect(dateField).toHaveValue("today");
+    await settings.getByRole("button", { name: "Schließen", exact: true }).click();
+    expect(errors).toEqual([]);
+  } finally {
+    await command({ action: "page.delete", pageId: p.id });
+  }
+});

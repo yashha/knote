@@ -16649,6 +16649,7 @@
   "The date could not be saved. Please try again.": "Не удалось сохранить дату. Попробуйте ещё раз.",
   "The date does not match the server time.": "Дата не соответствует времени сервера.",
   "The date format of the daily notes is not supported; they are imported as pages.": "Формат даты ежедневных заметок не поддерживается; они импортируются как страницы.",
+  "The date property is computed and cannot be changed.": "",
   "The days of this period are closed to the AI.": "Дни этого периода закрыты для ИИ.",
   "The deadline for a record's first response or resolution is about to pass or has passed (the database's SLA).": "Срок первого ответа или решения записи скоро истечёт или истёк (SLA базы данных).",
   "The deadline of this approval has passed.": "Срок этого одобрения истёк.",

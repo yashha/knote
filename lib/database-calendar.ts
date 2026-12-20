@@ -119,12 +119,14 @@ export function calendarPatch(
   view: View,
   change: CalendarChange,
 ) {
-  const { start, end, invalidEnd } = scheduleFields(fields, view),
+  const { start, end, invalidEnd, writable } = scheduleFields(fields, view),
     zone = change.timeZone;
   if (!start || invalidEnd)
     throw new Error(
       "Gültige, unterschiedliche Datumsfelder für Beginn und Ende auswählen.",
     );
+  if (!writable)
+    throw new Error("Die Datums-Eigenschaft ist berechnet und kann nicht geändert werden.");
   if (!validZone(zone)) throw new Error("Ungültige Zeitzone.");
   // The caller may use a personal display zone in a read-only linked view.
   // scheduleRow still checks the captured view version and source write rights.

@@ -202,8 +202,8 @@ export default function DatabaseTimeline({
     scale = localScale || config.scale,
     weekends = localWeekends ?? config.showWeekends,
     range = localRange ? localRange.value : config.range,
-    { start, end, invalidEnd } = scheduleFields(fields, view),
-    canEdit = editable && !!start && !invalidEnd,
+    { start, end, invalidEnd, writable } = scheduleFields(fields, view),
+    canEdit = editable && !!start && !invalidEnd && writable,
     today = dateDay(todayKey())!;
   // A record without a valid period gets one by pointer (#869) with the
   // rights its bar would need: the record's and both date properties'.

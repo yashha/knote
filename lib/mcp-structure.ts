@@ -16,7 +16,7 @@ import { all, one, transaction } from "./db";
 import { command, database } from "./api";
 import { view as viewSchema } from "./database-schema";
 import { calendarSchema } from "./database-calendar";
-import { timelineSchema, NEW_TIMELINE } from "./database-timeline";
+import { timelineSchema, NEW_TIMELINE, isScheduleDateField } from "./database-timeline";
 import { defaultGallery, GALLERY_COVERS, newGallery } from "./database-gallery";
 import { feedSchema, defaultFeed } from "./database-feed";
 import { CHECKLIST_META_MAX } from "./checklist-schema";
@@ -152,8 +152,8 @@ export const setViewInput = z.object({
   default: z.boolean().optional().describe("Opens first when the database opens"),
   groupBy: property.nullable().optional().describe("Property to group by (board: the columns); null removes the grouping"),
   subGroupBy: property.nullable().optional().describe("Second level (board: swimlanes); null removes it"),
-  dateProperty: property.nullable().optional().describe("calendar, timeline: the date property; null = the first one"),
-  endDateProperty: property.nullable().optional().describe("calendar, timeline: the end date property; null = none"),
+  dateProperty: property.nullable().optional().describe("calendar, timeline: the date property (a calendar also accepts a formula with the Date format, shown read-only); null = the first one"),
+  endDateProperty: property.nullable().optional().describe("calendar, timeline: the end date property (a calendar also accepts a formula with the Date format, shown read-only); null = none"),
   filters: z.array(condition).max(30).nullable().optional().describe("Conditions that all must hold (replaces the filters; null or [] removes them)"),
   filterGroup: group.nullable().optional().describe("Instead of filters: nested groups {join: and|or, rules: [conditions or groups]}"),
   sorts: z
@@ -352,7 +352,8 @@ function resolveReferences(config: Record<string, unknown>, kind: string, fields
     config.measures = (config.measures as { field: string; aggregate: string }[]).map((m) => ({ ...m, field: findProperty(fields, m.field).id }));
   return config;
 }
-const dateProperties = (fields: Field[]) => fields.filter((f) => f.type === "date");
+const dateProperties = (fields: Field[], type?: View["type"]) =>
+  fields.filter((f) => isScheduleDateField(f, type === "calendar"));
 
 // The view after the change, as the view settings would store it.
 function changedView(args: SetViewArgs, old: View | undefined, ctx: Context, stored: Field[]): View {
@@ -371,8 +372,14 @@ function changedView(args: SetViewArgs, old: View | undefined, ctx: Context, sto
     // A new gallery: the cover, else the first image (#982).
     if (args.type === "gallery" && !next.gallery) next.gallery = newGallery;
   }
-  if ((type === "calendar" || type === "timeline") && !dateProperties(fields).length && (!old || old.type !== type))
+  if ((type === "calendar" || type === "timeline") && !dateProperties(fields, type).length && (!old || old.type !== type))
     throw new HttpError(400, `Eine Ansicht „${type}“ braucht eine Datumseigenschaft; erstelle zuerst eine (add_property mit type date).`);
+  // A timeline has no read-only formula date fields; switching types drops them.
+  if (type === "timeline") {
+    const dated = new Set(dateProperties(fields, type).map((f) => f.id));
+    if (next.dateField && !dated.has(next.dateField)) next.dateField = undefined;
+    if (next.endDateField && !dated.has(next.endDateField)) next.endDateField = undefined;
+  }
   const groupable = (key: string) => {
     const f = findProperty(fields, key);
     if (!canGroupField(f))
@@ -402,8 +409,8 @@ function changedView(args: SetViewArgs, old: View | undefined, ctx: Context, sto
   const dateProperty = (key: string | null) => {
     if (key === null) return undefined;
     const f = findProperty(fields, key);
-    if (f.type !== "date")
-      throw new HttpError(400, `„${f.name}“ ist keine Datumseigenschaft. Möglich: ${dateProperties(fields).map((d) => d.name).join(", ") || "–"}.`);
+    if (!isScheduleDateField(f, type === "calendar"))
+      throw new HttpError(400, `„${f.name}“ ist keine Datumseigenschaft. Möglich: ${dateProperties(fields, type).map((d) => d.name).join(", ") || "–"}.`);
     return f.id;
   };
   if (args.dateProperty !== undefined) next.dateField = dateProperty(args.dateProperty);

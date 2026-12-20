@@ -16649,6 +16649,7 @@
   "The date could not be saved. Please try again.": "日期無法儲存。請再試一次。",
   "The date does not match the server time.": "日期與伺服器時間不符。",
   "The date format of the daily notes is not supported; they are imported as pages.": "日記筆記的日期格式不受支援；它們將作為頁面匯入。",
+  "The date property is computed and cannot be changed.": "",
   "The days of this period are closed to the AI.": "此期間的日期對 AI 不開放。",
   "The deadline for a record's first response or resolution is about to pass or has passed (the database's SLA).": "紀錄的首次回應或解決期限即將到期或已到期（資料庫的 SLA）。",
   "The deadline of this approval has passed.": "此審批的期限已過。",

@@ -16649,6 +16649,7 @@
   "The date could not be saved. Please try again.": "No se pudo guardar la fecha. Inténtalo de nuevo.",
   "The date does not match the server time.": "La fecha no coincide con la hora del servidor.",
   "The date format of the daily notes is not supported; they are imported as pages.": "El formato de fecha de las notas diarias no es compatible; se importan como páginas.",
+  "The date property is computed and cannot be changed.": "",
   "The days of this period are closed to the AI.": "Los días de este período están cerrados a la IA.",
   "The deadline for a record's first response or resolution is about to pass or has passed (the database's SLA).": "El plazo de primera respuesta o de resolución de un registro está a punto de vencer o ha vencido (SLA de la base de datos).",
   "The deadline of this approval has passed.": "Ya pasó el plazo de esta aprobación.",

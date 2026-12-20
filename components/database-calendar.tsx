@@ -140,10 +140,10 @@ export default function DatabaseCalendar({
   const config = local ||
       view.calendar || { mode: "month", timeZone: browserZone() },
     zone = config.timeZone,
-    { start, end, invalidEnd } = scheduleFields(fields, view),
+    { start, end, invalidEnd, writable } = scheduleFields(fields, view),
     // Today in the calendar's zone: marked in the month and the week (#714).
     today = dateInZone(zone),
-    canEdit = editable && !!start && !invalidEnd,
+    canEdit = editable && !!start && !invalidEnd && writable,
     weekends = config.showWeekends !== false,
     // Phones: the month is seven narrow columns and the chosen day's
     // entries are listed below them (#346).

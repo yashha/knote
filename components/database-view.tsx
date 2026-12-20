@@ -104,7 +104,7 @@ import { leaveTo, replaceHash } from "@/lib/history-nav";
 import { cameFrom, recordPosition, type LastPlace } from "@/lib/record-step";
 import { RecordCameFrom, RecordPager } from "./record-pager";
 import { useHistorySteps } from "./history-buttons";
-import { NEW_TIMELINE, scheduleFields } from "@/lib/database-timeline";
+import { isScheduleDateField, NEW_TIMELINE, scheduleFields } from "@/lib/database-timeline";
 import { RECORD_DROP_EVENT, RECORD_OVER_EVENT, usePointerDrag, type DragPoint, type RecordDropDetail } from "./pointer-drag";
 import { keyboardStep, nearestIndex, placementIn, slotFor, type KeyPosition } from "@/lib/pointer-drag";
 import { startBoardCardDrag, type BoardCardDrag } from "./board-card-drag";
@@ -2095,7 +2095,8 @@ function DatabaseViewBody({
   const groupField = groupingField(fields, view);
   const dateField =
     fields.find((f) => f.id === view.dateField) ||
-    fields.find((f) => f.type === "date");
+    fields.find((f) => f.type === "date") ||
+    (view.type === "calendar" ? fields.find((f) => f.type === "formula" && isScheduleDateField(f, true)) : undefined);
   // Board columns (and swimlane cells) lightly tinted with their option's
   // colour (#1014, "Spalten einfärben", on unless the view turns it off);
   // "no value" and columns without colours stay neutral.
@@ -2708,9 +2709,9 @@ function DatabaseViewBody({
   const unschedulable = (rowId: string) => {
     if (!editable || (view.type !== "timeline" && view.type !== "calendar")) return null;
     const row = data.rows.find((r) => r.id === rowId);
-    const { start, end, invalidEnd } = scheduleFields(fields, view);
+    const { start, end, invalidEnd, writable } = scheduleFields(fields, view);
     const locked = new Set(data.readOnlyFields || []);
-    if (!row || !start || invalidEnd || row.role === "viewer" || locked.has(start.id) || (end && locked.has(end.id))) return null;
+    if (!row || !start || invalidEnd || !writable || row.role === "viewer" || locked.has(start.id) || (end && locked.has(end.id))) return null;
     if (![start, end].some((f) => !!f && typeof row.cells[f.id] === "string" && row.cells[f.id] !== "")) return null;
     return () =>
       void act({ action: "row.schedule", viewId: view.id, version: data.database.version, rowId, rowVersion: row.version, change: { operation: "clear" } });
@@ -7619,7 +7620,7 @@ function DatabaseViewBody({
                     <Select aria-label={t("Datumsfeld", "Date field")} value={view.dateField || ""} onChange={(e) => updateView({ dateField: e.target.value })}>
                       <option value="">{t("Automatisch", "Automatic")}</option>
                       {fields
-                        .filter((f) => f.type === "date")
+                        .filter((f) => isScheduleDateField(f, view.type === "calendar"))
                         .map((f) => (
                           <option key={f.id} value={f.id}>
                             {f.name}
@@ -7631,7 +7632,7 @@ function DatabaseViewBody({
                     <Select aria-label={t("Enddatum", "End date")} value={view.endDateField || ""} onChange={(e) => updateView({ endDateField: e.target.value })}>
                       <option value="">{t("Kein Enddatum", "No end date")}</option>
                       {fields
-                        .filter((f) => f.type === "date")
+                        .filter((f) => isScheduleDateField(f, view.type === "calendar"))
                         .map((f) => (
                           <option key={f.id} value={f.id}>
                             {f.name}
@@ -9235,9 +9236,9 @@ function DatabaseViewBody({
                           className="button compact"
                           onClick={async () => {
                             const { start, end } = scheduleFields(fields, view);
-                            const series =
-                              start || fields.find((f) => f.type === "date");
+                            const series = start?.type === "date" ? start : fields.find((f) => f.type === "date");
                             if (!series) return;
+                            const seriesEnd = series === start && end?.type === "date" ? end : undefined;
                             const result = await act({
                               action: "row.detachOccurrence",
                               rowId: selected.id,
@@ -9246,7 +9247,7 @@ function DatabaseViewBody({
                               timeZone: occurrence.zone || view.calendar?.timeZone || browserZone(),
                               startField: series.id,
                               mode,
-                              ...(start && end ? { endField: end.id } : {}),
+                              ...(seriesEnd ? { endField: seriesEnd.id } : {}),
                             });
                             const created = (result as { id?: string } | null)
                               ?.id;

@@ -166,7 +166,7 @@ For a formula returning an address, choose the **Format** **Link**: like a URL p
 
 **As icon** (property dialog) shows URL properties and Link formulas as a small icon by file extension – PDF, image, Office, archive, audio, video or link – the address in its tooltip; exports and the API keep it. {since=0.14.2}
 
-For date results choose **Format** **Date**: the formula shows them like a date property (short date, times with your clock); exports and API keep ISO. {since=0.15.1}
+For dates choose **Format** **Date**: the formula shows them like a date property (short date, times with your clock); calendars can use it read-only; exports/API keep ISO. {since=0.15.1}
 
 ### Function groups
 

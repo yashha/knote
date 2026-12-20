@@ -1,7 +1,7 @@
 {
   "section": "features",
-  "de": "Formeleigenschaften können das Format Datum wählen: Ein Datums- oder Zeitpunktergebnis erscheint wie bei einer Datums-Eigenschaft (kurzes Datum, Uhrzeiten mit der eigenen Uhrzeit) und bleibt berechnet; Exporte und API behalten den ISO-Wert.",
-  "en": "Formula properties can choose the Date format: a date or timestamp result shows like a date property (short date, times with the reader's clock) and stays computed; exports and the API keep the ISO value.",
+  "de": "Formeleigenschaften können das Format Datum wählen: Datums- und Zeitpunktergebnisse erscheinen wie bei einer Datums-Eigenschaft und bleiben berechnet; Kalenderansichten können sie als Datumsfeld nutzen (nur lesend). Exporte und API behalten ISO.",
+  "en": "Formula properties can choose the Date format: date and timestamp results show like a date property and stay computed; calendar views can use it as their date field (read-only). Exports and the API keep ISO.",
   "issues": [
     1385
   ]

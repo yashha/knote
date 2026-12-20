@@ -251,8 +251,9 @@ export async function restoreTimeline(user: Identity, pageId: string, input: Rec
     view = (JSON.parse(stored.views) as View[]).find((v) => v.id === input.viewId);
   // The calendar too: "Rückgängig" after a record was unscheduled (#970).
   if (!view || !["timeline", "calendar"].includes(view.type)) throw new HttpError(400, "Kalender- oder Timeline-Ansicht fehlt.");
-  const { start, end, invalidEnd } = scheduleFields(fields, view);
+  const { start, end, invalidEnd, writable } = scheduleFields(fields, view);
   if (!start || invalidEnd) throw new HttpError(400, "Gültige, unterschiedliche Datumsfelder für Beginn und Ende auswählen.");
+  if (!writable) throw new HttpError(400, "Die Datums-Eigenschaft ist berechnet und kann nicht geändert werden.");
   const entries = restoreSchema.parse(input.rows);
   const value = (v: string | null) => {
     if (v === null || v === "") return v ?? null;

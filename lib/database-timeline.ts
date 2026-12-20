@@ -1,5 +1,6 @@
 import { tr } from "./locale-tag";
 import { z } from "zod";
+import { isFormulaDateFormat } from "./field-format";
 import type { Field, Row, View } from "./types";
 import { clipRange, periodBounds, SCALE_DAY_WIDTH } from "./timeline-scale";
 export { clipRange };
@@ -138,17 +139,30 @@ export function todayKey() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
+// Whether a property can schedule entries: a date property, or on a calendar
+// view also a formula with the Date format (#1385). Only date properties
+// can be written; a formula's result stays computed.
+export function isScheduleDateField(field: Field | undefined, allowFormula = false): boolean {
+  return !!field && (field.type === "date" || (allowFormula && field.type === "formula" && isFormulaDateFormat(field.format)));
+}
 export function scheduleFields(fields: Field[], view: View) {
+  const allowFormula = view.type === "calendar";
+  const allowed = (f: Field) => isScheduleDateField(f, allowFormula);
   const start = view.dateField
-    ? fields.find((f) => f.id === view.dateField && f.type === "date")
-    : fields.find((f) => f.type === "date");
+    ? fields.find((f) => f.id === view.dateField && allowed(f))
+    : fields.find((f) => f.type === "date") ||
+      (allowFormula ? fields.find((f) => f.type === "formula" && isFormulaDateFormat(f.format)) : undefined);
   const end = view.endDateField
-    ? fields.find((f) => f.id === view.endDateField && f.type === "date")
+    ? fields.find((f) => f.id === view.endDateField && allowed(f))
     : undefined;
+  const validEnd = end?.id === start?.id ? undefined : end;
   return {
     start,
-    end: end?.id === start?.id ? undefined : end,
+    end: validEnd,
     invalidEnd: !!view.endDateField && (!end || end.id === start?.id),
+    // Calendar events can be moved, resized and created only through
+    // writable date properties, not through a formula's result.
+    writable: !!start && start.type === "date" && (!validEnd || validEnd.type === "date"),
   };
 }
 export function rowRange(row: Pick<Row, "cells">, start?: Field, end?: Field) {
@@ -182,11 +196,13 @@ export function schedulePatch(
   view: View,
   change: ScheduleChange,
 ) {
-  const { start, end, invalidEnd } = scheduleFields(fields, view);
+  const { start, end, invalidEnd, writable } = scheduleFields(fields, view);
   if (!start || invalidEnd)
     throw new Error(
       "Gültige, unterschiedliche Datumsfelder für Beginn und Ende auswählen.",
     );
+  if (!writable)
+    throw new Error("Die Datums-Eigenschaft ist berechnet und kann nicht geändert werden.");
   const keepTime = (field: Field, day: number) => {
     const previous = row.cells[field.id];
     return (
