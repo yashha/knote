@@ -13,7 +13,7 @@
 // lib/record-template-apply.ts.
 import { cellText } from "./cell-text";
 import { isTimed, localValue, validDateValue, Temporal } from "./date-values";
-import { formatFieldNumber, formatNumber } from "./field-format";
+import { formatFieldNumber, formatNumber, isFormulaDateFormat } from "./field-format";
 import type { Field } from "./types";
 
 // "{{ Name }}": up to 120 characters, no braces, angle brackets or breaks.
@@ -206,6 +206,10 @@ export function placeholderValue(field: Field, value: unknown, fmt: PlaceholderF
     case "created_at":
     case "updated_at":
       return placeholderDate(value, fmt, field.format || "");
+    case "formula":
+      if (isFormulaDateFormat(field.format) && typeof value === "string" && validDateValue(value))
+        return placeholderDate(value, fmt);
+      break;
     case "checklist":
       return list(value)
         .map((item) => (item && typeof item === "object" ? String((item as { text?: string }).text || "") : String(item)))

@@ -6,6 +6,8 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { computedCellsDetailed, cellText } from "@/lib/database";
 import { formulaFunctions } from "@/lib/formula-catalog";
 import { formulaLinkHref } from "@/lib/cell-links";
+import { displayText, isFormulaDateFormat } from "@/lib/field-format";
+import { validDateValue } from "@/lib/date-values";
 import {
   validateFormula,
   rewriteFormulaReferences,
@@ -306,12 +308,16 @@ export default function FormulaEditor({
           </p>
         ) : (
           <output aria-label={t("Formelergebnis", "Formula result")}>
-            {cellText(preview?.cells[field.id]) || t("Leer", "Empty")}
+            {displayText(field, preview?.cells[field.id]) || t("Leer", "Empty")}
           </output>
         )}
         {/* An address as the result and no format yet (#1047). */}
         {!syntax && !tooLong && !error && !field.format && formulaLinkHref(preview?.cells[field.id]) && (
           <small>{t("Das Format „Link“ macht das Ergebnis anklickbar.", "The format “Link” makes the result clickable.")}</small>
+        )}
+        {/* A date as the result and no date format yet (#1385). */}
+        {!syntax && !tooLong && !error && !isFormulaDateFormat(field.format) && validDateValue(preview?.cells[field.id]) && (
+          <small>{t("Das Format „Datum“ zeigt das Ergebnis als Datum an.", "The format “Date” shows the result as a date.")}</small>
         )}
         {!syntax && !tooLong && error && (
           <small>

@@ -317,7 +317,9 @@ import {
 } from "@/lib/recurrence";
 import {
   dateFormats,
+  formatAfterTypeChange,
   formatFieldDate,
+  formatFormulaDate,
   formatTimestamp,
   isTimestampType,
   formatFieldNumber,
@@ -3607,6 +3609,7 @@ function DatabaseViewBody({
       text = values.length > 1 ? `${values[0]} +${values.length - 1}` : String(values[0] ?? "");
       className = `${chipClass(f, String(values[0] ?? ""))} page-tag-small record-properties-chip`;
     } else if (f.type === "date") text = typeof v === "string" ? formatFieldDate(v, f) : "";
+    else if (f.type === "formula") text = formatFormulaDate(f, v) ?? "";
     else if (f.type === "person") {
       const ids = Array.isArray(v) ? v : [v];
       text = ids.map((uid) => members.find((m) => m.id === uid)?.name).filter(Boolean).join(", ");
@@ -3829,6 +3832,18 @@ function DatabaseViewBody({
     // Formulas with the format "Link" (#1047): an http(s) address opens,
     // like a URL property; any other result stays text.
     if (formulaHref(f, v)) return <LinkValue type="url" value={v} />;
+    // Formulas with the format "Date" (#1385): a date result shows like a
+    // date property, with its calendar icon and standard date format.
+    if (f.type === "formula") {
+      const date = formatFormulaDate(f, v);
+      if (date !== null)
+        return (
+          <span className="date-cell">
+            <CalendarBlank size={14} />
+            <span className="date-cell-text">{date}</span>
+          </span>
+        );
+    }
     // Formulas with a number result take the chosen number format and unit.
     if (f.type === "formula" && typeof v === "number" && formulaNumberFormat(f))
       return formatFieldNumber(v, f);
@@ -3853,7 +3868,10 @@ function DatabaseViewBody({
         .join(", ");
     else if (f.type === "date") text = typeof v === "string" ? formatFieldDate(v, f) : "";
     else if (f.type === "number") text = typeof v === "number" ? formatFieldNumber(v, f) : cellText(v);
-    else if (f.type === "sprint") text = data.database.settings?.sprints?.find((s) => s.id === v)?.name || "";
+    else if (f.type === "formula") {
+      const date = formatFormulaDate(f, v);
+      text = date ?? (typeof v === "number" && formulaNumberFormat(f) ? formatFieldNumber(v, f) : list.map((x) => cellText(x)).join(", "));
+    } else if (f.type === "sprint") text = data.database.settings?.sprints?.find((s) => s.id === v)?.name || "";
     else if (f.type === "files") {
       const names = new Map((data.files || []).map((x) => [x.url, x.name]));
       text = fileUrls(v).map((url) => fileLabel(url, names)).join(", ");
@@ -3881,6 +3899,10 @@ function DatabaseViewBody({
     const v = r.cells[f.id];
     if (isFormattedText(f, fields)) return <span className="record-value-text"><InlineText value={cellText(v)} links={false} /></span>;
     if (f.type === "date") return typeof v === "string" ? formatFieldDate(v, f) : null;
+    if (f.type === "formula") {
+      const date = formatFormulaDate(f, v);
+      if (date !== null) return date;
+    }
     if (f.type === "relation")
       return (
         <span className="tags">
@@ -8143,8 +8165,8 @@ function DatabaseViewBody({
                         ai: undefined,
                         // Another type starts without a default (#411).
                         defaultValue: e.target.value === f.type ? f.defaultValue : undefined,
-                        // "Link" is a format of formulas only (#1047).
-                        ...(f.format === LINK_FORMAT && e.target.value !== "formula" ? { format: undefined } : {}),
+                        // "Date" and "Link" are formats of formulas only; date styles carry over (#1047, #1385).
+                        ...(e.target.value !== f.type ? { format: formatAfterTypeChange(f.format, e.target.value as FieldType) } : {}),
                         // "Als Symbol" belongs to the type it was chosen for (#1079).
                         linkDisplay: undefined,
                         ...(e.target.value === "id" && !f.prefix ? { prefix: suggestedPrefix(page.title) } : {}),

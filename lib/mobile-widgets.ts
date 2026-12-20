@@ -32,7 +32,7 @@ import { priorityField, priorityRank, sortTasks, type OrderedTask } from "./task
 import { rewriteStoredDocument } from "./document-rewrite";
 import { unwritableFieldIds, visibleFields } from "./field-access";
 import { assignedTo } from "./cross-records";
-import { formatFieldNumber } from "./field-format";
+import { formatFieldNumber, formatFormulaDate } from "./field-format";
 import { localizedMessage } from "./i18n-errors";
 import { isLocale, localeTag, pickLocale, type Locale } from "./i18n";
 import { hasEntryData, journalLocked, journalSettings, lockedPageIds, dayEntry } from "./journal-extras";
@@ -238,6 +238,11 @@ export async function valueText(field: Field, value: unknown): Promise<string> {
       return Array.isArray(value) && value.length ? String(value.length) : "";
     case "date":
       return typeof value === "string" ? value.slice(0, 16).replace("T", " ") : "";
+    case "formula": {
+      const date = formatFormulaDate(field, value);
+      if (date !== null) return date;
+      return typeof value === "object" && !Array.isArray(value) ? "" : cellText(value);
+    }
     // Formatted text (#126; the title never comes here): plain, one line.
     case "text":
       return toPlain(cellText(value)).replace(/\s*\n\s*/g, " ");

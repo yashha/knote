@@ -19,11 +19,11 @@ A date's **Time format** **Automatic** follows the reader's [time format](/langu
 
 You add a new property in any view with **⋯ → Add property …** – also in lists, boards and galleries, which have no column headers; in tables also with **+** at the end of the column headers. {since=0.13.0}
 
-A number can have its own **Unit** (up to 12 characters, e.g. kg, m, h or m²), shown after every value – “12.5 kg”, also for sum, average, minimum and maximum. You only type the number; “12 kg” pasted or imported from CSV becomes 12. Values stay numbers for sorting, filters, sums, the CSV export and the API. Currency and percent have no unit. {since=0.11.6}
+A number can have its own **Unit** (up to 12 characters, e.g. kg, m, h or m²), shown after every value and in sum, average, minimum and maximum. Type only the number; “12 kg” pasted or imported from CSV becomes 12. Values stay numbers for sorting, filters, sums, CSV and the API. Currency and percent have no unit. {since=0.11.6}
 
-If a date needs no time – for example in a form other people fill in – switch off **With time** in the property dialog. {since=0.10.0} Then **+ Time** no longer appears anywhere for that property: not in the table, the record, forms and surveys, the calendar or quick capture. Values that already have a time keep it and still show it; **Remove time** stays available for them, but no new time can be added. The dialog shows how many records still have a time. The API and MCP refuse a new time; the CSV import, automations ("Now") and quick capture take the date only. Switched on (the default), everything works as before.
+Without a time – e.g. in forms others fill in – switch off **With time** in the property dialog. {since=0.10.0} Then **+ Time** is gone for that property: in the table, record, forms, surveys, calendar and quick capture. Existing times keep and still show; **Remove time** stays for them, but no new time can be added. The dialog counts records that still have a time. The API and MCP refuse a new time; CSV import, automations ("Now") and quick capture take the date only. Default: on, as before.
 
-**URL, email and phone** properties show as links in tables, lists, boards, galleries and records: web addresses open in a new tab (shortened to host and path, the full address in the tooltip), email addresses in your mail app, phone numbers in your phone app. To change one, click the pencil next to the link (on hover or via Tab on a computer, always shown on phones) or the empty part of the cell; <kbd>Enter</kbd> saves, <kbd>Esc</kbd> discards. Only `http://` and `https://` addresses, email addresses and phone numbers become links – anything else stays plain text.
+**URL, email and phone** properties show as links in tables, lists, boards, galleries and records: web addresses open in a new tab (shortened to host and path, the full address in the tooltip), email addresses in your mail app, phone numbers in your phone app. Click the pencil next to the link (on hover or via Tab, always shown on phones) or the empty part of the cell to change one; <kbd>Enter</kbd> saves, <kbd>Esc</kbd> discards. Only `http://` and `https://` addresses, email addresses and phone numbers become links – anything else stays plain text.
 
 ### Column header menu {since=0.12.4}
 
@@ -165,6 +165,8 @@ if(prop("Done"), "✓", concat(format(dateBetween(prop("Due"), today(), "days"))
 For a formula returning an address, choose the **Format** **Link**: like a URL property, it opens in a new tab, on cards and in Markdown exports too – e.g. `concat("https://shop.example/invoices/", prop("First name"), ".pdf")`. {since=0.14.1}
 
 **As icon** (property dialog) shows URL properties and Link formulas as a small icon by file extension – PDF, image, Office, archive, audio, video or link – the address in its tooltip; exports and the API keep it. {since=0.14.2}
+
+For date results choose **Format** **Date**: the formula shows them like a date property (short date, times with your clock); exports and API keep ISO. {since=0.15.1}
 
 ### Function groups
 

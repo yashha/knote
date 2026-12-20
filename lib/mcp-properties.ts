@@ -13,8 +13,8 @@ import { command, database } from "./api";
 import { databaseSnapshot } from "./database-operations";
 import { holdsValues } from "./removed-field-values";
 import { readableDatabase } from "./field-access";
-import { dateFormats, formulaFormats, numberFormats } from "./field-format";
-import { LINK_FORMAT, linkIconOffered } from "./cell-links";
+import { dateFormats, formatAfterTypeChange, formulaFormats, numberFormats } from "./field-format";
+import { linkIconOffered } from "./cell-links";
 import { FORMULA_MAX_LENGTH, rewriteFormulaReferences, validateFormula } from "./formula";
 import { OPTION_COLORS } from "./option-colors";
 import { cleanOptions, type OptionRename } from "./option-renames";
@@ -92,7 +92,7 @@ export const propertySettings = {
     .max(40)
     .optional()
     .describe(
-      `number/formula: "" (plain number), ${Object.keys(numberFormats).filter(Boolean).join(", ")}; formula only: link (a text result that is an http(s) address shows as a clickable link); date/created_at/updated_at: "" (short), ${Object.keys(dateFormats).filter(Boolean).join(", ")}`,
+      `number/formula: "" (plain number), ${Object.keys(numberFormats).filter(Boolean).join(", ")}; formula only: link (a text result that is an http(s) address shows as a clickable link), date (a date or timestamp result shows like a date property: standard short date, automatic reader's clock for times); date/created_at/updated_at: "" (short), ${Object.keys(dateFormats).filter(Boolean).join(", ")}`,
     ),
   decimals: z.number().int().min(0).max(10).optional().describe("number/formula/rollup: fixed number of decimal places"),
   unit: z.string().trim().max(12).optional().describe("number/formula: own unit such as kg (not for currencies and percent); empty removes it"),
@@ -336,8 +336,9 @@ export async function updateProperty(user: Identity, page: Page, key: string, ch
     // no default; a ticket number gets a prefix. The values stay stored.
     const { ai: _ai, parent: _parent, defaultValue: _default, ...rest } = field;
     field = { ...rest, type };
-    // "Link" is a format of formulas only (#1047).
-    if (field.format === LINK_FORMAT && type !== "formula") delete field.format;
+    // "Date" and "Link" are formats of formulas only; date styles carry over (#1047, #1385).
+    field.format = formatAfterTypeChange(field.format, type);
+    if (field.format === undefined) delete field.format;
     if (type === "id" && !field.prefix && change.prefix === undefined) field.prefix = suggestedPrefix(page.title);
   }
   // Renamed options take their records, views and defaults along (the

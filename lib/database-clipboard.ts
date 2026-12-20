@@ -4,7 +4,7 @@
 // written as people read them in the table – names instead of ids, formatted
 // numbers and dates. Client-safe and pure.
 import { CSV_FORMULA, cellText } from "./cell-text";
-import { fieldUnit, formatFieldDate, formatFieldNumber, formatTimestamp, formulaNumberFormat } from "./field-format";
+import { fieldUnit, formatFieldDate, formatFieldNumber, formatFormulaDate, formatTimestamp, formulaNumberFormat } from "./field-format";
 import { fileLabel, fileUrls } from "./file-cells";
 import { formatDuration } from "./durations";
 import { LOCALE_TAG } from "./locale-tag";
@@ -81,8 +81,11 @@ export function clipboardCell(field: Field, value: unknown, ctx: ClipboardContex
         maximumFractionDigits: 2,
         ...(percentAggregate(field.aggregate) ? { style: "percent" as const } : {}),
       }).format(value);
-    case "formula":
+    case "formula": {
+      const date = formatFormulaDate(field, value, ctx.zone);
+      if (date !== null) return date;
       return typeof value === "number" && formulaNumberFormat(field) ? formatFieldNumber(value, field) : cellText(value);
+    }
     case "checklist":
       return list(value)
         .map((item) =>
@@ -105,7 +108,11 @@ export function clipboardTable(fields: Field[], rows: Pick<Row, "cells">[], ctx:
     header: fields.map((f) => f.name),
     rows: rows.map((r) => fields.map((f) => clipboardCell(f, r.cells[f.id], ctx, isFormattedText(f, fields)))),
     numeric: rows.map((r) =>
-      fields.map((f) => NON_TEXT.includes(f.type) || (f.type === "formula" && typeof r.cells[f.id] === "number")),
+      fields.map(
+        (f) =>
+          NON_TEXT.includes(f.type) ||
+          (f.type === "formula" && (typeof r.cells[f.id] === "number" || formatFormulaDate(f, r.cells[f.id]) !== null)),
+      ),
     ),
   };
 }

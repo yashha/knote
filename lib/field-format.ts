@@ -1,5 +1,5 @@
 import { LOCALE_TAG } from "./locale-tag";
-import { formatDateValue, sqlTimestampToIso } from "./date-values";
+import { formatDateValue, sqlTimestampToIso, validDateValue } from "./date-values";
 import type { ClockHours } from "./clock-pref";
 import { propertyClock } from "./clock-date";
 import { cellText } from "./cell-text";
@@ -13,16 +13,31 @@ import type { Field } from "./types";
 // only them, and importing this module would pull the clock and date code
 // into every page's shared chunk (the sign-in page included).
 export { currencies, numberFormats } from "./currencies";
-// Formulas also offer "Link" (#1047): a text result that is an http(s)
-// address shows as a link (lib/cell-links.ts formulaHref). Not for number
-// properties.
-export const formulaFormats: Record<string, string> = { ...numberFormats, [LINK_FORMAT]: "Link" };
 export const dateFormats: Record<string, string> = {
   "": "Kurz (24. Sept. 2026)",
   long: "Lang (24. September 2026)",
   eu: "Numerisch (24.09.2026)",
   iso: "ISO (2026-09-24)",
   us: "US (09/24/2026)",
+};
+// Formulas also offer "Date" (a date or timestamp result shows like a date
+// property with its standard format) and "Link" (#1047: a text result that
+// is an http(s) address shows as a link, lib/cell-links.ts formulaHref).
+// Not for number properties. "Date" is "date" because "" is the plain number
+// format.
+export const FORMULA_DATE_FORMAT = "date";
+export function isFormulaDateFormat(format?: string): format is typeof FORMULA_DATE_FORMAT {
+  return format === FORMULA_DATE_FORMAT;
+}
+const simpleNumberFormats: Record<string, string> = {},
+  currencyFormats: Record<string, string> = {};
+for (const [key, label] of Object.entries(numberFormats))
+  (Object.hasOwn(currencies, key) ? currencyFormats : simpleNumberFormats)[key] = label;
+export const formulaFormats: Record<string, string> = {
+  ...simpleNumberFormats,
+  [FORMULA_DATE_FORMAT]: "Datum",
+  [LINK_FORMAT]: "Link",
+  ...currencyFormats,
 };
 // "" (unset): automatic – the reader's clock (#1276, lib/date-values.ts
 // propertyClock).
@@ -75,11 +90,12 @@ export function formatNumber(value: number, format = "", decimals?: number, tag:
 // carry their own sign, so they show none. Stored values stay plain numbers.
 export const UNIT_MAX = 12;
 export const UNIT_SPACE = "\u202f";
-export const unitFormat = (format = "") => format !== "percent" && format !== LINK_FORMAT && !Object.hasOwn(currencies, format);
+export const unitFormat = (format = "") =>
+  format !== "percent" && format !== LINK_FORMAT && format !== FORMULA_DATE_FORMAT && !Object.hasOwn(currencies, format);
 // A formula's number result in the chosen number format or with a unit;
-// "Link" is no number format, so a number stays as computed.
+// "Link" and "Date" are no number formats, so a number stays as computed.
 export const formulaNumberFormat = (field: Pick<Field, "format" | "unit">) =>
-  (!!field.format && field.format !== LINK_FORMAT) || !!fieldUnit(field);
+  (!!field.format && field.format !== LINK_FORMAT && field.format !== FORMULA_DATE_FORMAT) || !!fieldUnit(field);
 export function fieldUnit(field?: Pick<Field, "format" | "unit">) {
   const unit = field?.unit?.trim();
   return unit && unitFormat(field?.format) ? unit : "";
@@ -123,6 +139,32 @@ export function formatFieldDate(
     time: String(propertyClock(field?.timeFormat, hours)),
   });
 }
+// A formula's date result in the standard presentation of a date property
+// (short date, automatic reader's clock for times); null when the property
+// has no date format or the result is no date (numbers, text and errors stay
+// as computed).
+export function formatFormulaDate(
+  field: Pick<Field, "format">,
+  value: unknown,
+  zone?: string,
+  hours?: ClockHours,
+): string | null {
+  if (!isFormulaDateFormat(field.format) || typeof value !== "string" || !validDateValue(value)) return null;
+  return formatFieldDate(value, undefined, zone, hours);
+}
+// A format that still fits after changing a property's type: formulas keep
+// the formats of their own type; "Date" goes with the formula (a date
+// property gets its standard short format), "Link" only stays on formulas.
+// Date styles of a date property become the formula's one date format.
+export function formatAfterTypeChange(format: string | undefined, type: Field["type"]): string | undefined {
+  if (!format) return format;
+  if (type === "formula") {
+    if (format === LINK_FORMAT || isFormulaDateFormat(format)) return format;
+    return Object.hasOwn(dateFormats, format) ? FORMULA_DATE_FORMAT : format;
+  }
+  if (isFormulaDateFormat(format) || format === LINK_FORMAT) return undefined;
+  return format;
+}
 // "Created time" and "Edited time": SQLite CURRENT_TIMESTAMP text in UTC
 // ("2026-11-05 17:39:02"), shown like a date property with time – in the
 // viewer's time zone and the field's date format.
@@ -146,6 +188,10 @@ export function displayText(
     return formatFieldNumber(value, field);
   if (field.type === "date" && typeof value === "string" && value)
     return formatFieldDate(value, field, zone, hours);
+  if (field.type === "formula") {
+    const date = formatFormulaDate(field, value, zone, hours);
+    if (date !== null) return date;
+  }
   if (isTimestampType(field.type) && typeof value === "string")
     return formatTimestamp(value, field, zone, hours);
   return cellText(value);

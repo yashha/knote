@@ -147,7 +147,8 @@ const labels: Record<string, string> = {
   "Zahl ohne Tausendertrennzeichen": "Number without thousands separator",
   "Zahl mit 2 Nachkommastellen": "Number with 2 decimals",
   Prozent: "Percent",
-  // formulas only (#1047)
+  // formulas only (#1047, #1385)
+  Datum: "Date",
   Link: "Link",
   "Kurz (24. Sept. 2026)": "Short (24 Sept 2026)",
   "Lang (24. September 2026)": "Long (24 September 2026)",

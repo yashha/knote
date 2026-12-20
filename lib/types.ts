@@ -205,6 +205,8 @@ export type Field = {
   aggregate?: import("./rollups").RollupAggregate;
   rollupDisplay?: "number" | "bar" | "ring" | "rating";
   rollupMax?: number;
+  // Number formats (lib/currencies.ts numberFormats); formulas also "date"
+  // (shown like a date property, #1385) and "link".
   format?: string;
   timeFormat?: "24" | "12";
   // "date": without a time of day ("Mit Uhrzeit" off, #327). Values that

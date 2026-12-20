@@ -166,6 +166,8 @@ Liefert eine Formel eine Adresse, wähle als **Format** **Link**: Wie bei einer 
 
 **Als Symbol** (Eigenschaftsdialog) zeigt URL-Eigenschaften und Link-Formeln als kleines Symbol nach Dateiendung – PDF, Bild, Office, Archiv, Audio, Video oder Link –, die Adresse im Tooltip; Exporte und API behalten sie. {since=0.14.2}
 
+Für ein Datums- oder Zeitpunktergebnis wählst du unter **Format** **Datum**: Die Formel zeigt es wie eine Datums-Eigenschaft (kurzes Datum, Uhrzeiten mit deiner Uhrzeit); Exporte und API behalten ISO. {since=0.15.1}
+
 ### Funktionsgruppen
 
 | Gruppe | Beispiele |
