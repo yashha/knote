@@ -38,7 +38,7 @@ const authAnswer = z.looseObject({
 });
 const scimAnswer = z.looseObject({ id: z.string().optional() });
 // Calls the auth route like a browser: cookies in, Set-Cookie kept. An
-// English browser: the fork's default language is Japanese.
+// English browser for the English error texts.
 async function call(action: string, jar: Jar, body?: z.JSONType) {
   const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join("; ");
   const req = new Request(`${ORIGIN}/api/auth/${action}`, {

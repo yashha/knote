@@ -85,7 +85,6 @@ await build({
   ],
   define: {
     "process.env.FLOWPLAN_E2E_BUILD": JSON.stringify(e2e ? "1" : ""),
-    "process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES": JSON.stringify(process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES || ""),
   },
 })
 

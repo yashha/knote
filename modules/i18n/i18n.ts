@@ -4,7 +4,7 @@
 // with `pnpm run i18n` and any translation tool (docs: Translations). A text
 // missing from a catalogue shows in English. The language comes from the
 // "flowplan-lang" cookie (the reader's or the profile's choice) or the
-// browser; DEFAULT_LOCALE (Japanese) when neither names a language Flowplan speaks.
+// browser; German (DEFAULT_LOCALE) when neither names a language Flowplan speaks.
 import { translateCatalog } from "./i18n-catalogs";
 import { zhHantAutoDetect } from "./zh-hant-auto";
 
@@ -31,25 +31,24 @@ export const LANGUAGES = {
 } as const;
 export type Locale = keyof typeof LANGUAGES;
 // The language when nobody chose one: no profile language, no cookie, no
-// supported browser language, no stored preference (e-mails, push). The
-// fork defaults to Japanese; the code stays German first – t(de, en).
-export const DEFAULT_LOCALE = "ja" as const satisfies Locale;
+// supported browser language, no stored preference (e-mails, push). German
+// is the source language of the code – t(de, en).
+export const DEFAULT_LOCALE = "de" as const satisfies Locale;
 // Catalogues being translated at translate.flowplan.org that are not offered
 // yet: their file in locales/ gets every new text (pnpm run i18n), but the
 // language joins LANGUAGES only once most of it is translated (about 80 %) –
 // until then nobody sees a half-English interface. Russian joined in #422.
-// Upstream offers Traditional Chinese from the start (#1057). The fork
-// keeps its catalogue for sync and tests, like Simplified Chinese.
+// Traditional Chinese (#1057) is offered from the start, its untranslated
+// texts in English.
 export const IN_TRANSLATION: readonly string[] = [];
 // The language of the texts: a regional variant shares its language's
 // ("en-US" → "en"), a script variant keeps its own ("zh-Hant").
 export type TextLocale = Exclude<Locale, `${string}-${Uppercase<string>}`>;
-// The language path of docs.flowplan.org for a UI language (#367). The fork
-// offers English and Japanese only, and Japanese reads the English docs. A
-// language recognised only in test builds (NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES:
-// German, French) keeps its docs, so the German browser specs see /de/.
+// The language path of docs.flowplan.org for a UI language (#367): German,
+// English, and French and Chinese (a translated first-steps page, the rest
+// in English with a note); Russian, Japanese and others read the English docs.
 export const docsLanguage = (locale: string): "de" | "en" | "fr" | "zh" =>
-  (locale === "de" || locale === "fr" || locale === "zh") && isLocale(locale) ? locale : "en";
+  locale === "de" || locale === "fr" || locale === "zh" ? locale : "en";
 export const textLocale = (locale: Locale): TextLocale => locale === "en-US" ? "en" : locale;
 // The language AI features answer and label in (modules/shared/prompts.ts AiLocale):
 // their prompts and fixed headings know the text languages up to Simplified
@@ -68,26 +67,15 @@ export function textLanguage(tag: string): string {
 // Every language with a catalogue (locales/*.json stay for upstream syncs
 // and `pnpm run i18n`), for code that reads content written in any of them.
 export const CATALOG_LOCALES = Object.keys(LANGUAGES).filter((key): key is Locale => Object.hasOwn(LANGUAGES, key));
-// The languages the fork offers: Japanese (the default) and English with its
-// US variant. Only these are listed, matched from a browser, cookie or
-// profile, or read back from stored settings; any other stored value counts
-// as none. German stays the source language of the code (t(de, en)).
-export const LOCALES: Locale[] = ["ja", "en", "en-US"];
-// Test builds only (the browser specs and most unit tests run in German):
-// further catalogue languages, comma-separated, that are recognised like
-// offered ones – from the browser, a cookie, the profile, stored settings –
-// but not listed. Never set in production. Read on each call, so a test can
-// turn it off; the browser gets the value of the build.
-const testLocale = (code: string) =>
-  !LOCALES.some((value) => value === code) && Object.hasOwn(LANGUAGES, code) &&
-  (process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES || "").split(",").some((entry) => entry.trim() === code);
+// The languages the interface offers: every language in LANGUAGES, German
+// first and English with its US variant next. They are listed, matched from a
+// browser, cookie or profile, and read back from stored settings.
+export const LOCALES: Locale[] = Object.keys(LANGUAGES).filter((key): key is Locale => Object.hasOwn(LANGUAGES, key));
 export const LOCALE_COOKIE = "flowplan-lang";
 
 export function isLocale<T>(value: T): value is T & Locale {
-  return typeof value === "string" && (LOCALES.some((entry) => entry === value) || testLocale(value));
+  return typeof value === "string" && Object.hasOwn(LANGUAGES, value);
 }
-// A language from a request or stored setting: itself when offered, else the default.
-export const offeredOr = <T extends string>(locale: T): T | typeof DEFAULT_LOCALE => (isLocale(locale) ? locale : DEFAULT_LOCALE);
 export const localeTag = (locale: Locale) => LANGUAGES[locale].tag;
 // Numbers with a decimal comma (2,5) rather than a point (2.5).
 export const decimalComma = (locale: Locale) => (1.5).toLocaleString(localeTag(locale)).includes(",");
@@ -117,7 +105,7 @@ export function pickLocale(cookie?: string | null, acceptLanguage?: string | nul
     .sort((a, b) => b.q - a.q || a.index - b.index);
   for (const { tag: raw } of wanted) {
     const tag = raw.replaceAll("_", "-");
-    if (TRADITIONAL_CHINESE.test(tag) && zhHantAutoDetect() && isLocale("zh-Hant")) return "zh-Hant";
+    if (TRADITIONAL_CHINESE.test(tag)) return zhHantAutoDetect() ? "zh-Hant" : "zh";
     const variant = LOCALES.find((l) => l.includes("-") && l.toLowerCase() === tag);
     if (variant) return variant;
     const lang = tag.slice(0, 2);

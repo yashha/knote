@@ -27,9 +27,9 @@ const QUERIES = ["planung", "Projekt", "kuhlschrank", "réunion", "eleve", "项�
 
 if (mode === "seed") {
   // The example pages in German, as the search results compared below were
-  // measured on: with the default language (Japanese) the corpus differs and
-  // two "budget" hits come within BM25 rounding of each other, which FTS5
-  // and the PostgreSQL search store then order differently.
+  // measured on: with another content language the corpus differs and two
+  // "budget" hits come within BM25 rounding of each other, which FTS5 and
+  // the PostgreSQL search store then order differently.
   const { enterContentLocale } = await import("../../modules/platform/content-locale");
   enterContentLocale("de");
   const { createWorkspace } = await import("../../modules/workspaces/seed");

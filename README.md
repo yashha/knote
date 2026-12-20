@@ -52,7 +52,7 @@
 - **Private by design** – no tracking, permissions down to a single record, two-factor sign-in, encryption of files and backups with your own key.
 - **Your data stays portable** – Markdown with frontmatter, CSV and ZIP, scheduled exports to S3 or Git, import from Notion, AppFlowy, Obsidian, Jira and Trello.
 
-This fork offers Japanese by default and English (UK and US). It retains the upstream translation catalogues, including Traditional Chinese, for future syncs.
+The interface is available in German, English (UK and US), Spanish, French, Hindi, Polish, Portuguese, Simplified Chinese, Russian, Japanese and Traditional Chinese; German is the default.
 
 ## Quick start
 

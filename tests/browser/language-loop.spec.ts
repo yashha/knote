@@ -2,8 +2,7 @@ import { test, expect } from "@playwright/test";
 
 // A language fixed in the profile wins over a stale or doubled cookie
 // (flowplan.org shares one with the website): the page shows the profile's
-// language right away and does not reload in a loop. Japanese and English,
-// the languages the fork offers.
+// language right away and does not reload in a loop.
 test.use({ locale: "en-GB", extraHTTPHeaders: { "Accept-Language": "en-GB,en;q=0.9" } });
 
 test("the profile language wins over an old cookie without reloading", async ({ page, context }, testInfo) => {

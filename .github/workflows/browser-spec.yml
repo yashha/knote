@@ -38,9 +38,6 @@ concurrency:
   group: browser-spec-${{ github.actor }}-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES: de
-
 jobs:
   specs:
     # Only the owner starts it.

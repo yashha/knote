@@ -21,7 +21,7 @@
 // request goes through aiJson → aiComplete (rate limit, size limits,
 // cancellation when the browser goes away). Results are plain data; the
 // browser applies them as normal board edits, so collaborators get them live.
-import { DEFAULT_LOCALE, offeredOr } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { and, asc, eq, isNull } from "drizzle-orm";
@@ -78,7 +78,7 @@ const WORDS = {
   hi: { other: "अन्य", summary: "सारांश", title: "सारांश", from: "व्हाइटबोर्ड से बनाया गया", themes: "विषय", decisions: "निर्णय", questions: "खुले प्रश्न", actions: "कार्य", none: "कोई नहीं", left: "शामिल नहीं किया गया" },
   ja: { other: "その他", summary: "まとめ", title: "まとめ", from: "ホワイトボードから作成", themes: "テーマ", decisions: "決定事項", questions: "未解決の質問", actions: "アクションアイテム", none: "なし", left: "対象外" },
 } satisfies Record<Locale, { other: string; summary: string; title: string; from: string; themes: string; decisions: string; questions: string; actions: string; none: string; left: string }>;
-const localeSchema = z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "es", "hi", "ja"]).default(DEFAULT_LOCALE).transform(offeredOr);
+const localeSchema = z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "es", "hi", "ja"]).default(DEFAULT_LOCALE);
 const itemId = z.string().min(1).max(100);
 
 // The board as an editor whose AI may read it.

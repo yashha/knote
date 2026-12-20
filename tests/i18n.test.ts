@@ -2,24 +2,22 @@ import { z } from "zod";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { localeTag, pickLocale, textLocale, translate, weekStart } from "../modules/i18n/i18n";
-import { offeredLocalesOnly } from "./helpers/offered-locales";
 import type { JsonValue } from "../modules/shared/json-value";
 
-test("the language: the reader's choice first, then the browser, Japanese otherwise; only ja and en", () =>
-  offeredLocalesOnly(() => {
-    assert.equal(pickLocale("en", "de-DE,de;q=0.9"), "en");
-    assert.equal(pickLocale("ja", "en-US"), "ja");
-    assert.equal(pickLocale(null, "de-AT,de;q=0.9,en;q=0.8"), "en");
-    assert.equal(pickLocale(undefined, "en-GB,en;q=0.9,de;q=0.8"), "en");
-    assert.equal(pickLocale(undefined, "fr-FR,fr;q=0.9,de;q=0.8"), "ja");
-    assert.equal(pickLocale(undefined, "it-IT,es;q=0.9"), "ja");
-    assert.equal(pickLocale("fr", "de-DE"), "ja");
-    assert.equal(pickLocale(undefined, "en;q=0.5,ja;q=0.9"), "ja");
-    assert.equal(pickLocale("xx", null), "ja");
-    assert.equal(pickLocale(undefined, "ru-RU,ru;q=0.9,en;q=0.8"), "en");
-    assert.equal(pickLocale("ru", "de-DE"), "ja");
-    assert.equal(translate("en")("Anmelden", "Sign in"), "Sign in");
-  }));
+test("the language: the reader's choice first, then the browser, German otherwise; every offered language", () => {
+  assert.equal(pickLocale("en", "de-DE,de;q=0.9"), "en");
+  assert.equal(pickLocale("ja", "en-US"), "ja");
+  assert.equal(pickLocale(null, "de-AT,de;q=0.9,en;q=0.8"), "de");
+  assert.equal(pickLocale(undefined, "en-GB,en;q=0.9,de;q=0.8"), "en");
+  assert.equal(pickLocale(undefined, "fr-FR,fr;q=0.9,de;q=0.8"), "fr");
+  assert.equal(pickLocale(undefined, "it-IT,es;q=0.9"), "es");
+  assert.equal(pickLocale("fr", "de-DE"), "fr");
+  assert.equal(pickLocale(undefined, "en;q=0.5,ja;q=0.9"), "ja");
+  assert.equal(pickLocale("xx", null), "de");
+  assert.equal(pickLocale(undefined, "ru-RU,ru;q=0.9,en;q=0.8"), "ru");
+  assert.equal(pickLocale("ru", "de-DE"), "ru");
+  assert.equal(translate("en")("Anmelden", "Sign in"), "Sign in");
+});
 
 test("US English: chosen for US browsers, English texts with US dates and Sunday first", () => {
   // Automatic: only a US browser gets it; other English stays British.
@@ -156,9 +154,9 @@ test("further languages come from catalogues keyed by the English text", async (
   assert.equal(localizedMessage("Eigenschaft „Status“ wurde nicht gefunden.", "fr"), "La propriété « Status » est introuvable.");
 });
 
-test("Russian is not offered but keeps its catalogue, ru-RU dates and the English docs", async () => {
+test("Russian is offered: it keeps its catalogue, ru-RU dates and the English docs", async () => {
   const { LOCALES, LANGUAGES, IN_TRANSLATION, docsLanguage, isLocale } = await import("../modules/i18n/i18n");
-  await offeredLocalesOnly(() => assert.ok(!LOCALES.includes("ru") && !isLocale("ru")));
+  assert.ok(LOCALES.includes("ru") && isLocale("ru"));
   assert.equal(LANGUAGES.ru.name, "Русский");
   assert.equal(localeTag("ru"), "ru-RU");
   assert.equal(textLocale("ru"), "ru");
@@ -172,16 +170,13 @@ test("Russian is not offered but keeps its catalogue, ru-RU dates and the Englis
 });
 
 // Spanish (#1244): one neutral Spanish for Spain and Latin America, dates
-// and numbers in es-ES. The fork offers only Japanese and English: Spanish
-// keeps its catalogue (like Russian) and every Spanish browser gets Japanese.
-test("Spanish is not offered but keeps its catalogue, es-ES dates and the English docs", async () => {
+// and numbers in es-ES. Every Spanish browser gets it.
+test("Spanish is offered: it keeps its catalogue, es-ES dates and the English docs", async () => {
   const { LOCALES, LANGUAGES, docsLanguage, isLocale, decimalComma } = await import("../modules/i18n/i18n");
-  await offeredLocalesOnly(() => {
-    assert.ok(!LOCALES.includes("es") && !isLocale("es"));
-    for (const header of ["es", "es-ES", "es-419", "es-MX", "es-AR,es;q=0.9", "es_CO"]) assert.equal(pickLocale(undefined, header), "ja", header);
-    assert.equal(pickLocale(undefined, "it-IT,es-US;q=0.9,en;q=0.5"), "en");
-    assert.equal(pickLocale("es", "de-DE"), "ja");
-  });
+  assert.ok(LOCALES.includes("es") && isLocale("es"));
+  for (const header of ["es", "es-ES", "es-419", "es-MX", "es-AR,es;q=0.9", "es_CO"]) assert.equal(pickLocale(undefined, header), "es", header);
+  assert.equal(pickLocale(undefined, "it-IT,es-US;q=0.9,en;q=0.5"), "es");
+  assert.equal(pickLocale("es", "de-DE"), "es");
   assert.equal(LANGUAGES.es.name, "Español");
   assert.equal(localeTag("es"), "es-ES");
   assert.equal(textLocale("es"), "es");
@@ -194,19 +189,16 @@ test("Spanish is not offered but keeps its catalogue, es-ES dates and the Englis
 });
 
 // Hindi: standard Hindi in Devanagari, polite "आप"; dates and numbers in
-// hi-IN (Indian digit grouping, decimal point). The fork offers only Japanese
-// and English: Hindi keeps its catalogue (like Spanish) and every Hindi
-// browser gets Japanese.
-test("Hindi is not offered but keeps its catalogue, hi-IN dates and the English docs", async () => {
+// hi-IN (Indian digit grouping, decimal point). Every Hindi browser gets it;
+// Indian English stays English.
+test("Hindi is offered: it keeps its catalogue, hi-IN dates and the English docs", async () => {
   const { LOCALES, LANGUAGES, docsLanguage, isLocale, decimalComma } = await import("../modules/i18n/i18n");
-  await offeredLocalesOnly(() => {
-    assert.ok(!LOCALES.includes("hi") && !isLocale("hi"));
-    for (const header of ["hi", "hi-IN", "hi-in", "hi_IN"]) assert.equal(pickLocale(undefined, header), "ja", header);
-    assert.equal(pickLocale(undefined, "hi-IN,hi;q=0.9,en;q=0.8"), "en");
-    assert.equal(pickLocale(undefined, "en-US;q=0.5,hi;q=0.9"), "en-US");
-    assert.equal(pickLocale(undefined, "en-IN,en;q=0.9"), "en");
-    assert.equal(pickLocale("hi", "de-DE"), "ja");
-  });
+  assert.ok(LOCALES.includes("hi") && isLocale("hi"));
+  for (const header of ["hi", "hi-IN", "hi-in", "hi_IN"]) assert.equal(pickLocale(undefined, header), "hi", header);
+  assert.equal(pickLocale(undefined, "hi-IN,hi;q=0.9,en;q=0.8"), "hi");
+  assert.equal(pickLocale(undefined, "en-US;q=0.5,hi;q=0.9"), "hi");
+  assert.equal(pickLocale(undefined, "en-IN,en;q=0.9"), "en");
+  assert.equal(pickLocale("hi", "de-DE"), "hi");
   assert.equal(LANGUAGES.hi.name, "हिन्दी");
   assert.equal(LANGUAGES.hi.flag, "🇮🇳");
   assert.equal(localeTag("hi"), "hi-IN");

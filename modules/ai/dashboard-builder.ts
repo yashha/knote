@@ -35,6 +35,7 @@ import { chartGroupField, chartNumberField } from "@/modules/database-model/data
 import { MAX_TILES, tileSchema, tileSizes, tilesSchema, tileTypes, type Tile, type TileSize, type TileType } from "@/modules/shared/dashboard-schema";
 import type { Field, Identity, Page, View } from "@/modules/shared/types";
 import type { AiLocale } from "@/modules/shared/prompts";
+import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
 import { aiFilter } from "./access";
 import { aiJson } from "./json";
@@ -42,14 +43,14 @@ import { requireAi } from "./run";
 
 export const DASHBOARD_AI_LIMITS = { prompt: 1000, databases: 40, journals: 20, fields: 60, options: 30, views: 20, text: 2000 } as const;
 // The AI languages (modules/shared/prompts.ts AiLocale; the app sends aiLocale of
-// the reader's language, Japanese by default in this fork).
+// the reader's language, German by default).
 const LOCALES = ["de", "en", "fr", "pl", "pt", "zh", "ru", "es", "hi", "ja"] as const satisfies readonly AiLocale[];
 const LANGUAGE = { de: "German", en: "English", fr: "French", pl: "Polish", pt: "Portuguese", zh: "Chinese", ru: "Russian", es: "Spanish", hi: "Hindi", ja: "Japanese" } as const satisfies Record<(typeof LOCALES)[number], string>;
 
 export const dashboardAiInput = z.object({
   pageId: z.uuid(),
   prompt: z.string().trim().min(3).max(DASHBOARD_AI_LIMITS.prompt),
-  locale: z.enum(LOCALES).default("ja"),
+  locale: z.enum(LOCALES).default(DEFAULT_LOCALE),
   // The definition to refine: the proposal shown or the dashboard's tiles.
   tiles: z.array(z.unknown()).max(MAX_TILES).optional(),
 });

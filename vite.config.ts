@@ -67,7 +67,6 @@ const env = {
   FLOWPLAN_SOURCE_DIRTY: !suppliedCommit && git("status", "--porcelain", "--untracked-files=no") ? "1" : "",
   FLOWPLAN_E2E_BUILD: e2e ? "1" : "",
   FLOWPLAN_ZH_HANT_AUTO: zhHantCatalogComplete(JSON.parse(readFileSync(join(root, "locales/zh-Hant.json"), "utf8"))) ? "1" : "",
-  NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES: process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES || "",
 }
 // Bundle modules used together during workspace startup. Public routes,
 // quick capture and lazy error translations must still load independently.

@@ -16,18 +16,10 @@ function browserLocale(browser: BrowserLanguages): Locale {
   return pickLocale(cookie, languages.join(","));
 }
 
-// This page cannot wait for a catalogue: the default language's texts
-// (locales/ja.json) are here, so a page in lang="ja" does not read English.
-const JAPANESE = {
-  "Not available offline – try again when you're online.": "オフラインでは利用できません – オンラインになってからもう一度お試しください。",
-  "Something went wrong.": "問題が発生しました。",
-  "Try again": "再試行",
-};
-const hasJapanese = (en: string): en is keyof typeof JAPANESE => Object.hasOwn(JAPANESE, en);
-const texts = (locale: Locale) => (locale === "ja" ? (_de: string, en: string) => (hasJapanese(en) ? JAPANESE[en] : en) : translate(locale));
-
+// This page cannot wait for a catalogue: German is the source language, so
+// it needs none; other languages show the English text until it is loaded.
 export default function GlobalError({ error, retry, reset, browser }: { error: unknown; retry: () => void; reset: () => void; browser: BrowserLanguages }) {
-  const t = texts(browserLocale(browser));
+  const t = translate(browserLocale(browser));
   const offline = browser.onLine === false;
   useLayoutSync(() => {
     console.error(error);

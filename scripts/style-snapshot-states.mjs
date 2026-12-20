@@ -1281,8 +1281,8 @@ const pdfDrawn = () => {
 };
 
 // Forms and surveys (Tailwind unit U4; seedForms).
-// The app speaks Japanese (the fork's default language, whatever the
-// browser asks for): a label by its English text, the values put in for
+// The states below use the Japanese interface (selected explicitly by the
+// snapshot runner): a label by its English text, the values put in for
 // {0}, {1} …, translated as the app does (translateCatalog with
 // locales/ja.json – a text built with variables matched as a pattern, also
 // when a shorter, more general pattern wins).

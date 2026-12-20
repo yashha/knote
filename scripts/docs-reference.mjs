@@ -235,9 +235,8 @@ function environment() {
     "FLOWPLAN_PROCESSES_TOTAL", "FLOWPLAN_PROCESS_INDEX", "FLOWPLAN_PROCESS_RESPAWN", "FLOWPLAN_PROCESS_ROLE",
     // Set by the platform, read only to detect it (Copy for bug report).
     "KUBERNETES_SERVICE_HOST",
-    // Set by the fork's start script for the built server (TanStack Start's dist folder),
-    // and a language list for test builds only.
-    "FLOWPLAN_START_DIST", "NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES",
+    // Set by the fork's start script for the built server (TanStack Start's dist folder).
+    "FLOWPLAN_START_DIST",
     // Knobs of the app's browser specs, not settings.
     "FLOWPLAN_UNCONFIRMED_CHECK_MS",
   ]);

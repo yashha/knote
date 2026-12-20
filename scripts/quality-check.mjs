@@ -4,8 +4,8 @@
 // are opened at 1280 and 390 px wide in Chromium; the script fails when one
 // of them breaks a rule or a budget.
 //
-//   NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de pnpm run build
-//   NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de pnpm run quality
+//   pnpm run build
+//   pnpm run quality
 //
 // It starts the standalone server with an empty data directory and signs up
 // an account with example content through the API
@@ -307,11 +307,8 @@ const BUDGET = { jsKb: 255, lcpMs: 2500 };
 const JS_HEADROOM = 0.02;
 const JS_WARN_KB = 1;
 const jsBudgetOf = (entry) => (entry.measuredKb ? Math.ceil(entry.measuredKb * (1 + JS_HEADROOM)) : undefined);
-// German, the source language: no catalogue, no server messages to load –
-// the shell alone. The fork offers only Japanese and English, so the build
-// that is measured recognises German through the test switch
-// (NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de, .github/workflows/ci.yml, job
-// "build"); without it every page here is a Japanese one.
+// German, the default and source language: no catalogue, no server messages
+// to load – the shell alone.
 const LOCALE = "de-DE";
 // --------------------------------------------------------------------------
 
@@ -442,7 +439,7 @@ function report(rows, budget) {
     );
     const where = `${path} @ ${vp.name}px`;
     if (r.status >= 400) failures.push(`${where}: HTTP ${r.status}`);
-    if (r.lang !== lang) failures.push(`${where}: the page is in "${r.lang}", not "${lang}" – a build without NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de measures German pages as Japanese ones`);
+    if (r.lang !== lang) failures.push(`${where}: the page is in "${r.lang}", not "${lang}"`);
     if (r.jsKb > limit) failures.push(`${where}: ${r.jsKb.toFixed(1)} KB JavaScript (gzip), budget ${limit} KB`);
     else if (r.jsKb > limit - JS_WARN_KB) warnings.push(`${where}: ${r.jsKb.toFixed(1)} KB JavaScript (gzip), within ${JS_WARN_KB} KB of the budget ${limit} KB – trim, or move its measuredKb in scripts/quality-check.mjs`);
     if (!(r.lcp > 0)) failures.push(`${where}: no largest-contentful-paint entry`);

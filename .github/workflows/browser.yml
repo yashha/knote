@@ -49,8 +49,6 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
-  # The specs run in German, which the fork does not offer (modules/i18n/i18n.ts).
-  NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES: de
   # The nightly mode: the schedule, or by hand with "nightly".
   NIGHTLY: ${{ github.event_name == 'schedule' || inputs.nightly == true }}
   SHARDS: "12"

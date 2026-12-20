@@ -8,8 +8,7 @@ export const distDir="dist-e2e"
 if(process.env.FLOWPLAN_CHANNEL)throw new Error("A release cannot use the browser build")
 const result=spawnSync("pnpm",["run","build"],{
  stdio:"inherit",
- env:{...process.env,FLOWPLAN_E2E_BUILD:"1",FLOWPLAN_START_DIST:distDir,
- NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES:process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES??"de"}
+ env:{...process.env,FLOWPLAN_E2E_BUILD:"1",FLOWPLAN_START_DIST:distDir}
 })
 if(result.status!==0)process.exit(result.status??1)
 const standalone=join(root,distDir)

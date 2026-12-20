@@ -12,8 +12,6 @@ import { ensureCatalog } from "../modules/i18n/i18n-catalogs-server";
 import { noteText } from "../modules/shared/update-notes-pref";
 import { ZH_HANT_AUTO_SHARE, zhHantCatalogComplete } from "../modules/i18n/zh-hant-auto";
 
-process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES = "de,fr,zh,zh-Hant";
-
 const TRADITIONAL_HEADERS = ["zh-TW", "zh-HK", "zh-MO", "zh-Hant", "zh-Hant-TW", "zh-hant-hk", "zh_TW", "zh-TW,zh;q=0.9,en;q=0.8", "fr;q=0.5,zh-HK"];
 
 // The build's answer of modules/i18n/zh-hant-auto.ts, as vite.config.ts bakes it in.
@@ -48,25 +46,15 @@ test("once zh-Hant is translated, browsers in Taiwan, Hong Kong and Macau or wit
   });
 });
 
-test("browser detection respects the fork's enabled languages", () => {
-  const before = process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES;
-  try {
-    process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES = "";
-    withAutoDetect(true, () => {
-      assert.equal(pickLocale("zh-Hant", "zh-TW"), "ja");
-      assert.equal(pickLocale(undefined, "zh-TW,en;q=0.8"), "en");
-    });
-    process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES = "zh";
-    withAutoDetect(true, () => assert.equal(pickLocale(undefined, "zh-TW"), "zh"));
-    process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES = "zh-Hant";
-    withAutoDetect(false, () => {
-      assert.equal(pickLocale(undefined, "zh-TW"), "ja");
-      assert.equal(pickLocale("zh-Hant", "zh-TW"), "zh-Hant");
-    });
-  } finally {
-    if (before === undefined) delete process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES;
-    else process.env.NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES = before;
-  }
+test("Traditional Chinese is offered; its automatic detection depends only on the catalogue", () => {
+  withAutoDetect(true, () => {
+    assert.equal(pickLocale("zh-Hant", "zh-TW"), "zh-Hant");
+    assert.equal(pickLocale(undefined, "zh-TW,en;q=0.8"), "zh-Hant");
+  });
+  withAutoDetect(false, () => {
+    assert.equal(pickLocale(undefined, "zh-TW"), "zh");
+    assert.equal(pickLocale("zh-Hant", "zh-TW"), "zh-Hant");
+  });
 });
 
 test("the build switches detection on only for a complete catalogue, and vite.config.ts bakes it in", () => {

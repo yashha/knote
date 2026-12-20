@@ -54,7 +54,7 @@
 - **Datenschutz von Grund auf** – kein Tracking, Rechte bis auf den einzelnen Eintrag, Zwei-Faktor-Anmeldung, Verschlüsselung von Dateien und Sicherungen mit eigenem Schlüssel.
 - **Deine Daten bleiben mitnehmbar** – Markdown mit Frontmatter, CSV und ZIP, geplante Exporte nach S3 oder Git, Import aus Notion, AppFlowy, Obsidian, Jira und Trello.
 
-Dieser Fork bietet Japanisch als Standardsprache und Englisch (GB und USA). Die Übersetzungskataloge des Originalprojekts einschließlich traditionellem Chinesisch bleiben für künftige Aktualisierungen erhalten.
+Die Oberfläche gibt es auf Deutsch, Englisch (GB und USA), Spanisch, Französisch, Hindi, Polnisch, Portugiesisch, vereinfachtem Chinesisch, Russisch, Japanisch und traditionellem Chinesisch; Deutsch ist die Voreinstellung.
 
 ## Schnellstart
 

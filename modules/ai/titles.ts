@@ -15,7 +15,7 @@
 // read (modules/ai/access.ts). With device: true the prompt is built here and
 // Apple's model in the apps answers it; the browser cleans the answer with
 // the same parseTitles (modules/shared/title-shared.ts).
-import { DEFAULT_LOCALE, offeredOr } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
@@ -38,7 +38,7 @@ export { cleanTitle, parseTitles, TITLE_LIMITS } from "@/modules/shared/title-sh
 export const titlesInput = z.object({
   pageId: z.uuid(),
   rowId: z.uuid().optional(),
-  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "es", "hi", "ja"]).default(DEFAULT_LOCALE).transform(offeredOr),
+  locale: z.enum(["de", "en", "fr", "pl", "pt", "zh", "ru", "es", "hi", "ja"]).default(DEFAULT_LOCALE),
   // The prompt for Apple's model in the apps instead of an answer.
   device: z.boolean().default(false),
 });

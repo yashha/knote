@@ -34,11 +34,6 @@ concurrency:
   group: visual-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-env:
-  # The baselines are German, one French (upstream's screens.spec.ts); the
-  # fork offers neither (modules/i18n/i18n.ts).
-  NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES: de,fr
-
 jobs:
   # Pull requests that change only unit tests (tests/*.test.ts), Markdown
   # or .claude/ can't change what a browser sees: the jobs below are skipped
