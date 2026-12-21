@@ -1,5 +1,5 @@
 # The browser specs (tests/browser, Playwright) against a production build,
-# on every pull request and push to main – a required check: the job
+# on every pull request and push to main or k-note – a required check: the job
 # "browser" passes only when every shard did – plus by hand (Actions →
 # Browser specs → Run workflow) and every night on main. A failed run lists
 # the failed specs with file and line in its summary.
@@ -25,7 +25,7 @@ name: Browser specs
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, k-note]
   merge_group:
   workflow_dispatch:
     inputs:

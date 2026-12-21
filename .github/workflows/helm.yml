@@ -8,7 +8,7 @@ name: Helm chart
 
 on:
   push:
-    branches: [main]
+    branches: [main, k-note]
     paths:
       - deploy/helm/**
       - .github/workflows/helm.yml

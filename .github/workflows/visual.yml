@@ -1,6 +1,6 @@
 # Visual regression tests (tests/visual): screenshots of key screens
 # compared with the committed baselines – a required check ("visual") on
-# every pull request and push to main. Screens differ a little between
+# every pull request and push to main or k-note. Screens differ a little between
 # machines, so the baselines are made on GitHub's ubuntu-latest runner,
 # where the job runs.
 #
@@ -15,7 +15,7 @@ name: Visual regression
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, k-note]
   merge_group:
   workflow_dispatch:
     inputs:

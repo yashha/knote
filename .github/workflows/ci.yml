@@ -15,7 +15,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, k-note]
   pull_request:
   # A merge queue, should the ruleset ever use one.
   merge_group:
