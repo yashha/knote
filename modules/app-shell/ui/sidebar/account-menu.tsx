@@ -13,7 +13,6 @@ import { MenuContent } from "@/modules/ui/ui/menu-sheet";
 import { WorkspaceIcon } from "@/modules/workspaces/ui/workspace-icon";
 import { HeldKeyBadge } from "../held-keys";
 import { workspaceNumber } from "@/modules/app-shell/workspace-shortcuts";
-import { Avatar } from "@/modules/ui/ui/ui";
 import { WorkspaceMenuList } from "../workspace-menu-list";
 import { isMacPlatform } from "@/modules/ui/keymap";
 import { runWorkspaceAction } from "../background-tasks";
@@ -89,16 +88,15 @@ export function AccountMenu({
         )}
       </div>
       <Dropdown.Portal>
-        {/* One menu for the workspace and the account (#565): who is
-            signed in, the workspaces, then the account's entries (on
+        {/* One menu for the workspace and the account (#565): the open
+            workspace, the workspaces, then the account's entries (on
             phones too: "Mehr" holds the tools alone, #613) and signing
             out last, apart. */}
         <MenuContent collisionPadding={safePadding} className="dropdown workspace-menu" side="top" align="start" sideOffset={4}>
-          <Dropdown.Label className="workspace-menu-person">
-            <Avatar name={boot.user.name} userId={boot.user.id} small />
-            <span className="workspace-menu-person-name min-w-[0] text-foreground [font-size:var(--text-base)] [font-weight:600]">
-              {boot.user.name}
-              {boot.user.email && <small>{boot.user.email}</small>}
+          <Dropdown.Label className="workspace-menu-workspace">
+            <WorkspaceIcon name={boot.workspace.name} icon={boot.workspace.icon} />
+            <span className="workspace-menu-workspace-name min-w-[0] text-foreground [font-size:var(--text-base)]">
+              {boot.workspace.name}
               <small>
                 {boot.members.length}{" "}
                 {boot.members.length === 1 ? t("Mitglied", "member") : t("Mitglieder", "members")}

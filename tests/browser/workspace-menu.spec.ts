@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // The workspace menu in the sidebar footer carries the account as well
-// (#565): who is signed in, the workspaces, then the account's entries
+// (#565): the open workspace, the workspaces, then the account's entries
 // (design, about, what's new, legal) and signing out last, apart. The
 // adjacent More button opens tools.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -33,7 +33,7 @@ async function openMenu(page: Page) {
   return menu;
 }
 
-test("the workspace menu shows the person, the workspaces and the account, signing out last", async ({ page }, info) => {
+test("the workspace menu shows the open workspace, the workspaces and the account, signing out last", async ({ page }, info) => {
   const phone = info.project.name === "mobile";
   await signIn(page);
   const command = async <Input extends { action: string }>(data: Input) => {
@@ -53,11 +53,15 @@ test("the workspace menu shows the person, the workspaces and the account, signi
   await expect(sidebar(page).getByRole("button", { name: "Kontomenü" })).toHaveCount(0);
 
   const menu = await openMenu(page);
-  // The person on top: name and e-mail, not an entry of its own.
-  const person = menu.locator(".workspace-menu-person");
-  await expect(person).toContainText(boot.user.name);
-  if (boot.user.email) await expect(person).toContainText(boot.user.email);
-  await expect(person).not.toHaveAttribute("role", "menuitem");
+  // The open workspace on top: its icon, name and member count, not an
+  // entry of its own.
+  const workspaceHead = menu.locator(".workspace-menu-workspace");
+  await expect(workspaceHead).toContainText(boot.workspace.name);
+  await expect(workspaceHead).toContainText(`${boot.members.length} ${boot.members.length === 1 ? "Mitglied" : "Mitglieder"}`);
+  await expect(workspaceHead.locator(".workspace-letter")).toBeVisible();
+  expect((await workspaceHead.locator(".workspace-letter").boundingBox())!.width).toBeGreaterThanOrEqual(40);
+  if (boot.user.email) await expect(workspaceHead).not.toContainText(boot.user.email);
+  await expect(workspaceHead).not.toHaveAttribute("role", "menuitem");
   // The workspaces, then creating one.
   const texts = (await menu.getByRole("menuitem").allTextContents()).map((s) => s.trim());
   // (A workspace's entry starts with its letter tile.)
@@ -111,7 +115,7 @@ test("the workspace menu shows the person, the workspaces and the account, signi
   // A switch from this menu keeps the drawer open.
   await expect(sidebar(page).locator(".workspace-switch")).toBeInViewport();
   const back = await openMenu(page);
-  await expect(back.locator(".workspace-menu-person")).toContainText(boot.user.name);
+  await expect(back.locator(".workspace-menu-workspace")).toContainText(name);
   await back.getByRole("menuitem").filter({ hasText: boot.workspace.name }).first().click();
   await expect(sidebar(page).locator(".workspace-switch")).toContainText(boot.workspace.name);
 });

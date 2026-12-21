@@ -123,7 +123,7 @@ If an idea doesn't fit, you'll get an honest answer, and often there's another w
 
 ### About Flowplan
 
-**Account in the workspace menu:** a click on the workspace name at the top shows who is signed in (name and e-mail), the workspaces to switch to or create, in the app **Switch instance …**, and below them the theme (light/dark), **About Flowplan**, **What's new** and the legal notice and privacy policy if set up; **Sign out** is last. {since=0.12.0}
+**Account in the workspace menu:** a click on the workspace name at the top shows the open workspace with its icon, name and number of members, then the workspaces to switch to or create, in the app **Switch instance …**, and below them the theme (light/dark), **About Flowplan**, **What's new** and the legal notice and privacy policy if set up; **Sign out** is last. {since=0.12.0}
 
 **Settings → Help & info → About Flowplan** (`/#settings/about`, also in the workspace menu at the top of the sidebar and with ++⌘/Ctrl K++ → “About Flowplan”) shows:
 

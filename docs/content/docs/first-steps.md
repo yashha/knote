@@ -123,7 +123,7 @@ Passt eine Idee einmal nicht dazu, bekommst du eine ehrliche Antwort, und oft fi
 
 ### Über Flowplan
 
-**Konto im Menü des Arbeitsbereichs:** Ein Klick auf den Namen des Arbeitsbereichs oben zeigt, wer angemeldet ist (Name und E-Mail), die Arbeitsbereiche zum Wechseln oder Erstellen, in der App **Instanz wechseln …** und darunter Design (hell/dunkel), **Über Flowplan**, **Was ist neu** sowie Impressum und Datenschutz, falls eingerichtet; **Abmelden** steht ganz unten. {since=0.12.0}
+**Konto im Menü des Arbeitsbereichs:** Ein Klick auf den Namen des Arbeitsbereichs oben zeigt oben den geöffneten Arbeitsbereich mit Symbol, Namen und Anzahl der Mitglieder, darunter die Arbeitsbereiche zum Wechseln oder Erstellen, in der App **Instanz wechseln …** und darunter Design (hell/dunkel), **Über Flowplan**, **Was ist neu** sowie Impressum und Datenschutz, falls eingerichtet; **Abmelden** steht ganz unten. {since=0.12.0}
 
 **Einstellungen → Hilfe & Info → Über Flowplan** (`/#settings/about`, auch im Menü des Arbeitsbereichs oben in der Seitenleiste und mit ++⌘/Strg K++ → „Über Flowplan“) zeigt:
 

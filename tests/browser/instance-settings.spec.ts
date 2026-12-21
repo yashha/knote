@@ -74,7 +74,7 @@ test("admins set the instance name and an announcement for everyone", async ({
       `Wartung ${tag}`,
     );
     await page.locator(".workspace-switch").click();
-    await expect(page.locator(".workspace-menu-person .instance-name")).toHaveText(`Muster ${tag}`);
+    await expect(page.locator(".workspace-menu-workspace .instance-name")).toHaveText(`Muster ${tag}`);
   } finally {
     // Back to the defaults for other tests.
     await admin.request.post(`${origin}/api/command`, {

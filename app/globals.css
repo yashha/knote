@@ -5975,20 +5975,33 @@ tr:hover .row-open,
   min-width: 250px;
   max-width: min(320px, calc(100vw - 16px));
 }
-.workspace-menu-person {
+.workspace-menu-workspace {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
   cursor: default;
 }
-.workspace-menu-person-name,
-.workspace-menu-person small {
+.workspace-menu-workspace .workspace-letter {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  font-size: 20px;
+}
+.workspace-menu-workspace .workspace-letter.has-symbol svg {
+  width: 24px;
+  height: 24px;
+}
+.workspace-menu-workspace-name,
+.workspace-menu-workspace small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.workspace-menu-person small {
+.workspace-menu-workspace-name {
+  font-weight: 400;
+}
+.workspace-menu-workspace small {
   display: block;
   margin-top: 1px;
   color: var(--muted);
