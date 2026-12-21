@@ -210,7 +210,6 @@ export function SplitPane({
   spaces,
   recordParents,
   allPagesWide,
-  onAddSubPage,
   onChanged,
   reloadRef,
   workspaceId,
@@ -239,8 +238,6 @@ export function SplitPane({
   recordParents: { pageId: string; rowId: string }[] | undefined;
   // "Volle Breite" for every page (modules/document-model/page-width-pref.ts).
   allPagesWide: boolean;
-  // "Unterseite hinzufügen": the new-page dialog of the main frame.
-  onAddSubPage: (parentId: string, spaceId: string) => void;
   // After a change made here: the main frame and the tree follow.
   onChanged: () => void;
   // Set to this frame's reload while it shows: the main frame's changes
@@ -406,7 +403,6 @@ export function SplitPane({
         pages={pages}
         recordParents={recordParents}
         onOpen={(id) => onOpenPage(id)}
-        onAdd={editable ? () => onAddSubPage(data.page.id, data.page.space_id) : undefined}
       />
     </>
   );

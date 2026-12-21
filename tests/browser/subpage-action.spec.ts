@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 
-test("Add sub-page wraps its own icon and label on pages and records", async ({ page }, info) => {
+test("Add sub-page wraps its own icon and label on records; pages have no add-sub-page button", async ({ page }, info) => {
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
   await page.request.post("/api/auth/demo", { headers: { origin } });
   const boot = await (await page.request.get("/api/bootstrap")).json();
@@ -41,7 +41,7 @@ test("Add sub-page wraps its own icon and label on pages and records", async ({ 
     if (info.project.name === "mobile") expect(metrics.height).toBeGreaterThanOrEqual(44);
   };
   await page.goto("/#page=" + doc);
-  await check(page.locator(".main .subpages > .text-button"));
+  await expect(page.locator(".main .subpages > .text-button")).toHaveCount(0);
   await page.goto("/#page=" + db + "&row=" + row + "&full=1");
   await check(page.locator(".record-page .record-subpages .text-button"));
 });

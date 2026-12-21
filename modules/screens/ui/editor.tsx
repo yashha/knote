@@ -492,9 +492,10 @@ type DocumentEditorProps = {
   // Why task boxes cannot be ticked while not editable (#278): "Im
   // Lesemodus nicht änderbar"; without it a general note.
   readOnlyHint?: string;
-  // Shown below the text while the document is empty (the start chips of a
-  // new page, modules/documents/ui/empty-page-start.tsx); gone with the first character.
-  emptyStart?: ReactNode;
+  // Whether the document is empty (the start chips of a new page,
+  // modules/documents/ui/empty-page-start.tsx); they show at the page's end
+  // and go away with the first character.
+  onEmptyChange?: (empty: boolean) => void;
   onSourceClose?: () => void;
   // The server turns voice notes into text (Whisper).
   transcription?: boolean;
@@ -597,7 +598,7 @@ function TiptapSession({
   source = false,
   sourceNotice,
   readOnlyHint,
-  emptyStart,
+  onEmptyChange,
   onSourceClose,
   draft,
   captionNumbers = false,
@@ -1454,6 +1455,7 @@ function TiptapSession({
           dirty.current = true;
           onStatus(navigator.onLine ? "unsaved" : notKept.current ? "not-kept" : "saved-offline");
         }
+        onEmptyChange?.(editor.isEmpty);
         slashFollow.current(editor);
       },
       onSelectionUpdate: ({ editor }) => {
@@ -2274,6 +2276,7 @@ function TiptapSession({
       lastHtml.current = editor.getHTML();
       htmlStale.current = false;
       onHtml(lastHtml.current);
+      onEmptyChange?.(editor.isEmpty);
       ready.current = true;
       // Only what this device has beyond the server's state needs a save
       // right away (changes kept in IndexedDB, content set from the HTML):
@@ -2329,6 +2332,7 @@ function TiptapSession({
     editable,
     onHtml,
     onStatus,
+    onEmptyChange,
     persistOnLeave,
     bindings,
   ]);
@@ -4678,7 +4682,6 @@ function TiptapSession({
               <EditorContent editor={editor} />
             </DocumentBlockControls>
           )}
-          {emptyStart && documentEmpty && editable && !source && !embedded && emptyStart}
         </div>
         <TaskStatusMenu editor={editor} target={statusMenu} onClose={() => setStatusMenu(null)} />
         {sheetToTable && editor && (

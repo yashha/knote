@@ -55,13 +55,14 @@ test("a whiteboard page fills the page, its title card collapses and edits the t
   }
   // Tags and properties in the card.
   await expect(card.getByRole("button", { name: "Tag", exact: true })).toBeVisible();
-  // Related pages and sub-pages folded away in it.
+  // Related pages and sub-pages folded away in it; pages have no add-sub-page button.
   const links = card.getByRole("button", { name: "Verwandte Seiten und Unterseiten", exact: true });
   await expect(links).toHaveAttribute("aria-expanded", "false");
   await links.click();
-  await expect(card.getByRole("button", { name: "Unterseite hinzufügen" })).toBeVisible();
-  await links.click();
+  await expect(links).toHaveAttribute("aria-expanded", "true");
   await expect(card.getByRole("button", { name: "Unterseite hinzufügen" })).toHaveCount(0);
+  await links.click();
+  await expect(links).toHaveAttribute("aria-expanded", "false");
 
   // The board's tools stay clear of the card: the rail below it on a
   // computer, undo and redo below it on a phone.

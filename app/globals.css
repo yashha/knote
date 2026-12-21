@@ -36269,13 +36269,34 @@ td > span > .required-missing:only-child {
   justify-content: space-between;
 }
 
-/* The start chips of an empty page (modules/documents/ui/empty-page-start.tsx). */
+/* The start chips of an empty page (modules/documents/ui/empty-page-start.tsx):
+   at the end of the page, pushed to its bottom while the page is short. */
+.page-content.has-empty-start {
+  display: flex;
+  flex-direction: column;
+}
+.page-content.has-empty-start > .empty-start {
+  margin-top: auto;
+  padding-top: 48px;
+}
+/* The writing area reaches down to the start chips. */
+.page-content.has-empty-start > .editor-wrapper {
+  padding-bottom: 0;
+}
+.page-content.has-empty-start > .editor-wrapper,
+.page-content.has-empty-start .document-writing-surface,
+.page-content.has-empty-start .editor-content-holder,
+.page-content.has-empty-start .block-editor-surface,
+.page-content.has-empty-start .block-editor-surface > div:not(.block-handle-layer),
+.page-content.has-empty-start .document-editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
 .empty-start {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 48px;
-  padding-inline-start: 26px;
 }
 .empty-start-label {
   color: var(--muted);

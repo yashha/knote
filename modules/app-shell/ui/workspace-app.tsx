@@ -233,7 +233,7 @@ export default function WorkspaceApp(props: WorkspaceAppProps) {
   const { branchPage, branchRef } = treeBranchState;
   branchRef.current = branchPage ? branchPage.id : null;
   const addPageFlow = useAddPage({ core, dialogs, env, frames, newPageDraft, newPageFlow, pageOpening, titleFocus, treeBranchState, treeFolds, view });
-  const { addPage, subPageImpl, subPageCreator } = addPageFlow;
+  const { subPageImpl, subPageCreator } = addPageFlow;
   subPageImpl.current = subPageCreator;
   const pageSelection = usePageSelection({
     treeIndex,
@@ -487,10 +487,6 @@ export default function WorkspaceApp(props: WorkspaceAppProps) {
         spaces={boot.spaces}
         recordParents={boot.recordParents}
         allPagesWide={allPagesWide}
-        onAddSubPage={(parentId, spaceId) => {
-          setCenterId(null);
-          addPage("document", parentId, spaceId);
-        }}
         onChanged={refreshInBackground}
         workspaceId={boot.workspace.id}
         cachePolicy={cachePolicy}

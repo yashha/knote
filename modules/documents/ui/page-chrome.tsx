@@ -8,7 +8,7 @@
 // the breadcrumbs, the icon and cover pickers) stays there and comes in
 // through the callbacks.
 import { useSubscription } from "@/modules/ui/ui/effects";
-import { ArrowUpRight, CaretRight, ChatCircle, Image as ImageIcon, Lock, Plus, Smiley, Sparkle, X } from "@phosphor-icons/react";
+import { ArrowUpRight, CaretRight, ChatCircle, Image as ImageIcon, Lock, Smiley, Sparkle, X } from "@phosphor-icons/react";
 import dynamic from "@/modules/ui/ui/lazy-view";
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CoverFrame } from "@/modules/document-model/ui/cover-frame";
@@ -396,25 +396,20 @@ function LinkedFrom({ backlinks, onOpen }: { backlinks: Backlink[]; onOpen: (lin
   );
 }
 
-// The page's sub-pages and "Unterseite hinzufügen". The person's
-// "Unterseiten-Liste" (#1283, modules/shared/page-layout-prefs.ts) leaves out the
-// sub-pages the text already links, mentions or embeds (the default), or
-// all of them; "Unterseite hinzufügen" stays while the page is editable.
+// The page's sub-pages. The person's "Unterseiten-Liste" (#1283,
+// modules/shared/page-layout-prefs.ts) leaves out the sub-pages the text
+// already links, mentions or embeds (the default), or all of them.
 export function SubPages({
   page,
   pages,
   recordParents,
   onOpen,
-  onAdd,
 }: {
   page: Page;
   pages: Page[];
   recordParents: { pageId: string; rowId: string }[] | undefined;
   onOpen: (id: string) => void;
-  // Shown while the page is editable.
-  onAdd?: () => void;
 }) {
-  const t = useT();
   const pref = useSubpageList();
   const linked = useDocumentLinks(documentKey(page.id));
   const listed = listedSubPages(
@@ -428,24 +423,17 @@ export function SubPages({
     pref,
     linked,
   );
-  if (!listed.length && !onAdd) return null;
+  if (!listed.length) return null;
   return (
     <div className="subpages">
-      {listed
-        .map((p) => (
-          <button key={p.id} onClick={() => onOpen(p.id)}>
-            <PageIcon name={p.icon} />
-            {p.title}
-            {p.offline && <OfflineMark state={p.offline} />}
-            <ArrowUpRight />
-          </button>
-        ))}
-      {onAdd && (
-        <button className="text-button" onClick={onAdd}>
-          <Plus size={16} />
-          {t("Unterseite hinzufügen", "Add sub-page")}
+      {listed.map((p) => (
+        <button key={p.id} onClick={() => onOpen(p.id)}>
+          <PageIcon name={p.icon} />
+          {p.title}
+          {p.offline && <OfflineMark state={p.offline} />}
+          <ArrowUpRight />
         </button>
-      )}
+      ))}
     </div>
   );
 }

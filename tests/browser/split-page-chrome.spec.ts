@@ -56,7 +56,7 @@ async function sameChrome(page: Page, title: string, tag: string, sub: string, r
     // Related pages (the same tag) and the sub-pages.
     await expect(frame.locator(".related-pages")).toContainText(related, { timeout: 30_000 });
     await expect(frame.locator(".subpages")).toContainText(sub);
-    await expect(frame.locator(".subpages").getByRole("button", { name: "Unterseite hinzufügen" })).toBeVisible();
+    await expect(frame.locator(".subpages").getByRole("button", { name: "Unterseite hinzufügen" })).toHaveCount(0);
   }
   const [main, side] = frames(page);
   const titleStyle = ["font-size", "font-weight", "font-family", "line-height"];

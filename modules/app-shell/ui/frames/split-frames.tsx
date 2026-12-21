@@ -8,8 +8,7 @@ import { runWorkspaceAction } from "../background-tasks";
 import type { ShellModel } from "../shell-model";
 export function SplitFrames({ shell }: { shell: ShellModel }) {
   "use no memo";
-  const { addPageFlow, core, env, frames, navigation, pageOpening, pageView, prefs, services, shortcutActions, sidebarPlaces, view } = shell;
-  const { addPage } = addPageFlow;
+  const { core, env, frames, navigation, pageOpening, pageView, prefs, services, shortcutActions, sidebarPlaces, view } = shell;
   const { boot, offlineQueue, refreshInBackground, splitReloads } = core;
   const { t } = env;
   const { pageDrag, setPageDrag, splitRow, tabs, wide } = frames;
@@ -87,7 +86,6 @@ export function SplitFrames({ shell }: { shell: ShellModel }) {
                 spaces={boot.spaces}
                 recordParents={boot.recordParents}
                 allPagesWide={allPagesWide}
-                onAddSubPage={(parentId, spaceId) => addPage("document", parentId, spaceId)}
                 onChanged={refreshInBackground}
                 reloadRef={reload}
                 workspaceId={boot.workspace.id}

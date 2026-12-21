@@ -13,7 +13,7 @@ The editor works with blocks: every paragraph, list, table or embed is a block y
 
 ## Start chips on an empty page {since=0.15.1}
 
-An empty document, without sub-pages, shows **Get started with** below the text: **Database** turns the page into a database with a table, **Templates** opens the gallery, **Import** the import wizard, and **…** lists the view types (Table, Board, List, Timeline, Calendar, Gallery). The old page goes to the trash and **Undo** brings it back. The chips disappear with the first character.
+An empty document, without sub-pages, shows **Get started with** at the end of the page: **Database** turns the page into a database with a table, **Templates** opens the gallery, **Import** the import wizard, and **…** lists the view types (Table, Board, List, Timeline, Calendar, Gallery). The old page goes to the trash and **Undo** brings it back. The chips disappear with the first character.
 
 ## The block menu with /
 

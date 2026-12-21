@@ -13,7 +13,7 @@ Der Editor arbeitet mit Blöcken: Jeder Absatz, jede Liste, Tabelle oder Einbett
 
 ## Start-Chips auf einer leeren Seite {since=0.15.1}
 
-Ein leeres Dokument ohne Unterseiten zeigt unter dem Text **Erste Schritte mit**: **Datenbank** macht die Seite zu einer Datenbank mit Tabelle, **Vorlagen** öffnet die Galerie, **Import** den Import-Assistenten, **…** listet die Ansichtsarten (Tabelle, Board, Liste, Zeitleiste, Kalender, Galerie). Die alte Seite geht in den Papierkorb, **Rückgängig** holt sie zurück. Mit dem ersten Zeichen verschwinden die Chips.
+Ein leeres Dokument ohne Unterseiten zeigt am Ende der Seite **Erste Schritte mit**: **Datenbank** macht die Seite zu einer Datenbank mit Tabelle, **Vorlagen** öffnet die Galerie, **Import** den Import-Assistenten, **…** listet die Ansichtsarten (Tabelle, Board, Liste, Zeitleiste, Kalender, Galerie). Die alte Seite geht in den Papierkorb, **Rückgängig** holt sie zurück. Mit dem ersten Zeichen verschwinden die Chips.
 
 ## Das Blockmenü mit /
 

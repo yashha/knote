@@ -42,7 +42,7 @@ import type { ShellModel } from "../shell-model";
 export function PageScreen({ shell }: { shell: ShellModel }) {
   "use no memo";
   const { addPageFlow, atRender, core, dialogs, env, journalDay, journalOpeners, navigation, newPageFlow, pageOpening, pageView, prefs, preload, treeDrag, treeUi, view } = shell;
-  const { addPage, converting, dropFilesOnDatabase, emptyPageToDatabase } = addPageFlow;
+  const { converting, dropFilesOnDatabase, emptyPageToDatabase } = addPageFlow;
   const { openTemplates } = newPageFlow;
   const { act, boot, busy, currentId: currentIdRef, data, localOpen, missingPage, mutate, notify, notifyError, offlineQueue, online, pageId, pageHtml, readHtml, refresh, refreshInBackground, revalidating, screen, setData, setPageId, setPageRows, setSince, since } = core;
   const { aiSummary, comments, epoch, setAiSummary, setComments, setCoverPicker, setIconPicker, setImportWizard, setInboxSort, setSourcePage } = dialogs;
@@ -55,6 +55,12 @@ export function PageScreen({ shell }: { shell: ShellModel }) {
   const { kindOff, reading } = pageView;
   const { showCommentsPanel } = shell.sidePanels;
   const [commentsCompose, setCommentsCompose] = useState(0);
+  const [editorEmpty, setEditorEmpty] = useState<{ pageId: string; empty: boolean } | null>(null);
+  const openedPageId = data?.page.id;
+  const reportEmptyChange = useCallback((empty: boolean) => {
+    if (!openedPageId) return;
+    setEditorEmpty((prev) => prev?.pageId === openedPageId && prev.empty === empty ? prev : { pageId: openedPageId, empty });
+  }, [openedPageId]);
   const closeSource = useCallback(() => setSourcePage(null), [setSourcePage]);
   const editorDraft = useMemo((): { ensure: () => Promise<boolean>; journal?: boolean } | undefined => {
     if (!data) return undefined;
@@ -103,6 +109,9 @@ export function PageScreen({ shell }: { shell: ShellModel }) {
       onImport={() => setImportWizard(true)}
     />
   ) : undefined, [emptyPage, converting, canConvert, convert, openTemplates, setImportWizard]);
+  const showEmptyStart =
+    !!emptyPage && !!data && data.page.kind === "document" && !data.encrypted && editable && !sourceOpen &&
+    editorEmpty?.pageId === data.page.id && editorEmpty.empty;
   // The panels below the page ("Verwandte Seiten", mentions, "Verlinkt
   // von") and its sub-pages: below the page, on a whiteboard in its title
   // card (#994).
@@ -143,8 +152,8 @@ export function PageScreen({ shell }: { shell: ShellModel }) {
           pages={activePages}
           recordParents={boot.recordParents}
           onOpen={(id) => runWorkspaceAction(openPage(id))}
-          onAdd={editable ? () => addPage("document", data.page.id, data.page.space_id) : undefined}
         />
+        {showEmptyStart && emptyStart}
       </>
     ) : null;
   return (
@@ -179,7 +188,7 @@ export function PageScreen({ shell }: { shell: ShellModel }) {
             <article
               ref={rememberOpened}
               data-revalidating={revalidating ? "true" : undefined}
-              className={pageContentClass(data.page, { fullWidth: showsFullWidth(data.page.full_width, allPagesWide), smallText: smallTextPages.has(data.page.id), blockRoom, extra: `${recordFull ? "record-full-page" : ""} ${data.journalDay ? "journal-day-page" : ""} ${boardFull ? "board-full" : ""} ${compactHead ? COMPACT_HEADER_CLASS : ""}`.trim() })}
+              className={pageContentClass(data.page, { fullWidth: showsFullWidth(data.page.full_width, allPagesWide), smallText: smallTextPages.has(data.page.id), blockRoom, extra: `${recordFull ? "record-full-page" : ""} ${data.journalDay ? "journal-day-page" : ""} ${boardFull ? "board-full" : ""} ${compactHead ? COMPACT_HEADER_CLASS : ""} ${showEmptyStart ? "has-empty-start" : ""}`.trim() })}
             >
               {/* A record as a page of its own (#231): only the record. */}
               {!recordFull && (<>
@@ -514,7 +523,7 @@ export function PageScreen({ shell }: { shell: ShellModel }) {
                         : undefined
                   }
                   onSourceClose={closeSource}
-                  emptyStart={emptyStart}
+                  onEmptyChange={reportEmptyChange}
                   readOnlyHint={
                     reading
                       ? t("Im Lesemodus nicht änderbar", "Cannot be changed in reading mode")

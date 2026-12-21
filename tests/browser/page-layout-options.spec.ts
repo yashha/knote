@@ -80,7 +80,7 @@ test("the sub-page list leaves out linked sub-pages by default; always show and 
   // The default: only the sub-page the text does not link.
   await open(page, parent);
   await expect(entries).toHaveText([new RegExp(`Ausstattung ${tag}`)]);
-  await expect(list.getByRole("button", { name: "Unterseite hinzufügen" })).toBeVisible();
+  await expect(list.getByRole("button", { name: "Unterseite hinzufügen" })).toHaveCount(0);
   // A link typed into the text takes the last one out at once.
   await page.getByLabel("Dokumentinhalt", { exact: true }).evaluate((el, id) => {
     const { editor }: Element & { editor?: Tiptap } = el;
@@ -93,11 +93,11 @@ test("the sub-page list leaves out linked sub-pages by default; always show and 
   await command({ action: "profile.subpageList", subpageList: "all" });
   await open(page, parent);
   await expect(entries).toHaveCount(3);
-  // "Ausblenden": none, adding stays.
+  // "Ausblenden": none.
   await command({ action: "profile.subpageList", subpageList: "hide" });
   await open(page, parent);
-  await expect(list.getByRole("button", { name: "Unterseite hinzufügen" })).toBeVisible();
   await expect(entries).toHaveCount(0);
+  await expect(list).toHaveCount(0);
   await page.screenshot({ path: `test-results/page-layout-options/subpages-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });

@@ -289,7 +289,10 @@ test("offline: a page the server refuses keeps its content and its sub-pages unt
   // A sub-page below the stored page, and one below that.
   const dialog = page.getByRole("dialog", { name: "Neue Seite" });
   const subPage = async (title: string) => {
-    await page.getByRole("button", { name: "Unterseite hinzufügen" }).click();
+    const current = new URL(page.url()).hash.match(/page=([0-9a-f-]{36})/)![1];
+    await openNavigation(page, info);
+    await page.locator(`.sidebar .page-nav[data-page-id="${current}"] .nav-add`).click();
+    await closeNavigation(page, info);
     await dialog.getByRole("textbox", { name: "Name" }).fill(title);
     await dialog.getByRole("textbox", { name: "Name" }).press("Enter");
     await expect(page.locator("textarea.page-title")).toHaveValue(title);
