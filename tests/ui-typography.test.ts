@@ -25,7 +25,7 @@ test("UI roles keep their font-size tokens on desktop and touch", async () => {
     [".page-nav-title", "sidebar"],
     [".favorite-nav", "sidebar"],
     [".nav-section-title", "sidebar"],
-    [".add-space", "sidebar"],
+    [".add-space", "sm"],
     [".sidebar .add-space", "sidebar"],
     [".sidebar-more", "sidebar"],
     [".auth-login .login-head :is(.auth-login-heading, .auth-login-subheading)", "login-title"],

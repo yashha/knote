@@ -1756,7 +1756,8 @@ a.icon-button {
   justify-content: flex-start;
   margin: 0 18px;
   color: var(--muted);
-  font-size: var(--text-sidebar);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 .sidebar-empty {
   color: var(--muted);
@@ -26839,8 +26840,8 @@ td.ai-filled {
   border-radius: var(--sidebar-list-radius);
 }
 .sidebar .add-space > svg {
-  width: var(--sidebar-list-icon-size);
-  height: var(--sidebar-list-icon-size);
+  width: 16px;
+  height: 16px;
 }
 @media (hover: hover) {
   .sidebar :is(.favorite-nav, .add-space, .sidebar-account .sidebar-tools button):hover {
