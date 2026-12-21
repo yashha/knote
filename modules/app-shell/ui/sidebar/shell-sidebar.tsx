@@ -135,13 +135,6 @@ export function ShellSidebar({ shell }: { shell: ShellModel }) {
           ref={treeRoot}
         >
           <SidebarTabPanels shell={shell} />
-          {/* The sidebar's edit mode (sidebar-customize.ts), at the list's end. */}
-          {!customizing && (
-            <button type="button" className="favorite-nav flex justify-start sidebar-customize-link" onClick={openSidebarCustomize}>
-              <SlidersHorizontal size={15} aria-hidden />
-              <span>{t("Seitenleiste anpassen", "Customize sidebar")}</span>
-            </button>
-          )}
           {touchPhone && !customizing && gettingStarted}
         </div>
         {customizing ? (
@@ -151,7 +144,14 @@ export function ShellSidebar({ shell }: { shell: ShellModel }) {
             </button>
           </div>
         ) : (
-          !touchPhone && <div className="sidebar-bottom flex-none mx-fixed-10 max-h-[25%] overflow-auto">{gettingStarted}</div>
+          <div className="sidebar-footer flex-none">
+            {/* The sidebar's edit mode (sidebar-customize.ts), at the foot of the bar. */}
+            <button type="button" className="favorite-nav flex justify-start sidebar-customize-link" onClick={openSidebarCustomize}>
+              <SlidersHorizontal size={15} aria-hidden />
+              <span>{t("Seitenleiste anpassen", "Customize sidebar")}</span>
+            </button>
+            {!touchPhone && <div className="sidebar-bottom flex-none mx-fixed-10 max-h-[25%] overflow-auto">{gettingStarted}</div>}
+          </div>
         )}
         <AccountMenu
           safePadding={safeCollisionPadding()}

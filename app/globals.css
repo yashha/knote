@@ -830,8 +830,11 @@ a.icon-button {
 .sidebar-sections-customizing .sidebar-section-row[data-row-active] > .sidebar-section-compact {
   background: var(--hover);
 }
+.sidebar-footer {
+  border-top: 1px solid var(--border);
+  padding: 4px 0 2px;
+}
 .sidebar-customize-link {
-  margin-top: 16px;
   color: var(--muted);
 }
 .sidebar-customize-done {
