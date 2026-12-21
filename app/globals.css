@@ -24,8 +24,8 @@
   --sidebar-action-radius: 4px;
   --sidebar-action-hover: color-mix(in srgb, var(--text) 10%, transparent);
   --sidebar-tree-indent: 18px;
-  /* The rows below a space's header sit just a little to its right. */
-  --sidebar-tree-inset: 17px;
+  /* The rows below a space's header start at its content (list inset + 8px). */
+  --sidebar-tree-inset: 8px;
   --hover: #efefee;
   --border: #e6e6e6;
   --text: #252522;
@@ -1562,26 +1562,26 @@ a.icon-button {
 }
 /* With the document list on, the space name navigates. Its fold target
    belongs in the leading icon slot, as on a page with children. */
-.space-toggle[data-navigable] .space-caret {
+.space-toggle[data-navigable]:has(.space-icon) .space-caret {
   order: -1;
   width: var(--sidebar-page-icon-size);
   height: var(--sidebar-page-icon-size);
   padding: 3px;
   margin-inline-end: calc(var(--sidebar-list-gap) - 4px);
 }
-.space-toggle[data-navigable] .space-icon {
+.space-toggle[data-navigable]:has(.space-icon) .space-icon {
   display: none;
 }
 @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
   .space-toggle:not(:hover, :focus-visible) .space-caret {
     opacity: 0;
   }
-  .space-toggle[data-navigable]:not(:hover, :focus-visible) .space-icon {
+  .space-toggle[data-navigable]:has(.space-icon):not(:hover, :focus-visible) .space-icon {
     display: inline-flex;
     width: var(--sidebar-page-icon-size);
     height: var(--sidebar-page-icon-size);
   }
-  .space-toggle[data-navigable]:not(:hover, :focus-visible) .space-caret {
+  .space-toggle[data-navigable]:has(.space-icon):not(:hover, :focus-visible) .space-caret {
     margin-inline-end: calc(-1 * var(--sidebar-page-icon-size) - 4px);
   }
   .space-toggle .space-caret:hover {

@@ -13,7 +13,7 @@ import { dropSpace, moveSpaceBy } from "@/modules/workspaces/space-moves";
 import { Collapse } from "@/modules/ui/ui/motion";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { MenuContent } from "@/modules/ui/ui/menu-sheet";
-import { childSpaces, rootSpaces } from "@/modules/workspaces/subspace-tree";
+import { childSpaces, hasOwnSpaceIcon, rootSpaces } from "@/modules/workspaces/subspace-tree";
 import { carriesFiles } from "@/modules/files/file-page-uploads";
 import { takeDropped } from "@/modules/files/dropped-files";
 import { shownLimit } from "@/modules/shared/sidebar-layout";
@@ -219,7 +219,7 @@ export function SidebarSpaces({ shell, only, among, exclude, limit, branch }: { 
             }}
           >
             <CaretRight size={10} className="space-caret" aria-hidden="true" />
-            <SpaceIcon icon={space.icon} color={space.icon_color} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />
+            {hasOwnSpaceIcon(space) && <SpaceIcon icon={space.icon} color={space.icon_color} size={SIDEBAR_PAGE_ICON} emojiSize={SIDEBAR_EMOJI} />}
             {space.encrypted ? (
               <LockKey size={12} weight="fill" className="e2ee-space-icon" aria-label={t("Verschlüsselter Bereich", "Encrypted space")} />
             ) : space.visibility === "private" && (

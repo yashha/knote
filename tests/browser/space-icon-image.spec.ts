@@ -108,6 +108,8 @@ test("upload an image as space symbol, see it in the sidebar, remove it again", 
     expect((await bootstrap()).spaces.find((s: any) => s.id === sid).icon).toBe("folder");
     await navigation(page, mobile);
     await expect(row.locator(".space-toggle .space-icon.has-image")).toHaveCount(0);
+    // The default folder icon stays out of the sidebar.
+    await expect(row.locator(".space-toggle .space-icon")).toHaveCount(0);
   } finally {
     if (sid) {
       let s = (await bootstrap()).managedSpaces.find((x: any) => x.id === sid);
