@@ -65,7 +65,8 @@ test("the help menu offers Feedback: three links with diagnostic fields only", a
   const me = await session(browser, info);
   try {
     const menu = await openHelp(me.page);
-    await expect(menu.getByRole("menuitem")).toHaveText(["Tastenkürzel", "Dokumentation", "Fehler melden", "Idee vorschlagen", "Im Discord fragen"]);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Tastenkürzel", "Dokumentation", "Über K-Note", "Was ist neu", "Fehler melden", "Idee vorschlagen", "Im Discord fragen"]);
+    await expect(menu.getByRole("menuitem", { name: "Über K-Note" })).toHaveAttribute("href", "#settings/about");
     const feedback = menu.getByRole("group", { name: "Feedback" });
     await expect(feedback.getByRole("menuitem")).toHaveText(["Fehler melden", "Idee vorschlagen", "Im Discord fragen"]);
     const bug = feedback.getByRole("menuitem", { name: "Fehler melden" });
@@ -111,6 +112,9 @@ test("phones have Feedback in the Mehr sheet", async ({ browser }, info) => {
     await me.page.locator(".topbar").getByRole("button", { name: "Navigation öffnen", exact: true }).click();
     await me.page.locator("aside.sidebar").getByRole("button", { name: "Mehr", exact: true }).tap();
     const sheet = me.page.getByRole("dialog", { name: "Mehr" });
+    const help = sheet.getByRole("region", { name: "Hilfe" });
+    await expect(help.getByRole("link", { name: "Über K-Note" })).toHaveAttribute("href", "#settings/about");
+    await expect(help.getByRole("button", { name: "Was ist neu" })).toBeVisible();
     const part = sheet.getByRole("region", { name: "Feedback" });
     await expect(part.getByRole("link")).toHaveText(["Fehler melden", "Idee vorschlagen", "Im Discord fragen"]);
     await expect(part.getByRole("link", { name: "Fehler melden" })).toHaveAttribute("href", /^https:\/\/github\.com\/anhdd-kuro\/knote\/issues\/new\?template=bug_report\.yml&diagnostics=/);

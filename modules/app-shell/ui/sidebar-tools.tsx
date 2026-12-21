@@ -5,9 +5,9 @@
 // up to 767 px, app/globals.css) the footer’s "Mehr" button opens them as
 // a list in a bottom sheet, so the page tree above keeps
 // the height (#185, #613). Both come from the same list, rendered by
-// modules/app-shell/ui/workspace-app.tsx. The account's entries (design, about,
-// legal, sign out) are in the workspace menu at the bottom of the sidebar on
-// every screen (#565), so the sheet holds the tools alone (#613). Which
+// modules/app-shell/ui/workspace-app.tsx. The account's legal entries and sign
+// out are in the workspace menu at the bottom of the sidebar on every screen
+// (#565); about, what's new and feedback sit below the tools (#846). Which
 // symbols the row shows is each person's choice (#589,
 // modules/shared/sidebar-tools-pref.ts): a right click – on touch screens a long
 // press – on a symbol offers to hide it or to customize the row in

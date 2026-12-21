@@ -123,9 +123,9 @@ Passt eine Idee einmal nicht dazu, bekommst du eine ehrliche Antwort, und oft fi
 
 ### Über Flowplan
 
-**Konto im Menü des Arbeitsbereichs:** Ein Klick auf den Namen des Arbeitsbereichs oben zeigt oben den geöffneten Arbeitsbereich mit Symbol, Namen und Anzahl der Mitglieder, darunter die Arbeitsbereiche zum Wechseln oder Erstellen, in der App **Instanz wechseln …** und darunter Design (hell/dunkel), **Über Flowplan**, **Was ist neu** sowie Impressum und Datenschutz, falls eingerichtet; **Abmelden** steht ganz unten. {since=0.12.0}
+**Konto im Menü des Arbeitsbereichs:** Ein Klick auf den Namen des Arbeitsbereichs oben zeigt oben den geöffneten Arbeitsbereich mit Symbol, Namen und Anzahl der Mitglieder, darunter die Arbeitsbereiche zum Wechseln oder Erstellen, in der App **Instanz wechseln …** sowie Impressum und Datenschutz, falls eingerichtet; **Abmelden** steht ganz unten. Das Design (hell/dunkel) wählst du unter **Einstellungen → Darstellung & Sprache → Erscheinungsbild**. **Über Flowplan** und **Was ist neu** stehen im Hilfe-Menü unten links in der Seitenleiste (auf dem Telefon unter **Mehr**). {since=0.12.0}
 
-**Einstellungen → Hilfe & Info → Über Flowplan** (`/#settings/about`, auch im Menü des Arbeitsbereichs oben in der Seitenleiste und mit ++⌘/Strg K++ → „Über Flowplan“) zeigt:
+**Einstellungen → Hilfe & Info → Über Flowplan** (`/#settings/about`, auch im Hilfe-Menü unten links in der Seitenleiste und mit ++⌘/Strg K++ → „Über Flowplan“) zeigt:
 
 - **Version:** die laufende Version, den Commit und das Build-Datum, bei unseren Docker-Images auch, ob es eine **Beta** (`:beta`) oder ein **Release** ist. Admins sehen hier zusätzlich, wenn eine neuere Version bekannt ist. Bei einer Fehlermeldung die Version am besten mit angeben.
 - **Was ist neu:** öffnet die Versionshinweise der letzten Versionen (siehe [Neuigkeiten nach Updates](/offline-and-apps#hell-und-dunkel)).

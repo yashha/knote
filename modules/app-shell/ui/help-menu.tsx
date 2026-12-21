@@ -1,15 +1,17 @@
 "use client";
 // The help menu (#846): the "?" at the bottom of the sidebar opens it –
-// keyboard shortcuts, the documentation and "Feedback" (modules/app-shell/feedback.ts):
-// report a bug, suggest an idea, ask in Discord, or the instance's own form.
-// On phones the Feedback entries are a part of the "Mehr" sheet
-// (FeedbackSheetPart); the command palette has them as commands
-// (modules/app-shell/ui/workspace-app.tsx). The "?" key still opens the shortcuts.
+// keyboard shortcuts, the documentation, about, what's new and "Feedback"
+// (modules/app-shell/feedback.ts): report a bug, suggest an idea, ask in
+// Discord, or the instance's own form. On phones these entries are part of
+// the "Mehr" sheet (HelpSheetPart, FeedbackSheetPart); the command palette
+// has them as commands (modules/app-shell/ui/workspace-app.tsx). The "?" key
+// still opens the shortcuts.
 import type { ReactElement } from "react";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { MenuContent } from "@/modules/ui/ui/menu-sheet";
-import { BookOpen, Bug, ChatsCircle, Keyboard, Lightbulb, type Icon } from "@phosphor-icons/react";
+import { BookOpen, Bug, ChatsCircle, Gift, Info, Keyboard, Lightbulb, type Icon } from "@phosphor-icons/react";
 import { bugReportUrl, DISCORD_URL, feedbackFormUrl, ideaUrl, type FeedbackContext, type FeedbackView } from "@/modules/app-shell/feedback";
+import { openWhatsNew } from "@/modules/instance/update-notes-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { showNotice } from "@/modules/ui/ui/ui";
@@ -115,6 +117,16 @@ export function HelpMenu({
               {t("Dokumentation", "Documentation")}
             </a>
           </Dropdown.Item>
+          <Dropdown.Item className="dropdown-item" asChild>
+            <a href="#settings/about">
+              <Info />
+              {t("Über K-Note", "About K-Note")}
+            </a>
+          </Dropdown.Item>
+          <Dropdown.Item className="dropdown-item" onSelect={openWhatsNew}>
+            <Gift />
+            {t("Was ist neu", "What’s new")}
+          </Dropdown.Item>
           <FeedbackItems entries={feedback()} />
         </MenuContent>
       </Dropdown.Portal>
@@ -147,6 +159,36 @@ function FeedbackItems({ entries }: { entries: FeedbackEntry[] }) {
         )}
       </Dropdown.Group>
     </>
+  );
+}
+
+// About and "What's new" in the phone's "Mehr" sheet, below the places.
+export function HelpSheetPart({ onChosen }: { onChosen: () => void }) {
+  const t = useT();
+  return (
+    <section className="sidebar-more-account mt-fixed-10 pt-fixed-10 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] sidebar-more-feedback" aria-label={t("Hilfe", "Help")}>
+      <h3 className="sidebar-more-heading m-[0_0_theme(--spacing-fixed-4)] [font-size:var(--text-sidebar)] [font-weight:600] text-secondary-text">{t("Hilfe", "Help")}</h3>
+      <ul className="sidebar-more-account-list">
+        <li>
+          <a href="#settings/about" onClick={onChosen}>
+            <Info size={22} aria-hidden />
+            <span>{t("Über K-Note", "About K-Note")}</span>
+          </a>
+        </li>
+        <li>
+          <button
+            type="button"
+            onClick={() => {
+              onChosen();
+              openWhatsNew();
+            }}
+          >
+            <Gift size={22} aria-hidden />
+            <span>{t("Was ist neu", "What’s new")}</span>
+          </button>
+        </li>
+      </ul>
+    </section>
   );
 }
 

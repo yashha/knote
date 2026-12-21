@@ -157,24 +157,28 @@ export function AccountMenu({
               </Dropdown.Item>
             </>
           )}
-          <Dropdown.Separator className="dropdown-separator" />
-          <Dropdown.Group aria-label={t("Konto", "Account")}>
-            {accountItems.map(({ id, label, icon: ItemIcon, href, external, onSelect }) =>
-              href ? (
-                <Dropdown.Item key={id} className="dropdown-item" asChild>
-                  <a href={href} {...(external ? { target: "_blank", rel: "noopener" } : {})}>
-                    <ItemIcon />
-                    {label}
-                  </a>
-                </Dropdown.Item>
-              ) : (
-                <Dropdown.Item key={id} className="dropdown-item" onSelect={onSelect}>
-                  <ItemIcon />
-                  {label}
-                </Dropdown.Item>
-              ),
-            )}
-          </Dropdown.Group>
+          {accountItems.length > 0 && (
+            <>
+              <Dropdown.Separator className="dropdown-separator" />
+              <Dropdown.Group aria-label={t("Konto", "Account")}>
+                {accountItems.map(({ id, label, icon: ItemIcon, href, external, onSelect }) =>
+                  href ? (
+                    <Dropdown.Item key={id} className="dropdown-item" asChild>
+                      <a href={href} {...(external ? { target: "_blank", rel: "noopener" } : {})}>
+                        <ItemIcon />
+                        {label}
+                      </a>
+                    </Dropdown.Item>
+                  ) : (
+                    <Dropdown.Item key={id} className="dropdown-item" onSelect={onSelect}>
+                      <ItemIcon />
+                      {label}
+                    </Dropdown.Item>
+                  ),
+                )}
+              </Dropdown.Group>
+            </>
+          )}
           <Dropdown.Separator className="dropdown-separator" />
           <Dropdown.Item className="dropdown-item workspace-menu-sign-out" onSelect={() => runWorkspaceAction(signOut())}>
             <SignOut />

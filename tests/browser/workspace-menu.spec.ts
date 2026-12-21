@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// The workspace menu in the sidebar footer carries the account as well
-// (#565): the open workspace, the workspaces, then the account's entries
-// (design, about, what's new, legal) and signing out last, apart. The
-// adjacent More button opens tools.
+// The workspace menu in the sidebar footer (#565): the open workspace, the
+// workspaces, legal entries if set up, and signing out last, apart. Theme,
+// about and what's new live in Settings and the Help menu. The adjacent
+// More button opens tools.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 // Screenshots on request: WORKSPACE_MENU_SCREENSHOTS=<path prefix>.
 const shots = process.env.WORKSPACE_MENU_SCREENSHOTS || "";
@@ -33,7 +33,7 @@ async function openMenu(page: Page) {
   return menu;
 }
 
-test("the workspace menu shows the open workspace, the workspaces and the account, signing out last", async ({ page }, info) => {
+test("the workspace menu shows the open workspace and the workspaces, signing out last", async ({ page }, info) => {
   const phone = info.project.name === "mobile";
   await signIn(page);
   const command = async <Input extends { action: string }>(data: Input) => {
@@ -70,13 +70,13 @@ test("the workspace menu shows the open workspace, the workspaces and the accoun
   expect(workspace(name)).toBeGreaterThanOrEqual(0);
   const create = texts.indexOf("Arbeitsbereich erstellen");
   expect(create).toBeGreaterThan(workspace(name));
-  // The account's entries in one group below, signing out last.
-  const account = menu.getByRole("group", { name: "Konto" });
-  const entries = (await account.getByRole("menuitem").allTextContents()).map((s) => s.trim());
-  expect(entries.slice(0, 3)).toEqual(["Dunkles Design", "Über K-Note", "Was ist neu"]);
-  expect(texts.slice(create + 1, create + 1 + entries.length)).toEqual(entries);
+  // Theme, about and what's new moved to Settings and the Help menu;
+  // signing out is last, apart.
+  for (const gone of ["Dunkles Design", "Helles Design", "Über K-Note", "Was ist neu"]) {
+    await expect(menu.getByRole("menuitem", { name: gone, exact: true })).toHaveCount(0);
+  }
+  await expect(menu.getByRole("group", { name: "Konto" })).toHaveCount(0);
   expect(texts.at(-1)).toBe("Abmelden");
-  await expect(account.getByRole("menuitem", { name: "Abmelden" })).toHaveCount(0);
 
   // A proper menu: arrow keys, End and typeahead move the focus.
   await page.keyboard.press("End");
@@ -86,30 +86,13 @@ test("the workspace menu shows the open workspace, the workspaces and the accoun
   await page.keyboard.press("Home");
   // (Radix moves the focus a moment later; typing waits for it.)
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
-  await page.keyboard.type("Was");
-  await expect(menu.getByRole("menuitem", { name: "Was ist neu" })).toBeFocused();
+  await page.keyboard.type("Einst");
+  await expect(menu.getByRole("menuitem", { name: "Einstellungen" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
 
-  // The design switches.
-  await menu.getByRole("menuitem", { name: "Dunkles Design" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  // Switching workspaces from this menu keeps the drawer open on phones.
   await showSidebar(page, phone && !(await page.locator(".app-shell.nav-open").count()));
-  await (await openMenu(page)).getByRole("menuitem", { name: "Helles Design" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-
-  // "Über Flowplan" leads to the settings' about page.
-  await showSidebar(page, phone && !(await page.locator(".app-shell.nav-open").count()));
-  await (await openMenu(page)).getByRole("menuitem", { name: "Über K-Note" }).click();
-  await expect(page).toHaveURL(/#settings\/about$/);
-
-  // The hash changes before the settings view closes the drawer. Wait for
-  // the close to finish before reopening it to switch workspaces.
-  if (phone) await expect(sidebar(page)).not.toBeInViewport();
-  else {
-    await expect(page.locator(".settings-modal")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.locator(".settings-modal")).toHaveCount(0);
-  }
-  await showSidebar(page, phone);
   await (await openMenu(page)).getByRole("menuitem").filter({ hasText: name }).click();
   await expect(sidebar(page).locator(".workspace-switch")).toContainText(name);
   // A switch from this menu keeps the drawer open.

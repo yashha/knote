@@ -103,15 +103,13 @@ test("on phones the less used places open from Mehr as a labelled list", async (
   // (The drawer stays open behind a dialog.)
   await expect(page.locator(".nav-open .sidebar")).toBeVisible();
 
-  // Account entries stay in the workspace menu, signing out last.
+  // Theme, about and what's new are not in the workspace menu; signing out is last.
   await sidebar(page).locator(".workspace-switch").tap();
   const menu = page.getByRole("menu");
-  const account = menu.getByRole("group", { name: "Konto" });
-  await expect(account.getByRole("menuitem")).toHaveText(["Dunkles Design", "Über K-Note", "Was ist neu"]);
+  for (const gone of ["Dunkles Design", "Über K-Note", "Was ist neu"]) {
+    await expect(menu.getByRole("menuitem", { name: gone, exact: true })).toHaveCount(0);
+  }
   await expect(menu.getByRole("menuitem").last()).toHaveText("Abmelden");
-  for (const entry of await account.getByRole("menuitem").all()) await expect(entry).toBeInViewport();
-  await account.getByRole("menuitem", { name: "Über K-Note" }).tap();
-  await expect(page).toHaveURL(/#settings\/about$/);
   } finally {
     await context.close();
   }

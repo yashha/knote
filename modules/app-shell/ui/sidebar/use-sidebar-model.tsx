@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { parsePageLocation, notificationUrl } from "@/modules/ui/page-location";
-import { Tag as TagIcon, type Icon, Images, Cards, Trash, GearSix, ShieldCheck, Scales, Sun, Moon, SquaresFour, Graph, Gift, Question, Info as InfoIcon } from "@phosphor-icons/react";
+import { Tag as TagIcon, type Icon, Images, Cards, Trash, GearSix, ShieldCheck, Scales, SquaresFour, Graph, Question } from "@phosphor-icons/react";
 import { SidebarMore, type SidebarTool } from "../sidebar-tools";
-import { FeedbackSheetPart, HelpMenu } from "../help-menu";
+import { FeedbackSheetPart, HelpMenu, HelpSheetPart } from "../help-menu";
 import { docsLanguage } from "@/modules/i18n/i18n";
 import { showUndo } from "@/modules/ui/ui/toast";
 import { clearAccountData } from "@/modules/auth/ui/sign-out";
@@ -12,7 +12,6 @@ import type { Bootstrap } from "@/modules/shared/types";
 import { loadCatalog } from "@/modules/templates/template-catalog-client";
 import { hiddenSidebarTools, saveHiddenSidebarTools } from "@/modules/ui/sidebar-tools-pref-client";
 import { isSidebarToolId, moreSheetOf, setSidebarToolShown, toolRowOf } from "@/modules/shared/sidebar-tools-pref";
-import { openWhatsNew } from "@/modules/instance/update-notes-client";
 import { CATALOG_LOCALE, GettingStarted } from "../lazy-views";
 import { runWorkspaceAction } from "../background-tasks";
 import { FavoritesSection } from "./favorites-section";
@@ -49,7 +48,7 @@ export function useSidebarModel({ addPageFlow, addressNav, commands, core, dialo
   const { newPageFromTemplate, openTemplates } = newPageFlow;
   const { openPage } = pageOpening;
   const { openSearch } = paletteHandle;
-  const { dark, featureShown, hiddenTools, placeShown, setCommentsNoted, toggleTheme } = prefs;
+  const { featureShown, hiddenTools, placeShown, setCommentsNoted } = prefs;
   const { setShortcuts } = shortcutState;
   const { pressMenu } = treeDrag;
   const { foldGroup, groupFolded } = treeFolds;
@@ -131,9 +130,6 @@ export function useSidebarModel({ addPageFlow, addressNav, commands, core, dialo
   const legal = boot.instance?.legal;
   type AccountItem = { id: string; label: string; icon: Icon; href?: string; external?: boolean; onSelect?: () => void };
   const accountItems: AccountItem[] = [
-    { id: "theme", label: dark ? t("Helles Design", "Light theme") : t("Dunkles Design", "Dark theme"), icon: dark ? Sun : Moon, onSelect: toggleTheme },
-    { id: "about", label: t("Über K-Note", "About K-Note"), icon: InfoIcon, href: "#settings/about" },
-    { id: "whats-new", label: t("Was ist neu", "What’s new"), icon: Gift, onSelect: openWhatsNew },
     ...(legal?.imprint ? [{ id: "imprint", label: t("Impressum", "Legal notice"), icon: Scales, href: legal.imprint, external: true }] : []),
     ...(legal?.privacy ? [{ id: "privacy", label: t("Datenschutz", "Privacy"), icon: ShieldCheck, href: legal.privacy, external: true }] : []),
   ];
@@ -242,7 +238,15 @@ export function useSidebarModel({ addPageFlow, addressNav, commands, core, dialo
   // choice but always keeps Settings (#589).
   // Feedback (#846) below the places.
   const sidebarMore = (
-    <SidebarMore tools={moreSheetOf(sidebarTools, hiddenTools).filter((tool) => tool.id !== "shortcuts")} after={(close) => <FeedbackSheetPart entries={feedback()} onChosen={close} />} />
+    <SidebarMore
+      tools={moreSheetOf(sidebarTools, hiddenTools).filter((tool) => tool.id !== "shortcuts")}
+      after={(close) => (
+        <>
+          <HelpSheetPart onChosen={close} />
+          <FeedbackSheetPart entries={feedback()} onChosen={close} />
+        </>
+      )}
+    />
   );
   return { trashOpen, setTrashOpen, settingsTools, extraTools, hideSidebarTool, customizeSidebarTools, signOut, accountItems, openNotification, openAddedWorkspace, unreadNotifications, gettingStarted, hasFavorites, favoritesSection, chipNav, mainNavShown, sidebarMore };
 }
