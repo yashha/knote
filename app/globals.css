@@ -5975,8 +5975,8 @@ tr:hover .row-open,
 /* The workspace menu (#565): who is signed in on top, the account's entries
    below the workspaces, signing out last and apart. */
 .workspace-menu {
-  min-width: 250px;
-  max-width: min(320px, calc(100vw - 16px));
+  min-width: 320px;
+  max-width: min(360px, calc(100vw - 16px));
 }
 .workspace-menu-workspace {
   display: flex;

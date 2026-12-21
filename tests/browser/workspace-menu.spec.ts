@@ -53,6 +53,9 @@ test("the workspace menu shows the open workspace and the workspaces, signing ou
   await expect(sidebar(page).getByRole("button", { name: "Kontomenü" })).toHaveCount(0);
 
   const menu = await openMenu(page);
+  // The menu starts at the left window edge and is wider than the sidebar.
+  await expect.poll(async () => Math.round((await menu.boundingBox())!.x)).toBe(0);
+  if (!phone) await expect.poll(async () => Math.round((await menu.boundingBox())!.width)).toBeGreaterThanOrEqual(320);
   // The open workspace on top: its icon, name and member count, not an
   // entry of its own.
   const workspaceHead = menu.locator(".workspace-menu-workspace");

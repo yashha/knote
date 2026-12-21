@@ -92,7 +92,14 @@ export function AccountMenu({
             workspace, the workspaces, then the account's entries (on
             phones too: "Mehr" holds the tools alone, #613) and signing
             out last, apart. */}
-        <MenuContent collisionPadding={safePadding} className="dropdown workspace-menu" side="top" align="start" sideOffset={4}>
+        <MenuContent
+          collisionPadding={{ ...safePadding, left: safePadding.left - 8 }}
+          className="dropdown workspace-menu"
+          side="top"
+          align="start"
+          alignOffset={-4}
+          sideOffset={4}
+        >
           <Dropdown.Label className="workspace-menu-workspace">
             <WorkspaceIcon name={boot.workspace.name} icon={boot.workspace.icon} />
             <span className="workspace-menu-workspace-name min-w-[0] text-foreground [font-size:var(--text-base)]">
