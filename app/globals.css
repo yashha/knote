@@ -29,8 +29,8 @@
   --hover: #efefee;
   --border: #e6e6e6;
   --text: #252522;
-  /* Captions and hints: at least 4.5:1 on the page and sidebar backgrounds. */
-  --muted: #696660;
+  /* Captions and hints. */
+  --muted: #a19e99;
   --secondary: #514f4b;
   --blue: #0069c4;
   --blue-light: #e5f2ff;
@@ -831,10 +831,13 @@ a.icon-button {
   background: var(--hover);
 }
 .sidebar-footer {
-  border-top: 1px solid var(--border);
   padding: 4px 0 2px;
 }
-.sidebar-customize-link {
+.sidebar .favorite-nav.sidebar-customize-link {
+  color: var(--muted);
+  font-weight: 400;
+}
+.sidebar .favorite-nav.sidebar-customize-link > svg {
   color: var(--muted);
 }
 .sidebar-customize-done {

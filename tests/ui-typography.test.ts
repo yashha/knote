@@ -11,10 +11,10 @@ test("UI roles keep their font-size tokens on desktop and touch", async () => {
   const timeline = readFileSync("modules/databases/ui/timeline-frame.tsx", "utf8");
   const headings = [...help.matchAll(/<h3 className="([^"]*\bsidebar-more-heading\b[^"]*)"/g)];
   const days = [...timeline.matchAll(/<span className="([^"]*\btimeline-axis-day\b[^"]*)"/g)];
-  assert.equal(headings.length, 1);
+  assert.equal(headings.length, 2);
   assert.equal(days.length, 2);
   const compiled = await utilityStyles([...headings, ...days].map((match) => match[1]));
-  assert.deepEqual(compiled.map((style) => style["font-size"]), ["var(--text-sidebar)", "var(--text-fixed-sm)", "var(--text-fixed-sm)"]);
+  assert.deepEqual(compiled.map((style) => style["font-size"]), ["var(--text-sidebar)", "var(--text-sidebar)", "var(--text-fixed-sm)", "var(--text-fixed-sm)"]);
 
   const roles = new Map([
     [".main-nav > button", "sidebar"],

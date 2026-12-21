@@ -42,7 +42,7 @@ import { BrandAssetRow, uploadBrandFile } from "../brand-assets";
 
 // Flowplan's own colours (app/globals.css), for the preview of the default.
 const DEFAULT_COLOURS = {
-  light: { text: "#252522", muted: "#696660", blue: "#0069c4", blueLight: "#e5f2ff", onAccent: "#ffffff" },
+  light: { text: "#252522", muted: "#a19e99", blue: "#0069c4", blueLight: "#e5f2ff", onAccent: "#ffffff" },
   dark: { text: "#f0efed", muted: "#a39f99", blue: "#62aef0", blueLight: "#22394e", onAccent: "#202020" },
 } satisfies Record<Mode, { text: string; muted: string; blue: string; blueLight: string; onAccent: string }>;
 
