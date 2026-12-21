@@ -9,13 +9,16 @@ import { MenuContent } from "@/modules/ui/ui/menu-sheet";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { shownPageIcon } from "@/modules/document-model/page-link-icons";
+import { hasOwnIcon, shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { collapsePath, isMore, type PathSegment } from "@/modules/document-model/page-path";
 
 export function PageBreadcrumb({ segments, room }: { segments: PathSegment[]; room: number }) {
   const t = useT();
   const { shown } = collapsePath(segments, room);
-  const icon = (s: PathSegment, size = 16) => <PageIcon name={shownPageIcon(s.icon, s.kind === "record" ? "document" : s.kind)} size={size} />;
+  const icon = (s: PathSegment, size = 16) =>
+    s.kind === "document" && !hasOwnIcon(s.icon) ? null : (
+      <PageIcon name={shownPageIcon(s.icon, s.kind === "record" ? "document" : s.kind)} size={size} />
+    );
   return (
     <nav className="breadcrumb-path min-w-[0] overflow-hidden" aria-label={t("Pfad", "Path")}>
       <ol>

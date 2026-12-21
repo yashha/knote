@@ -48,7 +48,7 @@ async function newDocument(page: Page) {
 }
 
 async function offered(page: Page) {
-  await page.locator(".split-primary .document-header .large-page-icon").click();
+  await page.locator(".split-primary .document-header").getByRole("button", { name: "Icon hinzufügen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Seitensymbol" });
   const search = dialog.getByRole("searchbox", { name: "Emoji suchen" });
   await expect(dialog.getByRole("status")).toContainText("Emojis gefunden", { timeout: 15000 });

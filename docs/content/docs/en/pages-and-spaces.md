@@ -52,7 +52,7 @@ The `…` menu at the top right of every page is grouped in sections – **Appea
 | Archive | See [Archive](/archive-and-upkeep#archiving-pages). |
 | Move to trash | Removes the page with its sub-pages; restorable. |
 
-Clicking a page's icon opens the picker for an emoji, an icon or your own picture; **Add icon**, **Add cover** and **Add comment** appear when the pointer is over the title (always on a phone). **Next to the title** under **Settings → Appearance & language → Page icon** puts the icon small beside the title instead of large above it, and **Add cover** in a narrow row above. The icon size (small, medium, large) applies above the title; beside it, it matches a title line.
+**Add icon** or clicking a symbol opens the picker for an emoji, an icon or a picture; documents without a symbol show none. **Add icon**, **Add cover** and **Add comment** appear while pointing at the title (always on a phone). **Next to the title** under **Settings → Appearance & language → Page icon** puts the icon small beside the title instead of large above it, and **Add cover** in a narrow row above. The icon size (small, medium, large) applies above the title; beside it, it matches a title line.
 
 **Removing old cover images**: a replaced or removed cover stays selectable under **Change cover → Existing image**. Images nothing in the workspace uses any more carry **Not used** and a **Remove** button: after a confirmation the image goes to the [trash](#trash) under **Deleted files** – as in [Media](/media-and-files#deleting-media), for whoever may edit the page. [Encrypted spaces](/encrypted-spaces) have no covers. {since=0.11.0}
 

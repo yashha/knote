@@ -21,7 +21,7 @@ test("page icons come from the icon library in a colour and size", async ({
   const read = async () =>
     (await (await page.request.get(`/api/pages/${p.id}`)).json()).page;
   await page.goto(`/#page=${p.id}`);
-  await page.getByTitle("Seitensymbol ändern").click();
+  await page.getByRole("button", { name: "Icon hinzufügen", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Seitensymbol" });
   await dialog.getByRole("tab", { name: "Symbole" }).click();
   await dialog.getByLabel("Symbole durchsuchen").fill("ziel");

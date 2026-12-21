@@ -15,6 +15,7 @@ test("the page icon and Add cover stay centered and keyboard focus reveals the a
   const { id } = await command({
     action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, kind: "document", title: "Heading · 企画案",
   });
+  await command({ action: "page.update", pageId: id, patch: { icon: "🚀" } });
   await page.goto("/#page=" + id);
   const header = page.locator(".split-primary .document-header");
   const icon = header.locator(".large-page-icon");

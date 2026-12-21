@@ -31,7 +31,9 @@ test("the icon picker's images: grid keys and choosing with Enter", async ({ pag
   await page.goto(`/#page=${p.id}`);
   await expect(page.locator(".tiptap")).toBeVisible();
   const open = async () => {
-    await page.getByRole("button", { name: "Seitensymbol ändern", exact: true }).click();
+    const add = page.getByRole("button", { name: "Icon hinzufügen", exact: true });
+    if (await add.count()) await add.click();
+    else await page.getByRole("button", { name: "Seitensymbol ändern", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Seitensymbol", exact: true });
     await dialog.getByRole("tab", { name: "Bild", exact: true }).click();
     return dialog;

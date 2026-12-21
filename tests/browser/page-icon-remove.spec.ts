@@ -43,7 +43,7 @@ test("a document's emoji is chosen, removed with “Symbol entfernen” and stay
   const remove = dialog.getByRole("button", { name: "Symbol entfernen" });
 
   // Without an icon of its own there is nothing to remove.
-  await header.getByTitle("Seitensymbol ändern").click();
+  await header.getByRole("button", { name: "Icon hinzufügen", exact: true }).click();
   await expect(dialog.getByRole("status")).toContainText("Emojis gefunden", { timeout: 15000 });
   await expect(remove).toHaveCount(0);
   await dialog.getByRole("searchbox", { name: "Emoji suchen" }).fill("Rakete");
@@ -72,15 +72,15 @@ test("a document's emoji is chosen, removed with “Symbol entfernen” and stay
   await expect(dialog).toBeHidden();
   await expect.poll(() => iconOf(page, id)).toBe("");
   await expect(header.locator(".page-emoji")).toHaveCount(0);
-  await expect(header.locator(".large-page-icon svg")).toBeVisible();
+  await expect(header.locator(".large-page-icon")).toHaveCount(0);
   await expect(sidebarRow(page, title).locator(".page-emoji")).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByLabel("Dokumentinhalt", { exact: true })).toBeVisible();
-  await expect(header.locator(".large-page-icon svg")).toBeVisible();
+  await expect(header.locator(".large-page-icon")).toHaveCount(0);
   await expect(header.locator(".page-emoji")).toHaveCount(0);
   await expect(sidebarRow(page, title).locator(".page-emoji")).toHaveCount(0);
-  await header.getByTitle("Seitensymbol ändern").click();
+  await header.getByRole("button", { name: "Icon hinzufügen", exact: true }).click();
   await expect(remove).toHaveCount(0);
   expect(errors).toEqual([]);
 });

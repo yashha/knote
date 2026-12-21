@@ -79,6 +79,8 @@ async function openInApp(page: Page, hash: string) {
 test("a document's placeholder has the loaded document's column, icon and title in their places", async ({ page }) => {
   const { errors, create } = await setup(page);
   const id = await create(`Platzhalter Dokument ${Date.now()}`, "document");
+  const iconUpdate = await page.request.post("/api/command", { headers: { origin }, data: { action: "page.update", pageId: id, patch: { icon: "🚀" } } });
+  expect(iconUpdate.ok(), await iconUpdate.text()).toBe(true);
   // Held from the start: the start page may load a page ahead (prefetch).
   const pending = await hold(page, new RegExp(`/api/pages/${id}(\\?[^/]*)?$`));
   await page.goto("/#home");

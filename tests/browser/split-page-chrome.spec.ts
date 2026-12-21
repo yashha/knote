@@ -30,6 +30,7 @@ async function setup(page: Page) {
     createdResult(await command({ action: "page.create", spaceId, title, kind, ...extra })).id;
   const db = await create(`Projekte ${stamp}`, "database", { databaseKind: "empty" });
   const doc = await create(`Notiz ${stamp}`, "document");
+  await command({ action: "page.update", pageId: doc, patch: { icon: "📝" } });
   const related = await create(`Verwandt ${stamp}`, "document");
   for (const id of [db, doc, related]) await command({ action: "page.properties", pageId: id, addTags: [tag.id] });
   await create(`Unterseite DB ${stamp}`, "document", { parentId: db });

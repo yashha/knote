@@ -954,7 +954,7 @@ test("page emoji search saves localized icons and survives reload", async ({
   const created = await response.json();
   await page.goto(`/#page=${created.id}`);
   await page
-    .getByRole("button", { name: "Seitensymbol ändern", exact: true })
+    .getByRole("button", { name: "Icon hinzufügen", exact: true })
     .click();
   const dialog = page.getByRole("dialog", { name: "Seitensymbol", exact: true });
   await expect(dialog.getByRole("status")).toContainText("Emojis gefunden");

@@ -31,7 +31,7 @@ import { listedSubPages } from "@/modules/ui/linked-pages";
 import { iconPixels, imageFileId, type PageImage } from "@/modules/ui/page-appearance";
 import { coverCredit } from "@/modules/ui/cover-credit";
 import { usePageIconPref } from "@/modules/documents/page-icon-pref-client";
-import { shownPageIcon } from "@/modules/document-model/page-link-icons";
+import { hasOwnIcon, shownPageIcon } from "@/modules/document-model/page-link-icons";
 import type { PageMeta } from "@/modules/document-model/page-properties";
 import type { AiRoute } from "@/modules/ui/device";
 import { dismissTitleHint, looksLikeFileName, titleHintDismissed } from "@/modules/document-model/title-hint";
@@ -141,16 +141,21 @@ export function PageHeader({
   const hintable = titles && !!aiTitle?.hasContent && !page.journal_date && looksLikeFileName(shownTitle);
   const storedDismissed = useSyncExternalStore(noSubscription, () => hintable && titleHintDismissed(page.id), () => true);
   const chip = hintable && !suggest && !storedDismissed && dismissedPage !== page.id;
+  const ownIcon = hasOwnIcon(page.icon);
+  const defaultDocumentIcon = page.kind === "document" && !ownIcon;
+  const addIcon = onIcon && (!page.icon || defaultDocumentIcon);
   return (
     <div className={`document-header relative grid-cols-[auto_minmax(0,_1fr)]${iconPlace === "inline" ? " icon-inline" : ""}`}>
-      <button className="large-page-icon" title={t("Seitensymbol ändern", "Change page icon")} onClick={() => onIcon?.()}>
-        <PageIcon name={shownPageIcon(page.icon, page.kind)} size={iconPixels[page.icon_size || ""]} />
-      </button>
+      {!defaultDocumentIcon && (
+        <button className="large-page-icon" title={t("Seitensymbol ändern", "Change page icon")} onClick={() => onIcon?.()}>
+          <PageIcon name={shownPageIcon(page.icon, page.kind)} size={iconPixels[page.icon_size || ""]} />
+        </button>
+      )}
       {/* Above the title, on hovering the header or with the focus in it: what
           the page can still be given, as in Notion. */}
-      {((onIcon && !page.icon) || (onAddCover && !page.cover) || onAddComment) && (
+      {(addIcon || (onAddCover && !page.cover) || onAddComment) && (
         <div className="add-cover header-actions" role="group" aria-label={t("Zur Seite hinzufügen", "Add to page")}>
-          {onIcon && !page.icon && (
+          {addIcon && (
             <button type="button" className="text-button" onClick={onIcon}>
               <Smiley size={16} aria-hidden />
               {t("Icon hinzufügen", "Add icon")}
