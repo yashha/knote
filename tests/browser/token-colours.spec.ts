@@ -122,7 +122,7 @@ test("token colours stay readable, light and dark", async ({ page }, info) => {
     // #703 #707: the app's fonts – the code block's mono, the expand
     // button's valid font shorthand.
     expect(await styleOf(page, "s-pre", "font-family")).toContain("JetBrains Mono");
-    expect(await styleOf(page, "s-expand", "font-family")).toContain("Instrument Sans");
+    expect(await styleOf(page, "s-expand", "font-family")).toContain("ui-sans-serif");
     expect(await styleOf(page, "s-expand", "font-size")).toBe("12px");
     expect(await styleOf(page, "s-expand", "font-weight")).toBe("500");
     expect(await styleOf(page, "s-comment-link", "color")).toBe(await tokenColour(page, "--blue"));
