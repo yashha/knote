@@ -17,10 +17,10 @@ export function useAppChrome({ env, frames, shortcutState }: { env: ShellEnviron
   // "Back" in the apps (swipe from the edge, Android's back): closes what is
   // open, then goes up and to the place before (modules/settings-kit/app-back.ts).
   useSubscription(() => (nativeApp() ? installAppBack() : () => {}), []);
-  // Back and forward (#125, modules/settings-kit/history-nav.ts): the arrows in the top bar
-  // follow the tab's history; the desktop app's menu, swipe and mouse
-  // buttons come through its bridge. Once per command, also when the key
-  // event and the app's menu both report it (firstRun).
+  // Back and forward (#125, modules/settings-kit/history-nav.ts): the
+  // shortcuts follow the tab's history; the desktop app's menu, swipe and
+  // mouse buttons come through its bridge. Once per command, also when the
+  // key event and the app's menu both report it (firstRun).
   useSubscription(() => {
     const stop = installHistory();
     const run = (command: "back" | "forward") => {

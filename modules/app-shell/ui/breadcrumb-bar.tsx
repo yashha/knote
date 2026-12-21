@@ -1,8 +1,5 @@
-import type { Dispatch, SetStateAction } from "react";
 import type { useT } from "@/modules/i18n/ui/i18n";
 import type { useWorkspaceLayout } from "./use-workspace-layout";
-import type { ShortcutAction } from "@/modules/ui/keymap";
-import { type StepLook, HistoryButtons } from "@/modules/settings-kit/ui/history-buttons";
 import type { Bootstrap } from "@/modules/shared/types";
 import type { Screen } from "./screen";
 import type { PageData } from "./page-data";
@@ -11,21 +8,14 @@ import { parseLibraryHash, LIBRARY_HOME, libraryHash } from "@/modules/document-
 import { isPhoneLayout } from "@/modules/ui/phone-media";
 import { SETTINGS_DIALOG_MEDIA } from "@/modules/settings-kit/ui/settings-frame";
 import { useMediaQuery } from "@/modules/ui/ui/use-media-query";
-import { SidebarSimple, ListDashes } from "@phosphor-icons/react";
+import { List } from "@phosphor-icons/react";
 import { PageBreadcrumb } from "@/modules/documents/ui/page-breadcrumb";
 import { structuralPath } from "@/modules/document-model/page-path";
 export function BreadcrumbBar({
   t,
   setMobile,
   chooseCollapsed,
-  docList,
   phone,
-  hint,
-  setDocListScreen,
-  toggleDocList,
-  backHint,
-  forwardHint,
-  describeStep,
   boot,
   screen,
   data,
@@ -43,14 +33,7 @@ export function BreadcrumbBar({
   t: ReturnType<typeof useT>;
   setMobile: ReturnType<typeof useWorkspaceLayout>["setMobile"];
   chooseCollapsed: ReturnType<typeof useWorkspaceLayout>["chooseCollapsed"];
-  docList: boolean;
   phone: boolean;
-  hint: (action: ShortcutAction) => string;
-  setDocListScreen: Dispatch<SetStateAction<boolean>>;
-  toggleDocList: () => void;
-  backHint: string;
-  forwardHint: string;
-  describeStep: (hash: string) => StepLook;
   boot: Bootstrap;
   screen: Screen;
   data: PageData | null;
@@ -65,8 +48,8 @@ export function BreadcrumbBar({
   pageId: string | null;
   busy: boolean;
 }) {
-  // The settings are a dialog on wide screens: no breadcrumb or history
-  // arrows for them in the bar behind it.
+  // The settings are a dialog on wide screens: no breadcrumb for them in
+  // the bar behind it.
   const settingsDialog = useMediaQuery(SETTINGS_DIALOG_MEDIA, "immediate") && screen === "settings";
   return (
     <>
@@ -79,30 +62,7 @@ export function BreadcrumbBar({
           if (!isPhoneLayout()) chooseCollapsed(false);
         }}
       >
-        <SidebarSimple size={21} />
-      </button>
-      {!settingsDialog && (
-        <HistoryButtons
-          backHint={backHint}
-          forwardHint={forwardHint}
-          describe={describeStep}
-        />
-      )}
-      {/* The document list (#1010): on or off; on phones, where it is a
-          screen of its own, the way back to it. */}
-      <button
-        type="button"
-        className={`icon-button doclist-toggle${docList ? " active" : ""}`}
-        aria-pressed={phone ? undefined : docList}
-        aria-label={phone && docList ? t("Zur Dokumentliste", "To the document list") : t("Dokumentliste", "Document list")}
-        title={
-          phone && docList
-            ? t("Zur Dokumentliste", "To the document list")
-            : (docList ? t("Dokumentliste ausblenden", "Hide the document list") : t("Dokumentliste anzeigen", "Show the document list")) + hint("docList")
-        }
-        onClick={() => (phone && docList ? setDocListScreen(true) : toggleDocList())}
-      >
-        <ListDashes size={20} />
+        <List size={21} />
       </button>
       {/* The path of the page only, as in Notion: the workspace is in the
           sidebar; a page at the top shows just its icon and title. */}

@@ -7,9 +7,7 @@ import { nextFrame } from "./frame-signals";
 // #647: with "Wischen vom linken Rand" on "Zurück" (in the app), a swipe
 // from the right edge goes forward – only then, only with a step forward,
 // with a chevron that comes in with the finger, and not over a table that
-// still scrolls to the right. The back arrow at the top left (on phones
-// too) lists the places visited in this tab on a long press – settings
-// screens among them, the current one marked – and goes to the one chosen.
+// still scrolls to the right.
 
 const IPHONE_APP_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 FlowplanMobile/1.4.0";
@@ -135,8 +133,8 @@ test("with “Zurück”, a swipe from the right edge goes forward – only with
   // The app hears the edge is not forward's.
   expect((await told(page)).forward.at(-1)).toBe(false);
 
-  // Back (as the app's back swipe or the arrow does): B lies ahead now.
-  await page.locator(".topbar .history-button[data-direction=back]").tap();
+  // Back (as the app's back swipe does): B lies ahead now.
+  await page.goBack();
   await expect(title(page)).toHaveValue("Vorwärts A");
   await expect.poll(async () => (await told(page)).forward.at(-1)).toBe(true);
 
@@ -238,68 +236,4 @@ test("over a table that still scrolls to the right the swipe scrolls the table, 
   await expect(title(page)).toHaveValue("Danach");
 });
 
-// A press held on the touch screen (longer than the arrow's 450 ms).
-async function longPress(page: Page, x: number, y: number) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-  await page.waitForTimeout(700);
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await cdp.detach();
-}
 
-test("a long press on the back arrow lists the places visited – settings too – and goes to the one chosen", async ({ page }, info) => {
-  test.skip(info.project.name !== "mobile", "Touch emulation runs in the mobile project.");
-  test.skip(!process.env.FLOWPLAN_DATA_DIR, "Needs the test server.");
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  const { create } = await setUp(page, "drawer");
-  const a = await create("Liste A"),
-    b = await create("Liste B"),
-    c = await create("Liste C");
-  await page.goto(`/#page=${a}`);
-  await expect(title(page)).toHaveValue("Liste A");
-  await ready(page, "drawer");
-  const back = page.locator(".topbar .history-button[data-direction=back]");
-  // On a phone: back beside the sidebar button, forward is not shown.
-  await expect(back).toBeVisible();
-  await expect(page.locator(".topbar .history-button[data-direction=forward]")).toBeHidden();
-  await expect(back).toBeDisabled();
-  await page.evaluate(() => (location.hash = "settings/account"));
-  await expect(page.locator(".settings-shell, .settings-screen").first()).toBeVisible();
-  await open(page, `page=${b}`, "Liste B");
-  // Back to the settings, then C: B drops out of the history but stays in the list.
-  await back.tap();
-  await expect(page).toHaveURL(/#settings\/account$/);
-  await open(page, `page=${c}`, "Liste C");
-
-  const box = (await back.boundingBox())!;
-  await longPress(page, box.x + box.width / 2, box.y + box.height / 2);
-  const list = page.locator(".history-list");
-  await expect(list).toBeVisible();
-  await expect(list.getByText("Zuletzt besucht", { exact: true })).toBeVisible();
-  const items = list.getByRole("menuitem");
-  await expect(items).toHaveCount(4);
-  await expect(items.nth(0)).toHaveText("Liste C");
-  await expect(items.nth(0)).toHaveAttribute("aria-current", "page");
-  await expect(items.nth(1)).toContainText("Einstellungen");
-  await expect(items.nth(2)).toHaveText("Liste B");
-  await expect(items.nth(3)).toHaveText("Liste A");
-  if (shots) {
-    mkdirSync(shots, { recursive: true });
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: join(shots, "history-list-phone.png") });
-  }
-  // B is not in the history any more: it opens as a new step.
-  const length = await page.evaluate(() => history.length);
-  await items.nth(2).tap();
-  await expect(title(page)).toHaveValue("Liste B");
-  expect(await page.evaluate(() => history.length)).toBe(length + 1);
-  await page.waitForTimeout(500);
-  // The settings are: back through the history to them.
-  await longPress(page, box.x + box.width / 2, box.y + box.height / 2);
-  await expect(items.nth(0)).toHaveText("Liste B");
-  await list.getByRole("menuitem", { name: /Einstellungen/ }).tap();
-  await expect(page).toHaveURL(/#settings\/account$/);
-  expect(await page.evaluate(() => history.length)).toBe(length + 1);
-  expect(errors).toEqual([]);
-});

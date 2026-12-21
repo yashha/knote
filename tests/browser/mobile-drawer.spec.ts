@@ -208,10 +208,10 @@ for (const inApp of [true, false]) {
 
 // The closed drawer is out of reach, not only out of view: WebKit could keep
 // taking taps on the screen-wide drawer after it slid out (a view transition
-// had captured the page meanwhile) – the sidebar and back buttons at the top
-// left stopped reacting. Closed, it takes no pointer; the top left is the
-// buttons'.
-test("the closed drawer takes no taps: the buttons at the top left react", async ({ page }, info) => {
+// had captured the page meanwhile) – the hamburger button at the top left
+// stopped reacting. Closed, it takes no pointer; the top left is the
+// button's.
+test("the closed drawer takes no taps: the top-left button reacts", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "The drawer is the phone layout's.");
   const { create } = await setUp(page, true);
   const first = await create("document", "Drawer first");
@@ -219,7 +219,6 @@ test("the closed drawer takes no taps: the buttons at the top left react", async
   await page.goto(`/#page=${first.id}`);
   await expect(page.getByLabel("Dokumentinhalt", { exact: true })).toBeVisible({ timeout: 30_000 });
   const menu = page.locator(".topbar .mobile-menu");
-  const back = page.locator('.topbar .history-button[data-direction="back"]');
   const reaches = (button: typeof menu) =>
     button.evaluate((el) => {
       const box = el.getBoundingClientRect();
@@ -236,11 +235,8 @@ test("the closed drawer takes no taps: the buttons at the top left react", async
   await expectDrawer(page, false);
   await expect(drawer(page)).toHaveCSS("pointer-events", "none");
   expect(await reaches(menu)).toBe(true);
-  expect(await reaches(back)).toBe(true);
 
-  // Back goes to the first page; the sidebar button opens the drawer again.
-  await back.tap();
-  await expect(page).toHaveURL(new RegExp(`#page=${first.id}`));
+  // The hamburger opens the drawer again.
   await menu.tap();
   await expectDrawer(page, true);
   await expect(drawer(page)).toHaveCSS("pointer-events", "auto");

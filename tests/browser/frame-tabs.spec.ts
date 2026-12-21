@@ -38,8 +38,15 @@ const bar = (page: Page, frame: number) => page.locator(`.frame-tabs[data-tab-fr
 const tabsOf = (page: Page, frame: number) => bar(page, frame).getByRole("tab");
 const titles = (page: Page, frame: number) => tabsOf(page, frame).locator(".frame-tab-title");
 const mainTitle = (page: Page) => page.locator(".split-primary textarea.page-title");
-const back = (page: Page) => page.locator(".topbar .history-button[data-direction=back]");
-const forward = (page: Page) => page.locator(".topbar .history-button[data-direction=forward]");
+const blur = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
+const back = async (page: Page) => {
+  await blur(page);
+  await page.keyboard.press("Alt+ArrowLeft");
+};
+const forward = async (page: Page) => {
+  await blur(page);
+  await page.keyboard.press("Alt+ArrowRight");
+};
 
 // A pointer drag from one element to a point (the tabs use pointer events),
 // once the page's cross-fade (modules/app-shell/view-transition.ts) is over.
@@ -139,21 +146,18 @@ test("tabs: open with ⌘-click, reorder, close, the other frame, reload, histor
   // A second tab with its own steps: C, then D.
   await tree(page, c).click({ modifiers: ["ControlOrMeta"] });
   await expect(mainTitle(page)).toHaveValue("Seite C");
-  await expect(back(page)).toBeDisabled();
   await tree(page, d).click();
   await expect(mainTitle(page)).toHaveValue("Seite D");
   await expect(titles(page, 0)).toHaveText(["Seite B", "Seite D"]);
-  await back(page).click();
+  await back(page);
   await expect(mainTitle(page)).toHaveValue("Seite C");
-  await expect(back(page)).toBeDisabled();
-  await expect(forward(page)).toBeEnabled();
   // The first tab keeps its own: B, back to A.
   await tabsOf(page, 0).nth(0).click();
   await expect(mainTitle(page)).toHaveValue("Seite B");
-  await back(page).click();
+  await back(page);
   await expect(mainTitle(page)).toHaveValue("Seite A");
   await expect(titles(page, 0)).toHaveText(["Seite A", "Seite C"]);
-  await forward(page).click();
+  await forward(page);
   await expect(mainTitle(page)).toHaveValue("Seite B");
   // The browser's own back acts on the active tab as well.
   await page.goBack();

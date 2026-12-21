@@ -345,7 +345,6 @@ for (const viewport of [
 // keeping the compact mouse layout; check both explicitly below.
 const DRAWN = [
   ".add-space",
-  ".history-nav > button",
   ".breadcrumb-link",
   ".page-top-actions > *",
   ".editor-toolbar > button",

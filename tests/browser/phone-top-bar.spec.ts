@@ -22,11 +22,12 @@ test("the phone top bar leaves the room to the title", async ({ page }, info) =>
   await page.goto(`/#page=${pageId}`);
   await expect(page.getByLabel("Dokumentinhalt", { exact: true })).toBeVisible();
 
-  // ☰, back (#647: its long press lists the places visited), the whole
-  // title and ⋯ – nothing else takes the room.
+  // The hamburger, the whole title and ⋯ – nothing else takes the room.
   const bar = page.locator(".topbar");
-  await expect(bar.getByRole("button")).toHaveCount(3);
-  await expect(bar.getByRole("button", { name: "Zurück", exact: true })).toBeVisible();
+  await expect(bar.getByRole("button")).toHaveCount(2);
+  await expect(bar.getByRole("button", { name: "Zurück", exact: true })).toHaveCount(0);
+  await expect(bar.getByRole("button", { name: "Vorwärts", exact: true })).toHaveCount(0);
+  await expect(bar.getByRole("button", { name: "Dokumentliste", exact: true })).toHaveCount(0);
   await expect(bar.getByRole("button", { name: "Navigation öffnen", exact: true })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Seitenaktionen", exact: true })).toBeVisible();
   // The current segment of the path (#231), not cut off.

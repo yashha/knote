@@ -7,7 +7,7 @@ import { SaveStatusBadge } from "@/modules/documents/ui/save-status-badge";
 import { isPendingPage } from "@/modules/ui/offline-pending";
 import { OfflineMark } from "@/modules/offline/ui/offline-mark";
 import { pageLocationHash } from "@/modules/ui/page-location";
-import { preferredCombo, shortcutHint, type ShortcutAction } from "@/modules/ui/keymap";
+import { shortcutHint, type ShortcutAction } from "@/modules/ui/keymap";
 import { openPageReview } from "@/modules/documents/ui/page-review";
 import { Bell, BellSlash, Star, Clock, UsersThree, Trash, BookOpen, PaintBrush, PencilSimple, ListDashes, DotsThree, DotsThreeCircle, LinkSimple, ClipboardText, TextAa, ListBullets, ListNumbers, AppWindow, Desktop, ShareNetwork, ChatCircle, ArrowsDownUp, ArrowRight, FileText, FilePdf, Table, Lock, Copy, DownloadSimple, SquaresFour, Flag, ArrowsInLineVertical, ArrowsOutLineVertical, ArrowsOutLineHorizontal, Image as ImageIcon, UserCheck, QrCode, Sparkle, MarkdownLogo, Presentation as PresentIcon, SquareSplitHorizontal, CalendarDot, Crosshair, Archive, BellRinging, CloudCheck, ListChecks, LockKey } from "@phosphor-icons/react";
 import { openPageAliases, AliasIcon } from "@/modules/documents/ui/page-aliases";
@@ -94,13 +94,13 @@ function PageEdited({ updatedAt, words }: { updatedAt: string; words: (() => str
 }
 export function ShellTopBar({ shell }: { shell: ShellModel }) {
   "use no memo";
-  const { atRender, addressNav, core, dialogs, docListPlace, env, frames, journalOpeners, offlineSetup, pageOpening, pageView, places, prefs, protectedPages, shortcutActions, shortcutState, sidePanels, spaceTree, treeBranchState, view } = shell;
+  const { atRender, addressNav, core, dialogs, docListPlace, env, frames, journalOpeners, offlineSetup, pageOpening, pageView, places, prefs, protectedPages, shortcutState, sidePanels, spaceTree, treeBranchState, view } = shell;
   const { leaveDeleted } = addressNav;
   const { act, boot, busy, data, localOpen, missingPage, notify, notifyError, offlineQueue, online, pageId, readHtml, screen, signedOut } = core;
   const { comments, share, setAiSummary, setComments, setCoverPicker, setHistory, setIconPicker, setMove, setPageExport, setPageQr, setShare, setSourcePage, setSpaceKeys, setTasksToDatabase, setTemplateName, setToRecord } = dialogs;
-  const { chooseDocPlace, docIndex, setDocListScreen, toggleDocList } = docListPlace;
+  const { chooseDocPlace, docIndex, setDocListScreen } = docListPlace;
   const { hydrated, phone, saveStatus, sheetMenus, t } = env;
-  const { chooseCollapsed, docList, hint, keyHints, mac, setDesktopCollapsed, setDocList, setMobile, wide } = frames;
+  const { chooseCollapsed, hint, keyHints, mac, setDesktopCollapsed, setDocList, setMobile, wide } = frames;
   const { toggleTodayFavorite } = journalOpeners;
   const { offlineKeep } = offlineSetup;
   const { openPage } = pageOpening;
@@ -108,7 +108,6 @@ export function ShellTopBar({ shell }: { shell: ShellModel }) {
   const { collectionId, libraryPlace, subspaceId } = places;
   const { allPagesWide, commentsAbove, commentsShown, summaryRoute, titleRoute, resultsRoute } = prefs;
   const { lockProtectedNow } = protectedPages;
-  const { describeStep } = shortcutActions;
   const { printOpenPage } = shortcutState;
   const { showCommentsPanel } = sidePanels;
   const { spaceCrumbs } = spaceTree;
@@ -150,14 +149,7 @@ export function ShellTopBar({ shell }: { shell: ShellModel }) {
           t={t}
           setMobile={setMobile}
           chooseCollapsed={chooseCollapsed}
-          docList={docList}
           phone={phone}
-          hint={hint}
-          setDocListScreen={setDocListScreen}
-          toggleDocList={toggleDocList}
-          backHint={keyHints.visible ? preferredCombo("back", mac) : ""}
-          forwardHint={keyHints.visible ? preferredCombo("forward", mac) : ""}
-          describeStep={describeStep}
           boot={boot}
           screen={screen}
           data={data}

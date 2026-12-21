@@ -74,12 +74,11 @@ test("the document list shows the place chosen in the tree, filters, sorts and k
   await page.goto(`/#page=${p.python}`);
   await expect(page.locator(".tiptap")).toBeVisible();
 
-  // Off at first; the button in the top bar shows it.
+  // Off at first; no button for it in the top bar, the shortcut shows it.
   await expect(list(page)).toHaveCount(0);
-  const toggle = page.locator(".topbar").getByRole("button", { name: "Dokumentliste", exact: true });
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".topbar").getByRole("button", { name: "Dokumentliste", exact: true })).toHaveCount(0);
+  await page.locator(".tiptap").click();
+  await page.keyboard.press("ControlOrMeta+Alt+KeyV");
   await expect(list(page)).toBeVisible();
   // Without a choice: the open page's space.
   await expect(list(page).locator(".doclist-place-name")).toHaveText(p.spaceName);
@@ -207,8 +206,8 @@ test("on phones the list is a screen between the drawer and the page", async ({ 
   const p = await setUp(page, tag);
   await page.goto(`/#page=${p.notes}`);
   await expect(page.locator(".tiptap")).toBeVisible();
-  // Off: no button for it in the top bar.
-  await expect(page.locator(".topbar .doclist-toggle")).toBeHidden();
+  // No button for it in the top bar.
+  await expect(page.locator(".topbar .doclist-toggle")).toHaveCount(0);
 
   // The page's ⋯ sheet: its sub-pages in the list.
   await page.getByRole("button", { name: "Seitenaktionen" }).click();
@@ -224,11 +223,15 @@ test("on phones the list is a screen between the drawer and the page", async ({ 
   await page.screenshot({ path: `${shots}/phone-dark.png` });
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
 
-  // A tap opens the page; the top bar leads back to the same list.
+  // A tap opens the page; the list screen closes.
   await row(page, p.rust).click();
   await expect(page).toHaveURL(new RegExp(`page=${p.rust}`));
   await expect(list(page)).toHaveCount(0);
-  await page.locator(".topbar").getByRole("button", { name: "Zur Dokumentliste" }).click();
+  await expect(page.locator(".topbar").getByRole("button", { name: "Zur Dokumentliste" })).toHaveCount(0);
+
+  // The tree brings the list screen back: a page with sub-pages becomes its place.
+  await page.locator(".topbar .mobile-menu").tap();
+  await page.locator(`.sidebar .page-nav[data-page-id="${p.notes}"] .page-nav-title`).tap();
   await expect(list(page).locator(".doclist-place-name")).toHaveText(`Notizen ${tag}`);
   await expect(row(page, p.rust)).toHaveAttribute("aria-selected", "true");
 
@@ -243,6 +246,6 @@ test("on phones the list is a screen between the drawer and the page", async ({ 
   // Hidden again: the drawer's pages open as before.
   await list(page).getByRole("button", { name: "Dokumentliste ausblenden" }).click();
   await expect(list(page)).toHaveCount(0);
-  await expect(page.locator(".topbar .doclist-toggle")).toBeHidden();
+  await expect(page.locator(".topbar .doclist-toggle")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
