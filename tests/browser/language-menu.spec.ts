@@ -114,7 +114,8 @@ test.describe("German by default", () => {
     const french = page.getByRole("combobox", { name: "Langue" });
     await expect(french).toBeAttached({ timeout: 30_000 });
     await expect(french).toHaveValue("fr");
-    await expect(page.getByText("Langue et apparence").first()).toBeVisible();
+    // The card "Sprache und Design" (#1374).
+    await expect(page.getByText("Langue et thème").first()).toBeVisible();
     await page.screenshot({ path: `test-results/language-menu/${info.project.name}-settings-fr.png` });
     // The workspace in French.
     await page.goto("/");

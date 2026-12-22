@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { parsePageLocation, notificationUrl } from "@/modules/ui/page-location";
-import { Tag as TagIcon, type Icon, Images, Cards, Trash, GearSix, ShieldCheck, Scales, SquaresFour, Graph, Question } from "@phosphor-icons/react";
+import { Tag as TagIcon, Images, Cards, Trash, GearSix, ShieldCheck, Scales, SquaresFour, Graph, Question } from "@phosphor-icons/react";
 import { SidebarMore, type SidebarTool } from "../sidebar-tools";
+import type { AccountItem } from "./account-menu";
 import { FeedbackSheetPart, HelpMenu, HelpSheetPart } from "../help-menu";
 import { docsLanguage } from "@/modules/i18n/i18n";
 import { showUndo } from "@/modules/ui/ui/toast";
@@ -126,13 +127,15 @@ export function useSidebarModel({ addPageFlow, addressNav, commands, core, dialo
   };
   // The account's entries: in the workspace menu (#565) on every screen –
   // the phone's "Mehr" sheet holds the tools alone (#613); signing out
-  // comes last, set apart.
+  // comes last, set apart, in the danger colour (#1374). Only the legal
+  // pages remain here (both open outside the app) in one row; the design,
+  // "Über K-Note" and "Was ist neu" live in Settings and the Help menu.
   const legal = boot.instance?.legal;
-  type AccountItem = { id: string; label: string; icon: Icon; href?: string; external?: boolean; onSelect?: () => void };
-  const accountItems: AccountItem[] = [
+  const legalItems: AccountItem[] = [
     ...(legal?.imprint ? [{ id: "imprint", label: t("Impressum", "Legal notice"), icon: Scales, href: legal.imprint, external: true }] : []),
-    ...(legal?.privacy ? [{ id: "privacy", label: t("Datenschutz", "Privacy"), icon: ShieldCheck, href: legal.privacy, external: true }] : []),
+    ...(legal?.privacy ? [{ id: "privacy", label: t("Datenschutzerklärung", "Privacy policy"), icon: ShieldCheck, href: legal.privacy, external: true }] : []),
   ];
+  const accountRows: AccountItem[][] = legalItems.length ? [legalItems] : [];
   // Opens what a notification leads to (the inbox).
   const openNotification = (n: Bootstrap["notifications"][number]) => {
     if (!n.read_at)
@@ -248,6 +251,6 @@ export function useSidebarModel({ addPageFlow, addressNav, commands, core, dialo
       )}
     />
   );
-  return { trashOpen, setTrashOpen, settingsTools, extraTools, hideSidebarTool, customizeSidebarTools, signOut, accountItems, openNotification, openAddedWorkspace, unreadNotifications, gettingStarted, hasFavorites, favoritesSection, chipNav, mainNavShown, sidebarMore };
+  return { trashOpen, setTrashOpen, settingsTools, extraTools, hideSidebarTool, customizeSidebarTools, signOut, accountRows, openNotification, openAddedWorkspace, unreadNotifications, gettingStarted, hasFavorites, favoritesSection, chipNav, mainNavShown, sidebarMore };
 }
 export type SidebarModel = ReturnType<typeof useSidebarModel>;

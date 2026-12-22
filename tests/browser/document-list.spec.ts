@@ -8,6 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { createdResult } from "../helpers/created-result";
 import { namedBootstrapEntry } from "../helpers/bootstrap-result";
+import { openPageMenu, searchPageMenu } from "./page-top-bar";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const shots = process.env.DOCLIST_SHOTS || "test-results/document-list";
@@ -64,7 +65,7 @@ const rows = (page: Page) => list(page).getByRole("listbox").getByRole("option")
 const row = (page: Page, id: string) => list(page).locator(`[data-doclist-id="${id}"]`);
 const titles = (page: Page) => list(page).locator(".doclist-title");
 
-test("the document list shows the place chosen in the tree, filters, sorts and keeps its place", async ({ page }, info) => {
+test("the document list shows the place chosen in a ⋯ menu, filters, sorts and keeps its place", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "the phone has its own test below");
   test.skip(!process.env.FLOWPLAN_DATA_DIR, "Braucht den Datenordner des Testservers.");
   const errors: string[] = [];
@@ -84,9 +85,19 @@ test("the document list shows the place chosen in the tree, filters, sorts and k
   await expect(list(page).locator(".doclist-place-name")).toHaveText(p.spaceName);
   await expect(row(page, p.notes)).toBeVisible();
 
-  // A page with sub-pages in the tree becomes the place (and opens).
+  // A click in the tree only opens the page (#1374): the list keeps its place.
   const tree = page.locator(".sidebar");
   await tree.locator(`.page-nav[data-page-id="${p.notes}"] .page-nav-title`).click();
+  await expect(page).toHaveURL(new RegExp(`page=${p.notes}`));
+  await expect(list(page).locator(".doclist-place-name")).toHaveText(p.spaceName);
+  // The page's ⋯ menu makes its sub-pages the place (K-Note keeps the entry
+  // in its "Mehr" submenu; the menu's search lists it flat).
+  const subPages = async () => {
+    const menu = await openPageMenu(page);
+    await searchPageMenu(page, "Unterseiten in der Dokumentliste");
+    await menu.getByRole("menuitem", { name: "Unterseiten in der Dokumentliste" }).click();
+  };
+  await subPages();
   await expect(list(page).locator(".doclist-place-name")).toHaveText(`Notizen ${tag}`);
   // Direct sub-pages, the trash left out; the newest first.
   await expect(titles(page)).toHaveText([`Python ${tag}`, `JavaScript ${tag}`, `Geheim ${tag}`, `Rust ${tag}`]);
@@ -144,13 +155,16 @@ test("the document list shows the place chosen in the tree, filters, sorts and k
   await filter.fill("");
   await list(page).getByRole("checkbox", { name: "Mit Unterseiten" }).uncheck();
 
-  // A space in the tree becomes the place.
-  await tree.locator(`.nav-section[data-space-id="${p.spaceId}"] .space-toggle`).click();
+  // A space's ⋯ menu: "Alle Seiten anzeigen" makes it the place (#1374).
+  await tree.locator(`.nav-section[data-space-id="${p.spaceId}"]`).getByRole("button", { name: `Bereich ${p.spaceName} verwalten` }).click();
+  await page.getByRole("menuitem", { name: "Alle Seiten anzeigen" }).click();
   await expect(list(page).locator(".doclist-place-name")).toHaveText(p.spaceName);
   await expect(row(page, p.notes)).toBeVisible();
-  // … and stays one, unfolded, while the tree's pages open.
+  // … and stays one while the tree's pages open.
   await expect(tree.locator(`.page-nav[data-page-id="${p.notes}"]`)).toBeVisible();
   await tree.locator(`.page-nav[data-page-id="${p.notes}"] .page-nav-title`).click();
+  await expect(list(page).locator(".doclist-place-name")).toHaveText(p.spaceName);
+  await subPages();
   await expect(list(page).locator(".doclist-place-name")).toHaveText(`Notizen ${tag}`);
 
   // The width as dragged, kept with the layout like the sidebar's.
@@ -229,16 +243,22 @@ test("on phones the list is a screen between the drawer and the page", async ({ 
   await expect(list(page)).toHaveCount(0);
   await expect(page.locator(".topbar").getByRole("button", { name: "Zur Dokumentliste" })).toHaveCount(0);
 
-  // The tree brings the list screen back: a page with sub-pages becomes its place.
+  // Back to the notes page through the drawer, then its menu: its sub-pages
+  // in the list. (Clicks in the tree do not choose the list's place.)
   await page.locator(".topbar .mobile-menu").tap();
   await page.locator(`.sidebar .page-nav[data-page-id="${p.notes}"] .page-nav-title`).tap();
+  await expect(page).toHaveURL(new RegExp(`page=${p.notes}`));
+  await expect(list(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Seitenaktionen" }).click();
+  await page.getByRole("dialog", { name: "Seitenaktionen" }).getByRole("menuitem", { name: "Unterseiten in der Dokumentliste" }).click();
   await expect(list(page).locator(".doclist-place-name")).toHaveText(`Notizen ${tag}`);
   await expect(row(page, p.rust)).toHaveAttribute("aria-selected", "true");
 
-  // Back: the drawer with the tree; a space there shows its list.
+  // Back: the drawer with the tree; a space's ⋯ menu there shows its list (#1374).
   await list(page).getByRole("button", { name: "Zurück zum Seitenbaum" }).click();
   await expect(page.locator(".app-shell.nav-open")).toHaveCount(1);
-  await page.locator(`.sidebar .nav-section[data-space-id="${p.spaceId}"] .space-name`).click();
+  await page.locator(`.sidebar .nav-section[data-space-id="${p.spaceId}"]`).getByRole("button", { name: `Bereich ${p.spaceName} verwalten` }).click();
+  await page.getByRole("menuitem", { name: "Alle Seiten anzeigen" }).click();
   await expect(page.locator(".app-shell.nav-open")).toHaveCount(0);
   await expect(list(page).locator(".doclist-place-name")).toHaveText(p.spaceName);
   await expect(row(page, p.notes)).toBeVisible();

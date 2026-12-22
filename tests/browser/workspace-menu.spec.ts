@@ -74,12 +74,13 @@ test("the workspace menu shows the open workspace and the workspaces, signing ou
   const create = texts.indexOf("Arbeitsbereich erstellen");
   expect(create).toBeGreaterThan(workspace(name));
   // Theme, about and what's new moved to Settings and the Help menu;
-  // signing out is last, apart.
+  // signing out is last, apart, in the danger colour (#1374).
   for (const gone of ["Dunkles Design", "Helles Design", "Über K-Note", "Was ist neu"]) {
     await expect(menu.getByRole("menuitem", { name: gone, exact: true })).toHaveCount(0);
   }
   await expect(menu.getByRole("group", { name: "Konto" })).toHaveCount(0);
   expect(texts.at(-1)).toBe("Abmelden");
+  await expect(menu.getByRole("menuitem", { name: "Abmelden" })).toHaveClass(/workspace-menu-sign-out/);
 
   // A proper menu: arrow keys, End and typeahead move the focus.
   await page.keyboard.press("End");
@@ -119,6 +120,52 @@ test("signing out from the workspace menu", async ({ browser }, info) => {
     expect((await page.request.get(`${origin}/api/bootstrap`)).ok()).toBe(false);
   } finally {
     await context.close();
+  }
+});
+
+// "App installieren" at the bottom of the sidebar (#1374): in the browser,
+// closed for a visit with ×, gone after three closes or once switched off
+// in Settings → Offline & Geräte; it leads to the apps there. (Switched off
+// for the other specs, tests/browser/global-setup.ts; switched off again at
+// the end.)
+test("the install hint in the sidebar", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the sidebar's bottom, one run");
+  await signIn(page);
+  const hint = (step: string) => page.request.post("/api/command", { headers: { origin }, data: { action: "profile.installHint", installHint: step } });
+  try {
+    expect((await hint("show")).ok()).toBe(true);
+    await page.goto("/#home");
+    const card = sidebar(page).getByRole("complementary", { name: "App installieren" });
+    await expect(card).toBeVisible();
+    await card.getByRole("link", { name: /App installieren/ }).click();
+    await expect(page).toHaveURL(/#settings\/devices\/apps$/);
+    // The apps: computers first, then Android, then iPhone and iPad.
+    const apps = page.locator("section#apps .setting-label");
+    await expect(apps.nth(0)).toHaveText("Windows, macOS und Linux");
+    await expect(apps.nth(1)).toHaveText("Android");
+    await expect(apps.nth(2)).toHaveText("iPhone und iPad");
+    // Three closes, each until the next visit; then it stays away.
+    for (let i = 1; i <= 3; i++) {
+      await page.goto("/#home");
+      await page.reload();
+      await expect(card).toBeVisible();
+      await card.getByRole("button", { name: "Hinweis schließen" }).click();
+      await expect(card).toHaveCount(0);
+    }
+    await page.reload();
+    await expect(sidebar(page).locator(".page-nav").first()).toBeVisible();
+    await expect(card).toHaveCount(0);
+    // The settings' switch brings it back.
+    await page.goto("/#settings/devices/install-hint");
+    const toggle = page.getByRole("switch", { name: "Hinweis „App installieren“ in der Seitenleiste" });
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await page.goto("/#home");
+    await page.reload();
+    await expect(card).toBeVisible();
+  } finally {
+    await hint("never");
   }
 });
 

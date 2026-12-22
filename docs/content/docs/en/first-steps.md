@@ -123,7 +123,7 @@ If an idea doesn't fit, you'll get an honest answer, and often there's another w
 
 ### About Flowplan
 
-**Account in the workspace menu:** a click on the workspace name at the top shows the open workspace with its icon, name and number of members, then the workspaces to switch to or create, in the app **Switch instance …**, and the legal notice and privacy policy if set up; **Sign out** is last. Choose the theme (light/dark) under **Settings → Appearance & language → Appearance**. **About Flowplan** and **What's new** are in the Help menu at the bottom left of the sidebar (on a phone under **More**). {since=0.12.0}
+**Account in the workspace menu:** a click on the workspace name at the top shows the open workspace with its icon, name and number of members, then the workspaces to switch to or create, in the app **Switch instance …**, and the legal notice and privacy policy if set up; **Sign out** is last. Choose the theme (light/dark) under **Settings → Appearance & language → Appearance**. **About Flowplan** and **What's new** are in the Help menu at the bottom left of the sidebar (on a phone under **More**). {since=0.15.1}
 
 **Settings → Help & info → About Flowplan** (`/#settings/about`, also in the Help menu at the bottom left of the sidebar and with ++⌘/Ctrl K++ → “About Flowplan”) shows:
 

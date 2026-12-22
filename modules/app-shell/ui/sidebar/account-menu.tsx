@@ -7,7 +7,7 @@ import { type SidebarTool, SidebarToolRow, SidebarToolsPopover } from "../sideba
 import type { useT } from "@/modules/i18n/ui/i18n";
 import { type useProfileSwitcherWay, openProfileSwitcher } from "@/modules/ui/native-app";
 import type { Screen } from "../screen";
-import { type Icon, CaretDown, Plus, ArrowsLeftRight, GearSix, SignOut, UserPlus } from "@phosphor-icons/react";
+import { type Icon, ArrowSquareOut, CaretDown, Plus, ArrowsLeftRight, GearSix, SignOut, UserPlus } from "@phosphor-icons/react";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { MenuContent } from "@/modules/ui/ui/menu-sheet";
 import { WorkspaceIcon } from "@/modules/workspaces/ui/workspace-icon";
@@ -18,6 +18,9 @@ import { isMacPlatform } from "@/modules/ui/keymap";
 import { runWorkspaceAction } from "../background-tasks";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import type { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
+// An entry of the account's part of the menu (modules/app-shell/ui/sidebar/use-sidebar-model.tsx):
+// a link or an action; `iconOnly` shows the icon alone, beside another entry.
+export type AccountItem = { id: string; label: string; icon: Icon; href?: string; external?: boolean; onSelect?: () => void; iconOnly?: boolean };
 export function AccountMenu({
   safePadding,
   boot,
@@ -33,7 +36,7 @@ export function AccountMenu({
   setNewWorkspace,
   profileSwitcher,
   go,
-  accountItems,
+  accountRows,
   signOut,
   trashOpen,
   setTrashOpen,
@@ -53,7 +56,7 @@ export function AccountMenu({
   setNewWorkspace: Dispatch<SetStateAction<boolean>>;
   profileSwitcher: ReturnType<typeof useProfileSwitcherWay>;
   go: (s: Screen, keepNav?: boolean) => void;
-  accountItems: { id: string; label: string; icon: Icon; href?: string; external?: boolean; onSelect?: () => void }[];
+  accountRows: AccountItem[][];
   signOut: () => Promise<void>;
   trashOpen: boolean;
   setTrashOpen: (open: boolean) => void;
@@ -102,7 +105,7 @@ export function AccountMenu({
         >
           <Dropdown.Label className="workspace-menu-workspace">
             <WorkspaceIcon name={boot.workspace.name} icon={boot.workspace.icon} />
-            <span className="workspace-menu-workspace-name min-w-[0] text-foreground [font-size:var(--text-base)]">
+            <span className="workspace-menu-workspace-name min-w-[0] truncate font-normal text-foreground [font-size:var(--text-base)]">
               {boot.workspace.name}
               <small>
                 {boot.members.length}{" "}
@@ -138,13 +141,11 @@ export function AccountMenu({
             onSwitch={(id) => runWorkspaceAction(switchWorkspace(id, { fromSidebar: true }))}
             onReorder={reorderWorkspaces}
           />
+          {/* K-Note keeps a line between the workspaces and creating one. */}
           {boot.instance?.allowWorkspaceCreation !== false && (
             <>
               <Dropdown.Separator className="dropdown-separator" />
-              <Dropdown.Item
-                className="dropdown-item"
-                onSelect={() => setNewWorkspace(true)}
-              >
+              <Dropdown.Item className="dropdown-item" onSelect={() => setNewWorkspace(true)}>
                 <Plus />
                 {t("Arbeitsbereich erstellen", "Create workspace")}
               </Dropdown.Item>
@@ -164,25 +165,48 @@ export function AccountMenu({
               </Dropdown.Item>
             </>
           )}
-          {accountItems.length > 0 && (
+          {accountRows.length > 0 && (
             <>
               <Dropdown.Separator className="dropdown-separator" />
               <Dropdown.Group aria-label={t("Konto", "Account")}>
-                {accountItems.map(({ id, label, icon: ItemIcon, href, external, onSelect }) =>
-                  href ? (
-                    <Dropdown.Item key={id} className="dropdown-item" asChild>
-                      <a href={href} {...(external ? { target: "_blank", rel: "noopener" } : {})}>
-                        <ItemIcon />
-                        {label}
-                      </a>
-                    </Dropdown.Item>
+                {accountRows.map((row) => {
+                  const items = row.map(({ id, label, icon: ItemIcon, href, external, onSelect, iconOnly }) => {
+                    const className = `dropdown-item${iconOnly ? " workspace-menu-icon-only" : ""}`;
+                    // An icon alone keeps its name for screen readers (and
+                    // typeahead) and as a tooltip.
+                    const named = iconOnly ? { title: label } : {};
+                    const content = iconOnly ? (
+                      <>
+                        <ItemIcon aria-hidden />
+                        <span className="sr-only">{label}</span>
+                      </>
+                    ) : (
+                      <>
+                        <ItemIcon aria-hidden />
+                        <span>{label}</span>
+                        {external && <ArrowSquareOut className="workspace-menu-external" aria-label={t("öffnet außerhalb der App", "opens outside the app")} />}
+                      </>
+                    );
+                    return href ? (
+                      <Dropdown.Item key={id} className={className} asChild {...named}>
+                        <a href={href} {...(external ? { target: "_blank", rel: "noopener" } : {})}>
+                          {content}
+                        </a>
+                      </Dropdown.Item>
+                    ) : (
+                      <Dropdown.Item key={id} className={className} onSelect={onSelect} {...named}>
+                        {content}
+                      </Dropdown.Item>
+                    );
+                  });
+                  return row.length > 1 ? (
+                    <div key={row[0].id} role="none" className="workspace-menu-split">
+                      {items}
+                    </div>
                   ) : (
-                    <Dropdown.Item key={id} className="dropdown-item" onSelect={onSelect}>
-                      <ItemIcon />
-                      {label}
-                    </Dropdown.Item>
-                  ),
-                )}
+                    items
+                  );
+                })}
               </Dropdown.Group>
             </>
           )}

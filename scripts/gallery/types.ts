@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import type { JsonValue } from "../../modules/shared/json-value";
+import type { JsonMembers, JsonValue } from "../../modules/shared/json-value";
 
 // The UI gallery (scripts/gallery/run.ts): every page, dialog, menu and
 // popover of the app on one local HTML page, to spot what does not fit.
@@ -96,4 +96,11 @@ export type Scene = {
   // Component files whose dialog/menu/popover this scene shows
   // (tests/gallery-coverage.test.ts).
   covers?: string[];
+  // Needs the e2e build (`--dist .next-e2e`, as the pull requests'
+  // screenshots run): the mail client's local fake server
+  // (scripts/gallery/mail-seed.ts). Left out of runs of another build.
+  e2eBuild?: boolean;
+  // Instance settings switched on only while these scenes run (after all
+  // others, scripts/gallery/run.ts), e.g. { mailClient: true }.
+  instanceSettings?: JsonMembers;
 };
