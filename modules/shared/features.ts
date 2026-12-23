@@ -77,6 +77,17 @@ export const AI_FEATURES = [
     ],
   },
   {
+    // "Mit KI auswerten" of a picture (#1536, modules/ai/picture.ts): images of
+    // documents, lasso and whiteboard selections. Unset, it follows
+    // "handwriting" (FEATURE_DEFAULTS below).
+    id: "images",
+    label: ["KI für Bilder", "AI for pictures"],
+    description: [
+      "Text in Bildern und Zeichnungen erkennen oder der KI sagen, was sie damit tun soll, z. B. als Diagramm nachzeichnen – das Bild geht an das Modell, das Bilder verstehen muss.",
+      "Recognise text in images and drawings or tell the AI what to do with them, e.g. redraw as a diagram – the picture goes to the model, which must understand images.",
+    ],
+  },
+  {
     // Flashcards from pages, selections, files and text (modules/ai/flashcards.ts).
     id: "flashcards",
     label: ["Lernkarten erstellen", "Create flashcards"],
@@ -105,6 +116,16 @@ export const AI_FEATURES = [
     ],
   },
   {
+    // The AI in the Flowlet editor (#1318, modules/ai/flowlet-builder.ts): the
+    // files of a person's draft, published only by them.
+    id: "flowlets",
+    label: ["KI für Flowlets", "AI for Flowlets"],
+    description: [
+      "Flowlets aus einer Beschreibung schreiben und ändern – als dein Entwurf, veröffentlicht wird erst, wenn du es tust.",
+      "Write and change Flowlets from a description – as your draft, nothing is published until you do.",
+    ],
+  },
+  {
     // The feature assistant's free text (#838, modules/ai/feature-suggest.ts):
     // a proposal of building blocks from a short description, applied only
     // with the switches.
@@ -119,11 +140,15 @@ export const AI_FEATURES = [
 
 export type AiFeature = (typeof AI_FEATURES)[number]["id"];
 export const AI_FEATURE_IDS = AI_FEATURES.map((f) => f.id);
+// What a client may name at POST /api/ai/run: the features a person uses
+// themselves. "workflows" belongs to runs started on the server
+// (modules/workflows/runner.ts), whose AI is counted and chosen differently.
+export const AI_RUN_FEATURE_IDS = AI_FEATURE_IDS.filter((f) => f !== "workflows");
 // Features newer than a stored choice: while not set themselves, they take
 // the switch of an older one – who turned the writing assistant off has
-// title suggestions off too.
+// title suggestions off too, who turned handwriting off sends no pictures.
 export type FeatureDefaults = { readonly [Feature in AiFeature]?: AiFeature };
-export const FEATURE_DEFAULTS: FeatureDefaults = { titles: "write" };
+export const FEATURE_DEFAULTS: FeatureDefaults = { titles: "write", images: "handwriting" };
 export function withFeatureDefaults<T extends Partial<Record<AiFeature, boolean>>>(features: T, stored: Partial<Record<AiFeature, boolean>> | null | undefined): T {
   const next = { ...features };
   for (const id of AI_FEATURE_IDS) {
@@ -180,6 +205,10 @@ export const reasoningEffortValue = (raw: z.JSONType | undefined) => {
   const value = z.string().safeParse(raw).data?.trim().toLowerCase() ?? "";
   return value.length <= REASONING_EFFORT_MAX && REASONING_EFFORT_PATTERN.test(value) ? value : "";
 };
+
+// Custom instructions (#1457, modules/ai/instructions.ts): the administration's
+// and each person's, in characters.
+export const AI_INSTRUCTIONS_MAX = 4000;
 
 // Why AI is not available (resolveAi → { ok: false, reason }).
 export type AiReason =

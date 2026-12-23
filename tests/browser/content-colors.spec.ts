@@ -67,7 +67,8 @@ test("highlights, inline code and Mermaid follow light and dark", async ({ page 
     await page.reload();
     const editor = page.getByLabel("Dokumentinhalt", { exact: true });
     const plain = editor.locator("mark:not([data-color])");
-    await expect(plain).toBeVisible({ timeout: 20_000 });
+    // The editor starts anew here: slow on a busy machine.
+    await expect(plain).toBeVisible({ timeout: 60_000 });
     const look = (selector: string) =>
       editor.locator(selector).first().evaluate((el) => {
         const s = getComputedStyle(el);

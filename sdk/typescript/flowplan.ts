@@ -629,7 +629,7 @@ export type Page = {
 export type Field = {
   id: string;
   name: string;
-  type: "text" | "number" | "date" | "select" | "multiselect" | "checkbox" | "url" | "email" | "phone" | "checklist" | "person" | "relation" | "rollup" | "formula" | "created_at" | "updated_at" | "created_by" | "updated_by" | "files" | "id" | "progress" | "time" | "sprint" | "aliases" | "sla";
+  type: "text" | "number" | "date" | "select" | "multiselect" | "checkbox" | "url" | "email" | "phone" | "checklist" | "person" | "relation" | "rollup" | "formula" | "created_at" | "updated_at" | "created_by" | "updated_by" | "files" | "id" | "progress" | "time" | "sprint" | "aliases" | "sla" | "last_contact" | "next_step";
   options?: string[];
   tagOptions?: boolean;
   optionColors?: Record<string, "gray" | "blue" | "green" | "red" | "yellow" | "orange" | "purple" | "pink" | "teal">;
@@ -682,7 +682,14 @@ export type Field = {
 export type View = {
   id: string;
   name: string;
-  type: "table" | "board" | "calendar" | "gallery" | "list" | "timeline" | "form" | "chart" | "feed" | "sprint" | "study" | "checklist";
+  type: "table" | "board" | "calendar" | "gallery" | "list" | "timeline" | "form" | "chart" | "feed" | "sprint" | "study" | "checklist" | "flowlet";
+  flowlet?: {
+    pluginId: string;
+    blockType: string;
+    label?: string;
+    bindings?: string;
+    data?: string;
+  };
   chart?: {
     kind: "bar" | "horizontal" | "line" | "donut" | "flow";
     xField?: string;
@@ -941,11 +948,11 @@ export type Comment = {
     from: string | null;
     original?: string;
   };
-  /** Since 0.15.1 (#1263): imported through the API (`comment.create` with `authorName`): the original author's name, shown as "Name (imported)"; `name` and `author_id` are the member who imported it */
+  /** Since 0.16.0 (#1263): imported through the API (`comment.create` with `authorName`): the original author's name, shown as "Name (imported)"; `name` and `author_id` are the member who imported it */
   importedAuthor?: string;
-  /** Since 0.15.1 (#1285): an imported internal note (`internal: true` on `comment.create` or a note of `row.create`/`rows.import`); guests of the workspace never get it */
+  /** Since 0.16.0 (#1285): an imported internal note (`internal: true` on `comment.create` or a note of `row.create`/`rows.import`); guests of the workspace never get it */
   internal?: boolean;
-  /** Since 0.15.1 (#1285): an imported system line of the other tool */
+  /** Since 0.16.0 (#1285): an imported system line of the other tool */
   system?: boolean;
 };
 
@@ -1016,11 +1023,17 @@ export type PageData = {
   };
   /** Rows of related databases by page ID */
   related?: Record<string, Row[]>;
+  /** Since 0.16.0 (#1517): databases the relation properties point to in which the caller may create a record from its title (`row.create`) */
+  relatedCreate?: string[];
   files?: FileInfo[];
   whiteboard?: Record<string, unknown>;
   /** Present when a journal PIN hides the content */
   locked?: {
     journalId?: string;
+    title?: string;
+    icon?: string;
+    /** Digits of the PIN (null: set before the length was kept) */
+    digits?: number | null;
   };
   [key: string]: unknown;
 };
@@ -1378,7 +1391,7 @@ export type CommandResult = Record<string, unknown>;
 
 /** Every other action the interface sends. The server validates the fields of each; see modules/api/api.ts command() in the source. */
 export type CommandOther = {
-  action: "workspace.delete" | "workspace.leave" | "workspace.import" | "workspace.look" | "workspace.font.rename" | "workspace.font.delete" | "profile.onboarded" | "gettingStarted.start" | "gettingStarted.mark" | "gettingStarted.hide" | "sample.create" | "sample.remove" | "profile.language" | "notification.reset" | "notification.email" | "home.reset" | "home.note" | "home.config" | "home.default" | "account.deletePlan" | "account.delete" | "account.keepLink" | "space.delete" | "space.restore" | "space.purge" | "space.duplicate" | "space.gitExport" | "page.import" | "pages.bulk" | "page.snapshot" | "page.publish" | "page.share" | "page.shareUpdate" | "share.request" | "share.request.withdraw" | "share.request.decide" | "page.fromShare" | "record.toPage" | "tag.delete" | "tag.merge" | "tag.reorder" | "property.delete" | "property.reorder" | "favorite.row" | "synced.create" | "table.toDatabase" | "mention.link" | "journal.settings" | "journal.lock" | "journal.unlock" | "journal.relock" | "journal.entry" | "journal.roll" | "journal.link" | "journal.removeEmpty" | "journal.summary" | "journal.aiSummary" | "linked.command" | "document.sync" | "document.rescue" | "document.markdown" | "document.markdown.apply" | "snapshot.restoreBlock" | "snapshot.restore" | "database.recordLayout" | "row.move" | "row.schedule" | "row.access" | "row.appearance" | "row.recurrence" | "row.detachOccurrence" | "row.document.sync" | "row.document.rescue" | "row.snapshot" | "row.snapshot.restore" | "row.template.save" | "row.template.default" | "row.template.delete" | "row.template.apply" | "row.trash.restore" | "row.trash.purge" | "rows.bulk" | "rows.transfer" | "timeline.cascade" | "timeline.link" | "timeline.unlink" | "timeline.restore" | "citation.import" | "citation.remove" | "whiteboard.sync" | "notebook.paper" | "notebook.sheet.duplicate" | "notebook.sheet.delete" | "notebook.sheet.move" | "notebook.sheet.paper" | "notebook.import" | "notebook.attach" | "notebook.detach" | "notebook.pictures" | "notebook.stickers" | "notebook.sticker.save" | "notebook.sticker.rename" | "notebook.sticker.delete" | "notebook.sticker.insert" | "notebook.templates" | "notebook.template.update" | "notebook.template.delete" | "notebook.sheet.meta" | "notebook.sheet.links" | "notebook.sheet.tapes" | "notebook.outline" | "notebook.outline.add" | "notebook.sheets.duplicate" | "notebook.sheets.delete" | "notebook.trash.restore" | "notebook.sheets.transfer" | "search.save" | "search.delete" | "collection.delete" | "collection.restore" | "collection.duplicate" | "collection.reorder" | "thread.create" | "thread.reply" | "thread.resolve" | "thread.color" | "thread.reanchor" | "thread.edit" | "thread.deleteMessage" | "thread.react" | "comment.react" | "reminder.set" | "notification.prefs" | "notification.read" | "notification.mark" | "notification.delete" | "notification.bulk" | "share.create" | "share.revoke" | "share.protect" | "share.role" | "publication.protect" | "publication.copy" | "publication.theme" | "space.publication" | "space.publish" | "record.shares" | "record.share.create" | "record.share.revoke" | "record.share.protect" | "record.share.fields" | "record.publish" | "record.publication.protect" | "domain.add" | "domain.remove" | "plugin.update" | "plugin.delete" | "flowlet.activate" | "flowlet.version.delete" | "flowlet.approve" | "form.update" | "form.submit" | "survey.save" | "sprint.setup" | "sprint.create" | "sprint.update" | "sprint.start" | "sprint.complete" | "sprint.delete" | "sprint.points" | "recordView.save" | "recordView.delete" | "git.setup" | "git.disable" | "git.token" | "time.start" | "time.stop" | "time.add" | "time.delete" | "ticket.reply" | "chat.channel.delete" | "chat.channel.members" | "chat.channel.leave" | "chat.toPage" | "invite.cancel" | "invite.resend" | "member.role" | "member.guest" | "member.changeName" | "sso.mapping.add" | "sso.mapping.delete" | "grant.set" | "group.create" | "group.member" | "group.rights" | "template.save" | "template.update" | "template.delete" | "template.restore" | "template.apply" | "capture.record" | "capture.target" | "bookmarks.import" | "calendar.caldav" | "calendar.caldav.revoke" | "e2ee.identity.setup" | "e2ee.identity.update" | "e2ee.identity.reset" | "e2ee.member.add" | "e2ee.member.remove" | "e2ee.rotate" | "e2ee.compact" | "e2ee.title" | "workflow.sync" | "workflow.draft" | "workflow.validate" | "workflow.activate" | "workflow.pause" | "workflow.test" | "workflow.run" | "workflow.run.cancel" | "workflow.restore" | "workflow.fromRule" | "workflow.run.retry" | "workflow.approve" | "workflow.hook" | "workflow.credential.set" | "workflow.credential.remove" | "workflow.import";
+  action: "workspace.delete" | "workspace.leave" | "workspace.import" | "workspace.look" | "workspace.font.rename" | "workspace.font.delete" | "workspace.uiTheme" | "theme.list" | "theme.save" | "theme.delete" | "theme.choose" | "profile.onboarded" | "gettingStarted.start" | "gettingStarted.mark" | "gettingStarted.hide" | "sample.create" | "sample.remove" | "profile.language" | "notification.reset" | "notification.email" | "home.reset" | "home.note" | "home.config" | "home.default" | "account.deletePlan" | "account.delete" | "account.keepLink" | "space.delete" | "space.restore" | "space.purge" | "space.duplicate" | "space.gitExport" | "page.import" | "pages.bulk" | "page.snapshot" | "page.publish" | "page.share" | "page.shareUpdate" | "share.request" | "share.request.withdraw" | "share.request.decide" | "page.fromShare" | "record.toPage" | "tag.delete" | "tag.merge" | "tag.reorder" | "property.delete" | "property.reorder" | "favorite.row" | "synced.create" | "table.toDatabase" | "mention.link" | "journal.settings" | "journal.lock" | "journal.unlock" | "journal.relock" | "journal.entry" | "journal.roll" | "journal.link" | "journal.removeEmpty" | "journal.summary" | "journal.aiSummary" | "linked.command" | "document.sync" | "document.rescue" | "document.markdown" | "document.markdown.apply" | "snapshot.restoreBlock" | "snapshot.restore" | "database.recordLayout" | "row.move" | "row.schedule" | "row.access" | "row.appearance" | "row.recurrence" | "row.detachOccurrence" | "row.document.sync" | "row.document.rescue" | "row.snapshot" | "row.snapshot.restore" | "row.template.save" | "row.template.default" | "row.template.delete" | "row.template.apply" | "row.trash.restore" | "row.trash.purge" | "rows.bulk" | "rows.linkCheck" | "rows.transfer" | "timeline.cascade" | "timeline.link" | "timeline.unlink" | "timeline.restore" | "citation.import" | "citation.remove" | "whiteboard.sync" | "notebook.paper" | "notebook.sheet.duplicate" | "notebook.sheet.delete" | "notebook.sheet.move" | "notebook.sheet.paper" | "notebook.import" | "notebook.attach" | "notebook.detach" | "notebook.pictures" | "notebook.stickers" | "notebook.sticker.save" | "notebook.sticker.rename" | "notebook.sticker.delete" | "notebook.sticker.insert" | "notebook.templates" | "notebook.template.update" | "notebook.template.delete" | "notebook.sheet.meta" | "notebook.sheet.links" | "notebook.sheet.tapes" | "notebook.outline" | "notebook.outline.add" | "notebook.sheets.duplicate" | "notebook.sheets.delete" | "notebook.trash.restore" | "notebook.sheets.transfer" | "search.save" | "search.delete" | "collection.delete" | "collection.restore" | "collection.duplicate" | "collection.reorder" | "thread.create" | "thread.reply" | "thread.resolve" | "thread.color" | "thread.reanchor" | "thread.edit" | "thread.deleteMessage" | "thread.react" | "comment.react" | "reminder.set" | "notification.prefs" | "notification.read" | "notification.mark" | "notification.delete" | "notification.bulk" | "share.create" | "share.revoke" | "share.protect" | "share.role" | "publication.protect" | "publication.copy" | "publication.theme" | "space.publication" | "space.publish" | "record.shares" | "record.share.create" | "record.share.revoke" | "record.share.protect" | "record.share.fields" | "record.publish" | "record.publication.protect" | "domain.add" | "domain.remove" | "plugin.update" | "plugin.delete" | "flowlet.activate" | "flowlet.version.delete" | "flowlet.approve" | "form.update" | "form.submit" | "survey.save" | "sprint.setup" | "sprint.create" | "sprint.update" | "sprint.start" | "sprint.complete" | "sprint.delete" | "sprint.points" | "recordView.save" | "recordView.delete" | "git.setup" | "git.disable" | "git.token" | "time.start" | "time.stop" | "time.add" | "time.delete" | "ticket.reply" | "chat.channel.delete" | "chat.channel.members" | "chat.channel.leave" | "chat.toPage" | "invite.cancel" | "invite.resend" | "member.role" | "member.guest" | "member.changeName" | "sso.mapping.add" | "sso.mapping.delete" | "grant.set" | "group.create" | "group.member" | "group.rights" | "template.save" | "template.update" | "template.delete" | "template.restore" | "template.apply" | "capture.record" | "capture.target" | "bookmarks.import" | "calendar.caldav" | "calendar.caldav.revoke" | "e2ee.identity.setup" | "e2ee.identity.update" | "e2ee.identity.reset" | "e2ee.member.add" | "e2ee.member.remove" | "e2ee.rotate" | "e2ee.compact" | "e2ee.title" | "workflow.sync" | "workflow.draft" | "workflow.validate" | "workflow.activate" | "workflow.pause" | "workflow.test" | "workflow.run" | "workflow.run.cancel" | "workflow.restore" | "workflow.fromRule" | "workflow.run.retry" | "workflow.approve" | "workflow.hook" | "workflow.credential.set" | "workflow.credential.remove" | "workflow.import";
   [key: string]: unknown;
 };
 
@@ -2104,7 +2117,7 @@ export type CommandWorkspaceCreate = {
   setup?: {
     purpose?: "team" | "project" | "knowledge" | "personal" | "empty";
     spaces?: string[];
-    modulesOff?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
+    modulesOff?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
     icon?: string;
     accent?: string;
     library?: boolean;
@@ -2179,7 +2192,7 @@ export type CommandWorkspaceThemeResult = {
   })[];
 };
 
-/** The workspace's own logo and icon. For members and guests. `assets.logo` and `assets.icon` (the 192 px icon) are the addresses of the workspace's own logo and icon (#1127), absent when none is uploaded. Owners upload them with POST /api/branding/upload and remove them with workspace.branding.remove. They show on the workspace's shared links and publications (header, browser tab, link previews) and as the browser tab's icon while the workspace is open; the note “Made with Flowplan” stays in the footer of every shared page. */
+/** The workspace's own logo and icon. For members and guests. `assets.logo` and `assets.icon` (the 192 px icon) are the addresses of the workspace's own logo and icon (#1127), absent when none is uploaded. Owners upload them with POST /api/branding/upload and remove them with workspace.branding.remove. They show on the workspace's shared links and publications (header, browser tab, link previews) and as the browser tab's icon while the workspace is open; the note “Made with K-Note” stays in the footer of every shared page. */
 export type CommandWorkspaceBranding = {
   action: "workspace.branding";
   workspaceId: string;
@@ -3010,20 +3023,20 @@ export type CommandProfileSettingsLevelResult = {
   };
 };
 
-/** Features the caller switches off for a calmer interface. For the caller, on all devices: `hidden` lists the features (flashcards, whiteboards, notebooks, journal, dashboards, workflows, drawio, ai, views, forms, meetings, comments, pdf, calendar, timetracking, publishing, marketplace, chat, calls, scheduling, guestlinks) whose entry points the interface leaves out – the kinds of page in "New page", entries of the "/" menu and the formatting toolbar, quick search commands, sidebar places, home widgets and view types. Only the interface: pages, records and views of a hidden kind stay visible and usable, and nothing about permissions or this API changes – except `comments`, which also takes existing comments out of the interface and stops notifications about comments to the caller. null goes back to the instance's default (what new accounts start with, set by the administration). The bootstrap's `modules` carries the hidden features that apply, whether they are the caller's own choice and the instance's default, and `off` (only when there are any): features the administration switched off for the whole instance – hidden whatever the choice and refused by the server (403) in commands, routes and MCP tools. Instead of the whole `hidden` list, `hide` and `show` change only the features they name, merged into the list as stored now (without an own choice: the instance's default) – a change made meanwhile on another device is kept. */
+/** Features the caller switches off for a calmer interface. For the caller, on all devices: `hidden` lists the features (flashcards, whiteboards, notebooks, journal, dashboards, workflows, drawio, ai, views, forms, meetings, comments, pdf, calendar, timetracking, publishing, marketplace, chat, calls, scheduling, guestlinks, mail) whose entry points the interface leaves out – the kinds of page in "New page", entries of the "/" menu and the formatting toolbar, quick search commands, sidebar places, home widgets and view types. Only the interface: pages, records and views of a hidden kind stay visible and usable, and nothing about permissions or this API changes – except `comments`, which also takes existing comments out of the interface and stops notifications about comments to the caller. null goes back to the instance's default (what new accounts start with, set by the administration). The bootstrap's `modules` carries the hidden features that apply, whether they are the caller's own choice and the instance's default, and `off` (only when there are any): features the administration switched off for the whole instance – hidden whatever the choice and refused by the server (403) in commands, routes and MCP tools. Instead of the whole `hidden` list, `hide` and `show` change only the features they name, merged into the list as stored now (without an own choice: the instance's default) – a change made meanwhile on another device is kept. */
 export type CommandProfileModules = {
   action: "profile.modules";
-  hidden?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[] | null;
-  hide?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
-  show?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
+  hidden?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[] | null;
+  hide?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
+  show?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
 };
 
 export type CommandProfileModulesResult = {
   modules: {
-    hidden: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
+    hidden: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
     own: boolean;
-    standard: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
-    off?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
+    standard: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
+    off?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
   };
 };
 
@@ -3038,17 +3051,17 @@ export type CommandFeaturesCountsResult = {
   counts: Record<string, number>;
 };
 
-/** Features switched off for a workspace (owners). The features (flashcards, whiteboards, notebooks, journal, dashboards, workflows, drawio, ai, views, forms, meetings, comments, pdf, calendar, timetracking, publishing, marketplace, chat, calls, scheduling, guestlinks) nobody can create anything of inside the workspace: hidden for every member and refused by the server (403 “… in diesem Arbeitsbereich ausgeschaltet”) when creating pages, views, properties, comments, calendar links, meeting notes, public links, plugins or using the AI there – also through the API and MCP. What exists stays readable and editable. Features needing a switched-off one go with it (calendar sync needs “views”). Workspace owners only; in the activity log. The bootstrap's `modules.workspaceOff` (only when there are any) carries the list and `workspaceOffBy` who changed it last. Instead of the whole `off` list, `turnOff` and `turnOn` change only the features they name, merged into the list as stored now – a change another owner made meanwhile is kept. Chat is off in a workspace until its owners switch it on: only `turnOn: ["chat"]` does (a whole `off` list without it keeps its state). */
+/** Features switched off for a workspace (owners). The features (flashcards, whiteboards, notebooks, journal, dashboards, workflows, drawio, ai, views, forms, meetings, comments, pdf, calendar, timetracking, publishing, marketplace, chat, calls, scheduling, guestlinks, mail) nobody can create anything of inside the workspace: hidden for every member and refused by the server (403 “… in diesem Arbeitsbereich ausgeschaltet”) when creating pages, views, properties, comments, calendar links, meeting notes, public links, plugins or using the AI there – also through the API and MCP. What exists stays readable and editable. Features needing a switched-off one go with it (calendar sync needs “views”). Workspace owners only; in the activity log. The bootstrap's `modules.workspaceOff` (only when there are any) carries the list and `workspaceOffBy` who changed it last. Instead of the whole `off` list, `turnOff` and `turnOn` change only the features they name, merged into the list as stored now – a change another owner made meanwhile is kept. Chat is off in a workspace until its owners switch it on: only `turnOn: ["chat"]` does (a whole `off` list without it keeps its state). */
 export type CommandWorkspaceModules = {
   action: "workspace.modules";
   workspaceId: string;
-  off?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
-  turnOff?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
-  turnOn?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
+  off?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
+  turnOff?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
+  turnOn?: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
 };
 
 export type CommandWorkspaceModulesResult = {
-  workspaceOff: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks")[];
+  workspaceOff: ("flashcards" | "whiteboards" | "notebooks" | "journal" | "dashboards" | "workflows" | "drawio" | "ai" | "views" | "forms" | "meetings" | "comments" | "pdf" | "calendar" | "timetracking" | "publishing" | "marketplace" | "chat" | "calls" | "scheduling" | "guestlinks" | "mail")[];
   workspaceOffBy: string | null;
 };
 
@@ -3776,7 +3789,7 @@ export type CommandRowRepeatResult = {
   ok: true;
 };
 
-/** Change the settings of a database (done rule, due date, workflow, automations, sprints, SLA, compact header, locked comments). Needs editor rights. Each key replaces that setting; `null` removes it. `due` is the date a record is due for My tasks, due notifications and the app's widgets: `{ field }` (a date property) or `{ none: true }` (no due date); without it a date property named like a due date is used, else the first. `mentionColor` is the id of a select property: mentions of the database's records show the colour of the record's option. Automations with a `schedule` trigger only take `create` actions (a new record from a record template, with dates relative to the run); they run as the person who last saved them, at most once per scheduled time. `createdBy` and `since` are set by the server. `compactHeader: true` shows the database, opened as a page (also in the split view and when published), with a compact header: the title on one line beside the view tabs, the toolbar in the same row where there is room, cover, icon and page properties hidden (kept); `null` switches it off. Inline databases in documents are not affected. `lockComments: true` – comments can't be changed after sending: the comments of the database's records can no longer be edited or deleted by anyone (`comment.edit` and `comment.delete` answer 403; reactions and resolving stay), owners of the workspace may remove one (`comment.remove`); `null` switches it off. Switching it on locks the existing record comments as well; earlier edits stay as they are. A locked comment stays locked when the setting is switched off again and when its record moves to another database or becomes a page (the comment's `locked`). Text comments on passages of a record's content are not affected. `requesterRetentionDays` (1–3650, #1093): the requester addresses of records solved (the done rule) for that many days are cleared – the requester property, the reply token and the senders of received answers; mails already sent stay sent. `null` keeps them. `sla` (since 0.15.1, #1264): SLA tracking – `enabled`, the working `hours` (`days` 1–7 = Monday–Sunday, `from`/`to` as HH:MM, `to` may be "24:00", `timeZone`), `holidays` (YYYY-MM-DD, no working time), the targets in minutes of working time – `response` (first response) and `resolution`, by default and per value of the select property `field` in `rules` (`{ value, response, resolution }`, `null`: no target) –, `status` (a select property; its first change away from the record's first status, or a comment by a member other than the record's creator, is the first response; default the done rule's select), `pause` (its values that stop the clock) and `warn` (`{ unit: "percent" | "minutes", value }`: at risk this long before a deadline). Switched on, the database gets a property of the type `sla` whose cells hold each record's state (`ok`, `risk`, `missed`, `paused`, `met`; filterable); records created before (`since`, set by the server) have none. Automations take the trigger `{ type: "sla", level: "risk" | "missed", target: "any" | "response" | "resolution" }`. The state of one record: GET /api/pages/{pageId}/rows/{rowId}/sla; records in `GET /api/pages/{pageId}` carry it as `sla`. */
+/** Change the settings of a database (done rule, due date, workflow, automations, sprints, SLA, compact header, locked comments). Needs editor rights. Each key replaces that setting; `null` removes it. `due` is the date a record is due for My tasks, due notifications and the app's widgets: `{ field }` (a date property) or `{ none: true }` (no due date); without it a date property named like a due date is used, else the first. `mentionColor` is the id of a select property: mentions of the database's records show the colour of the record's option. Automations with a `schedule` trigger only take `create` actions (a new record from a record template, with dates relative to the run); they run as the person who last saved them, at most once per scheduled time. `createdBy` and `since` are set by the server. `compactHeader: true` shows the database, opened as a page (also in the split view and when published), with a compact header: the title on one line beside the view tabs, the toolbar in the same row where there is room, cover, icon and page properties hidden (kept); `null` switches it off. Inline databases in documents are not affected. `lockComments: true` – comments can't be changed after sending: the comments of the database's records can no longer be edited or deleted by anyone (`comment.edit` and `comment.delete` answer 403; reactions and resolving stay), owners of the workspace may remove one (`comment.remove`); `null` switches it off. Switching it on locks the existing record comments as well; earlier edits stay as they are. A locked comment stays locked when the setting is switched off again and when its record moves to another database or becomes a page (the comment's `locked`). Text comments on passages of a record's content are not affected. `requesterRetentionDays` (1–3650, #1093): the requester addresses of records solved (the done rule) for that many days are cleared – the requester property, the reply token and the senders of received answers; mails already sent stay sent. `null` keeps them. `sla` (since 0.16.0, #1264): SLA tracking – `enabled`, the working `hours` (`days` 1–7 = Monday–Sunday, `from`/`to` as HH:MM, `to` may be "24:00", `timeZone`), `holidays` (YYYY-MM-DD, no working time), the targets in minutes of working time – `response` (first response) and `resolution`, by default and per value of the select property `field` in `rules` (`{ value, response, resolution }`, `null`: no target) –, `status` (a select property; its first change away from the record's first status, or a comment by a member other than the record's creator, is the first response; default the done rule's select), `pause` (its values that stop the clock) and `warn` (`{ unit: "percent" | "minutes", value }`: at risk this long before a deadline). Switched on, the database gets a property of the type `sla` whose cells hold each record's state (`ok`, `risk`, `missed`, `paused`, `met`; filterable); records created before (`since`, set by the server) have none. Automations take the trigger `{ type: "sla", level: "risk" | "missed", target: "any" | "response" | "resolution" }`. The state of one record: GET /api/pages/{pageId}/rows/{rowId}/sla; records in `GET /api/pages/{pageId}` carry it as `sla`. */
 export type CommandDatabaseSettings = {
   action: "database.settings";
   pageId: string;
@@ -4742,7 +4755,7 @@ export type CommandDatabaseUpdate = {
   fields: ({
     id: string;
     name: string;
-    type: "text" | "number" | "date" | "select" | "multiselect" | "checkbox" | "url" | "email" | "phone" | "checklist" | "person" | "relation" | "rollup" | "formula" | "created_at" | "updated_at" | "created_by" | "updated_by" | "files" | "id" | "progress" | "time" | "sprint" | "aliases" | "sla";
+    type: "text" | "number" | "date" | "select" | "multiselect" | "checkbox" | "url" | "email" | "phone" | "checklist" | "person" | "relation" | "rollup" | "formula" | "created_at" | "updated_at" | "created_by" | "updated_by" | "files" | "id" | "progress" | "time" | "sprint" | "aliases" | "sla" | "last_contact" | "next_step";
     options?: string[];
     tagOptions?: boolean;
     optionColors?: Record<string, "gray" | "blue" | "green" | "red" | "yellow" | "orange" | "purple" | "pink" | "teal">;
@@ -4793,7 +4806,14 @@ export type CommandDatabaseUpdate = {
   views?: ({
     id: string;
     name: string;
-    type: "table" | "board" | "calendar" | "gallery" | "list" | "timeline" | "form" | "chart" | "feed" | "sprint" | "study" | "checklist";
+    type: "table" | "board" | "calendar" | "gallery" | "list" | "timeline" | "form" | "chart" | "feed" | "sprint" | "study" | "checklist" | "flowlet";
+    flowlet?: {
+      pluginId: string;
+      blockType: string;
+      label?: string;
+      bindings?: string;
+      data?: string;
+    };
     chart?: {
       kind: "bar" | "horizontal" | "line" | "donut" | "flow";
       xField?: string;
@@ -5006,7 +5026,7 @@ export type CommandDatabaseUpdateResult = {
   [key: string]: unknown;
 };
 
-/** Create a record in a database. Properties without a value in `cells` (missing or empty) get their `defaultValue`, after the record template's values: a fixed value, `now` (today, or the current time for a date property with time) or `creator` (the calling person). A property with `required: true` without a value gets its default; without one, a select gets its first option, other properties stay empty (shown as missing). Existing records never change – unless `match` names a key property. Importing from other tools (since 0.15.1, #1263): `match` updates the one record whose key property has the key of `cells` (compared as `rows.import` with `match` does) instead of adding a second one; the answer's `status` says `created`, `updated` or `unchanged`. Several records with the key change nothing (409), a record you may only read 403, no key in `cells` 400, `addMissing: false` without a match 404. `createdAt` (API tokens with write access only, 403 otherwise) is the record's original creation time: ISO 8601, a time without zone counts as UTC, not in the future and not before 1970 (400); `now` defaults use it, and the activity log notes it (`row.import.createdAt`). `ticketNumber` keeps an existing ticket number (17, 0042 or PRJ-17: the number counts under the database's prefix): 409 when a record has it, 400 when it is unreadable or the database has no ticket number; new records continue after it. */
+/** Create a record in a database. Properties without a value in `cells` (missing or empty) get their `defaultValue`, after the record template's values: a fixed value, `now` (today, or the current time for a date property with time) or `creator` (the calling person). A property with `required: true` without a value gets its default; without one, a select gets its first option, other properties stay empty (shown as missing). Existing records never change – unless `match` names a key property. Importing from other tools (since 0.16.0, #1263): `match` updates the one record whose key property has the key of `cells` (compared as `rows.import` with `match` does) instead of adding a second one; the answer's `status` says `created`, `updated` or `unchanged`. Several records with the key change nothing (409), a record you may only read 403, no key in `cells` 400, `addMissing: false` without a match 404. `createdAt` (API tokens with write access only, 403 otherwise) is the record's original creation time: ISO 8601, a time without zone counts as UTC, not in the future and not before 1970 (400); `now` defaults use it, and the activity log notes it (`row.import.createdAt`). `ticketNumber` keeps an existing ticket number (17, 0042 or PRJ-17: the number counts under the database's prefix): 409 when a record has it, 400 when it is unreadable or the database has no ticket number; new records continue after it. */
 export type CommandRowCreate = {
   action: "row.create";
   /** Page ID of the database */
@@ -5019,18 +5039,18 @@ export type CommandRowCreate = {
   rowId?: string;
   /** IANA time zone for the day of `now` defaults and template placeholders (default UTC) */
   timeZone?: string;
-  /** Since 0.15.1 (#1263): update the record with the same key instead of adding one */
+  /** Since 0.16.0 (#1263): update the record with the same key instead of adding one */
   match?: {
     /** The key property: text, number, date, select, URL, e-mail or phone (e.g. an "External ID" text property) */
     fieldId: string;
     /** Create the record when no record has the key (default true); false answers 404 */
     addMissing?: boolean;
   };
-  /** Since 0.15.1 (#1263): the original creation time (ISO 8601), API tokens with write access only */
+  /** Since 0.16.0 (#1263): the original creation time (ISO 8601), API tokens with write access only */
   createdAt?: string;
-  /** Since 0.15.1 (#1263): keep this ticket number (17 or PRJ-17) when no record has it */
+  /** Since 0.16.0 (#1263): keep this ticket number (17 or PRJ-17) when no record has it */
   ticketNumber?: string | number;
-  /** Since 0.15.1 (#1285): the record's comment history, added as imported comments of the token's person after the record was created or updated – API tokens with write access only (403). Nobody is notified, no webhook, workflow or issue sync hears of them, nothing is mailed. */
+  /** Since 0.16.0 (#1285): the record's comment history, added as imported comments of the token's person after the record was created or updated – API tokens with write access only (403). Nobody is notified, no webhook, workflow or issue sync hears of them, nothing is mailed. */
   notes?: ({
     /** The note in Markdown (paragraphs, lists, quotes, code, bold, italic, strikethrough, links; headings become bold lines) */
     text: string;
@@ -5053,7 +5073,7 @@ export type CommandRowCreateResult = {
   status?: "created" | "updated" | "unchanged";
   /** The kept `ticketNumber` */
   number?: number;
-  /** Since 0.15.1 (#1285): what became of the notes */
+  /** Since 0.16.0 (#1285): what became of the notes */
   notes?: {
     created: number;
     /** Notes whose `externalId` the record already had */
@@ -5277,15 +5297,15 @@ export type CommandRowsImport = {
     /** Add rows whose key no record has (default true); false skips them */
     addMissing?: boolean;
   };
-  /** #1268 (since 0.15.1): link relations by another property of their database instead of by record id. Maps a relation property's id to the id of a property of the database it points to (text, number, select, URL, e-mail, phone or ticket number; one you may read). The rows' cells of that relation property then hold values of that property: a text (split at commas, as a CSV cell; a value with a comma that a record has stays whole) or a list of texts. Compared as the key of `match` (text without formatting, white space trimmed, letter case counting; a ticket number as `PRJ-17` or `17`), except e-mail addresses: letter case and a leading `mailto:` do not count. Each value that exactly one record you may read has links that record; values that no record or several records have leave their link out and are counted in `relations`. Never creates records in the other database. At most 50 relation properties. Preview with `rows.import.relations`. */
+  /** #1268 (since 0.16.0): link relations by another property of their database instead of by record id. Maps a relation property's id to the id of a property of the database it points to (text, number, select, URL, e-mail, phone or ticket number; one you may read). The rows' cells of that relation property then hold values of that property: a text (split at commas, as a CSV cell; a value with a comma that a record has stays whole) or a list of texts. Compared as the key of `match` (text without formatting, white space trimmed, letter case counting; a ticket number as `PRJ-17` or `17`), except e-mail addresses: letter case and a leading `mailto:` do not count. Each value that exactly one record you may read has links that record; values that no record or several records have leave their link out and are counted in `relations`. Never creates records in the other database. At most 50 relation properties. Preview with `rows.import.relations`. */
   relationMatch?: Record<string, string>;
   /** #1087: take the values of the ticket number property's cells (17, 0042, PRJ-17) as the records' numbers. A number no record has keeps its record; empty or unreadable values and numbers taken already (by a record or earlier in the file) get new numbers after the highest. Send the highest number of the whole file with every call, so new numbers come after it. Without it, cells of the ticket number property are ignored. Not in an embedded view (400). Preview with `ticket.numbers` (`numbers`). */
   ticketFloor?: number;
-  /** Since 0.15.1 (#1263), instead of `ticketFloor` (400 with both), also with `match`: each added record keeps the number in its ticket number property's cell (17, 0042 or PRJ-17; the number counts under the database's prefix). A number a record already has (or an earlier row of the call) and an unreadable value add nothing for that row – `ticketTaken` and `ticketInvalid` in `results`; an empty cell gets the next number. The counter moves past the highest kept number. Updated records keep their numbers. 400 when the database has no ticket number. */
+  /** Since 0.16.0 (#1263), instead of `ticketFloor` (400 with both), also with `match`: each added record keeps the number in its ticket number property's cell (17, 0042 or PRJ-17; the number counts under the database's prefix). A number a record already has (or an earlier row of the call) and an unreadable value add nothing for that row – `ticketTaken` and `ticketInvalid` in `results`; an empty cell gets the next number. The counter moves past the highest kept number. Updated records keep their numbers. 400 when the database has no ticket number. */
   keepTicketNumbers?: boolean;
-  /** Since 0.15.1 (#1263): the records' original creation times by index (ISO 8601, a time without zone counts as UTC; `null`: now) – API tokens with write access only (403), not in the future and not before 1970 (400). Only for added records; an updated record keeps its own. The activity log notes it (`row.import.createdAt`). */
+  /** Since 0.16.0 (#1263): the records' original creation times by index (ISO 8601, a time without zone counts as UTC; `null`: now) – API tokens with write access only (403), not in the future and not before 1970 (400). Only for added records; an updated record keeps its own. The activity log notes it (`row.import.createdAt`). */
   createdAt?: (string | null)[];
-  /** Since 0.15.1 (#1285): each record's notes by index (`null`: none), at most 500 per record and 10,000 per call (413) – added as imported comments to the record the row created or updated (also an unchanged one; none for a skipped row). API tokens with write access only (403). A note whose `externalId` the record already has is skipped and not changed, so a re-run adds only new notes. */
+  /** Since 0.16.0 (#1285): each record's notes by index (`null`: none), at most 500 per record and 10,000 per call (413) – added as imported comments to the record the row created or updated (also an unchanged one; none for a skipped row). API tokens with write access only (403). A note whose `externalId` the record already has is skipped and not changed, so a re-run adds only new notes. */
   notes?: (({
     /** The note in Markdown (paragraphs, lists, quotes, code, bold, italic, strikethrough, links; headings become bold lines) */
     text: string;
@@ -5300,7 +5320,7 @@ export type CommandRowsImport = {
     /** The note's id in the other tool: a note whose id the record already has is skipped */
     externalId?: string | number | null;
   })[] | null)[];
-  /** Since 0.15.1 (#1263): answer `results`, what became of each row */
+  /** Since 0.16.0 (#1263): answer `results`, what became of each row */
   report?: boolean;
 };
 
@@ -5345,7 +5365,7 @@ export type CommandRowsImportResult = {
     reason?: "duplicateInFile" | "duplicateInDatabase" | "noKey" | "readOnly" | "notAdded" | "ticketTaken" | "ticketInvalid";
     /** The ticket number kept */
     number?: number;
-    /** Since 0.15.1 (#1285): what became of the notes */
+    /** Since 0.16.0 (#1285): what became of the notes */
     notes?: {
       created: number;
       /** Notes whose `externalId` the record already had */
@@ -5371,7 +5391,7 @@ export type CommandRowsImportMatchResult = {
   ambiguousKeys: string[];
 };
 
-/** Preview the links of a relation column matched by another property. #1268 (since 0.15.1): needs edit rights on the database and write access to the relation property; the database it points to must be one you may read. For the cells of a file's relation column (`values`, as `rows.import` with `relationMatch` reads them) and a property of the other database (`propertyId`), answers how many values exactly one record you may read has (`matched`), how many none (`missing`) and how many several (`ambiguous`), each value counted once, with the first 20 of the values not found and not clear. Changes nothing. */
+/** Preview the links of a relation column matched by another property. #1268 (since 0.16.0): needs edit rights on the database and write access to the relation property; the database it points to must be one you may read. For the cells of a file's relation column (`values`, as `rows.import` with `relationMatch` reads them) and a property of the other database (`propertyId`), answers how many values exactly one record you may read has (`matched`), how many none (`missing`) and how many several (`ambiguous`), each value counted once, with the first 20 of the values not found and not clear. Changes nothing. */
 export type CommandRowsImportRelations = {
   action: "rows.import.relations";
   /** Page ID of the database */
@@ -5391,7 +5411,7 @@ export type CommandRowsImportRelationsResult = {
   ambiguousValues: string[];
 };
 
-/** Comment on a page or record. Plain text in `body` ("@Full Name" mentions a member), or a formatted comment in `content` – the format of text comments (`doc` with paragraphs, lists, quotes, code, links, `mention` nodes `{ userId, label }` and `pageMention` nodes `{ pageId, rowId? }` for a page or record the author may read). `content.attrs.attachments` lists up to 10 files the author uploaded to the page (`POST /api/upload` with `purpose=comment`), each `{ src: "/api/files/<id>" }`; name, type and size are taken from the file. `content.attrs.previews` holds up to 2 link cards (`{ url, title, site, description, image }`, e.g. from `GET /api/embed`) for links of the comment. With `content`, `body` is derived from it (and may be empty when there are attachments). Mentioning a page notifies nobody. Since 0.14.3 (#1093) a record comment can be a reply to the requester: `kind: "external_reply"` (default `internal`, an internal note) sends the comment by e-mail to the address(es) in the record's requester property – only when an inbound e-mail address into the database has replies on, only for people who may edit the record and read that property, without mentions (400), at most 10 per record and 30 per person and hour (429), and only to known addresses – ones that mailed the inbound address, sent a form of the database or already got a reply; addresses typed in by hand only when an owner switched on `repliesUnknown` for the inbound address (otherwise they are left out, and 403 when none is left). It goes out from the instance's address with a per-record Reply-To (`inbox+<token>-<ticket>@<INBOUND_MAIL_DOMAIN>`), the subject `[<ticket number>] <record title>`, threading headers and the comment's files up to 10 MB; nothing else of the record. Such a comment is always locked. The requester's answers come back as comments with `kind: "external_answer"` (no author). Since 0.15.1 (#1263) API tokens with write access import a comment's history (403 for others): `createdAt`, its original time (ISO 8601, not in the future and not before 1970), and `authorName`, the original author's name (1–100 characters), shown as "Name (imported)" (`importedAuthor`) – never as a member; the comment belongs to the token's person. An imported comment notifies nobody (also not people it mentions), sends no webhook, starts no workflow, is not synced to a linked issue and can't be an `external_reply` (400); the activity log notes it (`comment.import`). */
+/** Comment on a page or record. Plain text in `body` ("@Full Name" mentions a member), or a formatted comment in `content` – the format of text comments (`doc` with paragraphs, lists, quotes, code, links, `mention` nodes `{ userId, label }` and `pageMention` nodes `{ pageId, rowId? }` for a page or record the author may read). `content.attrs.attachments` lists up to 10 files the author uploaded to the page (`POST /api/upload` with `purpose=comment`), each `{ src: "/api/files/<id>" }`; name, type and size are taken from the file. `content.attrs.previews` holds up to 2 link cards (`{ url, title, site, description, image }`, e.g. from `GET /api/embed`) for links of the comment. With `content`, `body` is derived from it (and may be empty when there are attachments). Mentioning a page notifies nobody. Since 0.14.3 (#1093) a record comment can be a reply to the requester: `kind: "external_reply"` (default `internal`, an internal note) sends the comment by e-mail to the address(es) in the record's requester property – only when an inbound e-mail address into the database has replies on, only for people who may edit the record and read that property, without mentions (400), at most 10 per record and 30 per person and hour (429), and only to known addresses – ones that mailed the inbound address, sent a form of the database or already got a reply; addresses typed in by hand only when an owner switched on `repliesUnknown` for the inbound address (otherwise they are left out, and 403 when none is left). It goes out from the instance's address with a per-record Reply-To (`inbox+<token>-<ticket>@<INBOUND_MAIL_DOMAIN>`), the subject `[<ticket number>] <record title>`, threading headers and the comment's files up to 10 MB; nothing else of the record. Such a comment is always locked. The requester's answers come back as comments with `kind: "external_answer"` (no author). Since 0.16.0 (#1263) API tokens with write access import a comment's history (403 for others): `createdAt`, its original time (ISO 8601, not in the future and not before 1970), and `authorName`, the original author's name (1–100 characters), shown as "Name (imported)" (`importedAuthor`) – never as a member; the comment belongs to the token's person. An imported comment notifies nobody (also not people it mentions), sends no webhook, starts no workflow, is not synced to a linked issue and can't be an `external_reply` (400); the activity log notes it (`comment.import`). */
 export type CommandCommentCreate = {
   action: "comment.create";
   pageId: string;
@@ -5400,22 +5420,22 @@ export type CommandCommentCreate = {
   content?: Record<string, unknown>;
   /** `external_reply`: send to the record's requester by e-mail (#1093) */
   kind?: "internal" | "external_reply";
-  /** Since 0.15.1 (#1263): the comment's original time (ISO 8601), API tokens with write access only */
+  /** Since 0.16.0 (#1263): the comment's original time (ISO 8601), API tokens with write access only */
   createdAt?: string;
-  /** Since 0.15.1 (#1263): the original author's name, shown as "Name (imported)" */
+  /** Since 0.16.0 (#1263): the original author's name, shown as "Name (imported)" */
   authorName?: string;
-  /** Since 0.15.1 (#1285): an imported internal note – marked "Internal", never shown to the workspace's guests; API tokens with write access only */
+  /** Since 0.16.0 (#1285): an imported internal note – marked "Internal", never shown to the workspace's guests; API tokens with write access only */
   internal?: boolean;
-  /** Since 0.15.1 (#1285): an imported system line, shown muted like the record's activity; API tokens with write access only */
+  /** Since 0.16.0 (#1285): an imported system line, shown muted like the record's activity; API tokens with write access only */
   system?: boolean;
-  /** Since 0.15.1 (#1285): the comment's id in the other tool; when the page or record already has it, nothing is added and the answer is that comment's `id` with `skipped: true` */
+  /** Since 0.16.0 (#1285): the comment's id in the other tool; when the page or record already has it, nothing is added and the answer is that comment's `id` with `skipped: true` */
   externalId?: string | number;
 };
 
 export type CommandCommentCreateResult = {
   id: string;
   kind?: "external_reply";
-  /** Since 0.15.1 (#1285): `externalId` was imported before */
+  /** Since 0.16.0 (#1285): `externalId` was imported before */
   skipped?: true;
 };
 
@@ -5529,13 +5549,13 @@ export type CommandCalendarFeedRevokeResult = {
   ok: true;
 };
 
-/** Replace the tiles of a dashboard page. Needs editor rights on the page. Each tile has an `id`, a `type` (view, number, chart, journal, tasks, recent, text), a `size` (small, medium, large, full) and the settings of its type; the order of the list is the order on the page. */
+/** Replace the tiles of a dashboard page. Needs editor rights on the page. Each tile has an `id`, a `type` (view, number, chart, journal, tasks, recent, text, flowlet), a `size` (small, medium, large, full) and the settings of its type; the order of the list is the order on the page. A `flowlet` tile names `pluginId`, `blockType` and `label`; the `data` and `bindings` of one that is there already are kept (`dashboard.flowlet` changes them). */
 export type CommandDashboardSave = {
   action: "dashboard.save";
   pageId: string;
   tiles: ({
     id: string;
-    type: "view" | "number" | "chart" | "journal" | "tasks" | "recent" | "text";
+    type: "view" | "number" | "chart" | "journal" | "tasks" | "recent" | "text" | "flowlet";
     size?: "small" | "medium" | "large" | "full";
     [key: string]: unknown;
   })[];
@@ -5546,6 +5566,32 @@ export type CommandDashboardSaveResult = {
     id: string;
     [key: string]: unknown;
   }[];
+};
+
+/** Save the state or the data sources of a Flowlet's tile. Since 0.16.0. Needs editor rights on the dashboard. `data` is the block's state as JSON text (at most 16 KB), `bindings` its data sources; at least one of them. */
+export type CommandDashboardFlowlet = {
+  action: "dashboard.flowlet";
+  pageId: string;
+  tileId: string;
+  data?: string;
+  bindings?: string;
+};
+
+export type CommandDashboardFlowletResult = {
+  ok: true;
+};
+
+/** Save the state or the data sources of a view of the type flowlet. Since 0.16.0. Needs editor rights on the database. Does not count the database's `version` on. The first data source is always the view itself; `bindings` keeps which property is which. `database.update` never changes `data` and `bindings` of a view that shows the same Flowlet already. */
+export type CommandDatabaseFlowlet = {
+  action: "database.flowlet";
+  pageId: string;
+  viewId: string;
+  data?: string;
+  bindings?: string;
+};
+
+export type CommandDatabaseFlowletResult = {
+  ok: true;
 };
 
 /** Add sheets to a notebook page. Needs editor rights. Adds `count` (default 1) empty sheets after the sheet `after` (null or missing: at the end; `at` = start: before the first sheet), optionally with their own `paper` (template blank, lined-college, lined-wide, grid, dotted, cornell, music; size a4, letter, a5, b5, square, widescreen or custom – custom with `custom: {width, height}` in points, 72–2880, upright; orientation portrait or landscape; color light, cream, gray, blue, green or dark). The ink of a sheet is read and written with GET/POST /api/pages/{id}/ink?surface={sheetId}. Other notebook actions: notebook.sheet.duplicate {sheetId}, notebook.sheet.delete {sheetId}, notebook.sheet.move {order}, notebook.sheet.paper {sheetIds, paper|null}, notebook.paper {paper, all?}, notebook.import {fileId (a PDF attached to the page), pages: [{width, height}] (at most 500), after? or at = start, replaceEmpty?, outline?: [{title, level, page, y?}] (the PDF's outline, at most 1000 items, joins the table of contents on the sheets made from its pages)} – each PDF page becomes a sheet with that page as background; notebook.attach {fileId (a PDF attached to the page)} keeps the PDF whole as an attachment beside the sheets (moved to the end when attached again, at most 50), notebook.detach {fileId} takes it off the list (the file stays). Organising: notebook.sheet.meta {sheetIds, title? (one sheet), bookmark?}, notebook.sheet.links {sheetId, links: [{id, x, y, w, h, label?, target: {sheet} | {page}}]}, notebook.sheet.tapes {sheetId, tapes: [{id, x, y, w, h, color?}]} (tape strips covering parts of the sheet, at most 200; color blue, yellow, green, pink or grey; whether one is revealed is each viewer's own), notebook.outline {outline: [{id, sheet, title, level 0–2, y?}]} (the table of contents), notebook.outline.add {sheetId, title, level?, y?}, notebook.sheets.duplicate {sheetIds}, notebook.sheets.delete {sheetIds} (into the notebook's trash, kept 30 days; answers `trashed`), notebook.trash.restore {trashIds}, notebook.sheets.transfer {sheetIds, targetPageId, mode copy|move, after? or at = start} (editor rights on the target, and on the source to move). All answer with the notebook's paper, sheets (with title, bookmark, links, tapes where set), outline and attachments ([{id, name}]). */
@@ -5853,7 +5899,7 @@ export type CommandHomeSave = {
       config: {
         title?: string;
         mode?: "edited" | "viewed";
-        style?: "cards" | "list";
+        style?: "cards" | "list" | "row";
         max?: number;
       };
     } | {
@@ -5930,6 +5976,8 @@ export type CommandHomeSave = {
         tasks?: boolean;
         max?: number;
         after?: number;
+        display?: "list" | "month";
+        month?: string;
       };
     } | {
       id: string;
@@ -6045,6 +6093,18 @@ export type CommandHomeSave = {
       config: {
         title?: string;
         pageIds?: string[];
+      };
+    } | {
+      id: string;
+      kind: "flowlet";
+      size: "s" | "m" | "l" | "full";
+      config: {
+        title?: string;
+        pluginId?: string;
+        blockType?: string;
+        label?: string;
+        bindings?: string;
+        data?: string;
       };
     })[];
     appearance: {
@@ -6325,7 +6385,7 @@ export type CommandChatReceiptsResult = {
   receipts: boolean;
 };
 
-/** Plan a meeting. A meeting at `start` (local time `YYYY-MM-DDTHH:MM`) in `timeZone` (IANA) for `duration` minutes, optionally a series (`rule`: `freq` daily/weekly/monthly/yearly, `interval`, `until` or `count`, `exclude`). `members`: user ids of full members of the workspace; `emails`: addresses without an account (needs SMTP, 400 otherwise) – they answer through a signed link in their mail and are kept only while the meeting exists and at most 30 days after its end. Everyone invited gets a notification (kind `meeting`) and an e-mail with an iCalendar file (`METHOD:REQUEST`, the meeting's UID, `SEQUENCE`). `spaceId`: the agenda and minutes page is made there from a template (you need edit rights; a series gets a series page and each occurrence its own page once it starts or is opened). `poll`: 2–20 proposed local times instead of one – the meeting waits for the vote (`scheduling.vote`, `scheduling.decide`). `calendar`: a calendar view the meeting was planned in – a record for it is added there. `guestLink`: create a guest link right away (also done when addresses are invited and guest links are on). `remindMin`: the reminder before each start (default 10, 0: none). Returns the meeting as `GET /api/scheduling/meeting` shows it. */
+/** Plan a meeting. A meeting at `start` (local time `YYYY-MM-DDTHH:MM`) in `timeZone` (IANA) for `duration` minutes, optionally a series (`rule`: `freq` daily/weekly/monthly/yearly, `interval`, `until` or `count`, `exclude`). `members`: user ids of full members of the workspace; `emails`: addresses without an account (needs SMTP, 400 otherwise) – they answer through a signed link in their mail and are kept only while the meeting exists and at most 30 days after its end. Everyone invited gets a notification (kind `meeting`) and an e-mail with an iCalendar file (`METHOD:REQUEST`, the meeting's UID, `SEQUENCE`). `spaceId`: the agenda and minutes page is made there from a template (you need edit rights; a series gets a series page and each occurrence its own page once it starts or is opened). `poll`: 2–20 proposed local times instead of one – the meeting waits for the vote (`scheduling.vote`, `scheduling.decide`). `calendar`: a calendar view the meeting was planned in – a record for it is added there. `guestLink`: create a guest link right away (also done when addresses are invited and guest links are on). `remindMin`: the reminder before each start (default 10, 0: none). `room`: a meeting room for its times (since 0.16.0, `GET /api/rooms`; 409 when it is taken, as `POST /api/rooms/booking`). Returns the meeting as `GET /api/scheduling/meeting` shows it. */
 export type CommandSchedulingCreate = {
   action: "scheduling.create";
   workspaceId: string;
@@ -6354,6 +6414,11 @@ export type CommandSchedulingCreate = {
     viewId: string;
   };
   guestLink?: boolean;
+  room?: {
+    id: string;
+    show?: boolean;
+    skipTaken?: boolean;
+  } | null;
 };
 
 export type CommandSchedulingCreateResult = {
@@ -6361,10 +6426,15 @@ export type CommandSchedulingCreateResult = {
   [key: string]: unknown;
 };
 
-/** Change a meeting. Organiser and moderators (who may edit the meeting's space; without a space the workspace's owners and editors). A new time, title or agenda sends everyone an update (`SEQUENCE` + 1, same UID); a new time asks everyone to answer again. `members` and `emails` replace the lists: new people are invited, removed ones get a cancellation (`METHOD:CANCEL`) and removed addresses are deleted – their links stop working. */
+/** Change a meeting. Organiser and moderators (who may edit the meeting's space; without a space the workspace's owners and editors). A new time, title or agenda sends everyone an update (`SEQUENCE` + 1, same UID); a new time asks everyone to answer again. `members` and `emails` replace the lists: new people are invited, removed ones get a cancellation (`METHOD:CANCEL`) and removed addresses are deleted – their links stop working. `room` (since 0.16.0): another meeting room, null gives it back; left out, the booking follows a new time – 409 when the room is taken then. */
 export type CommandSchedulingUpdate = {
   action: "scheduling.update";
   meetingId: string;
+  room?: {
+    id: string;
+    show?: boolean;
+    skipTaken?: boolean;
+  } | null;
   title?: string;
   agenda?: string;
   start?: string;
@@ -6617,10 +6687,10 @@ export type CommandChatWebhookRevokeResult = {
 };
 
 /** One action of the interface, as sent by POST /api/command. */
-export type Command = CommandInboxApply | CommandInboxRules | CommandStudySettings | CommandStudyQueue | CommandStudyReview | CommandStudyReviews | CommandStudyReminder | CommandStudyUndo | CommandTicketNumbers | CommandTicketNext | CommandTimeUndoStart | CommandStudyPrefs | CommandStudyCards | CommandStudyCustom | CommandStudyOcclusionCreate | CommandStudyCard | CommandStudyCardUndo | CommandStudyInfo | CommandStudyHistory | CommandStudyParams | CommandStudyOptimize | CommandStudyDue | CommandStudyStats | CommandWorkspaceCreate | CommandWorkspaceUpdate | CommandWorkspaceTheme | CommandWorkspaceBranding | CommandWorkspaceBrandingRemove | CommandWorkspaceLinkRules | CommandWorkspacePrintPresets | CommandPdfTemplateList | CommandPdfTemplateGet | CommandPdfTemplateSave | CommandPdfTemplateDelete | CommandProfilePrint | CommandProfilePlainLook | CommandProfilePersonalLook | CommandProfileFont | CommandProfileTextSize | CommandProfileSidebarTools | CommandProfileTextMenu | CommandProfilePageIcon | CommandProfileExternalLinkIcon | CommandProfileDiscoveryPanels | CommandProfileDiscoveryFold | CommandProfileQuoteShortcut | CommandProfileGoogleEmbedsAuto | CommandProfileNextcloudEmbedsAuto | CommandProfileFormattingToolbar | CommandProfileToolbarLayout | CommandProfileToolbarLayoutState | CommandProfileMotion | CommandProfileCorners | CommandProfileInstallHint | CommandProfileFullWidthPages | CommandProfileCommentMargin | CommandProfileSubpageList | CommandProfilePageComments | CommandProfileStrikeDoneTasks | CommandProfileWhiteboardCanvas | CommandProfilePageOpen | CommandProfileSidebarTabs | CommandProfileSidebarTabLayout | CommandProfileSidebarLayout | CommandProfileSidebarLayoutState | CommandProfileWorkspaceOrder | CommandProfilePageMode | CommandProfileNotificationSound | CommandProfileTaskDoneSound | CommandProfileClock | CommandProfilePostponeOptions | CommandProfileStartScreen | CommandProfileUpdateNotes | CommandProfileSettingsLevel | CommandProfileModules | CommandFeaturesCounts | CommandWorkspaceModules | CommandWorkspaceDiscoveryPanels | CommandProfileHtmlScripts | CommandProfileHtmlScriptsClear | CommandReleaseNotesList | CommandSpaceCreate | CommandSpaceOverview | CommandSpaceMove | CommandSpaceUpdate | CommandSpaceReorder | CommandSpaceReorderChildren | CommandPageCreate | CommandBlockIds | CommandPageUpdate | CommandE2eeAppend | CommandPageOwner | CommandPageReview | CommandPageAliases | CommandPageProperties | CommandPagesTag | CommandTagSave | CommandCollectionCreate | CommandCollectionUpdate | CommandPropertySave | CommandTagScope | CommandPropertyScope | CommandGroupRename | CommandGroupUsage | CommandGroupDelete | CommandSpaceAccess | CommandMetaUsage | CommandPageMoveCheck | CommandTemplateCopy | CommandTemplateDependencies | CommandTemplateProperties | CommandRowRepeat | CommandDatabaseSettings | CommandPageMove | CommandPageDelete | CommandPageArchive | CommandPageUnarchive | CommandPageRestore | CommandPagePurge | CommandFileDelete | CommandFilesDeleteUnused | CommandFileRestore | CommandFilePurge | CommandFileRename | CommandMediaUse | CommandMediaToRecord | CommandMediaToPage | CommandFilesMerge | CommandTemplatePurge | CommandTemplateDraft | CommandTemplateDraftDiscard | CommandTemplateContent | CommandTrashEmpty | CommandPageDuplicate | CommandPageFollow | CommandPageCollapseProperties | CommandDatabaseCollapseRecordProperties | CommandDatabaseCollapseRelated | CommandDatabaseFeedFolds | CommandViewPersonalFilters | CommandJournalCompletedMine | CommandSidebarState | CommandTaskAdd | CommandTaskUpdate | CommandTaskDelete | CommandTaskRestore | CommandTaskMove | CommandTaskMoveUndo | CommandTasksBatch | CommandTasksBatchUndo | CommandTasksAssignable | CommandTaskMoveTargets | CommandPageReminderSet | CommandPageReminderDelete | CommandPageReminderList | CommandTaskTarget | CommandTasksUnassigned | CommandTasksFolded | CommandTasksProperties | CommandTasksSeen | CommandFavorite | CommandFavoriteToday | CommandDatabaseUpdate | CommandRowCreate | CommandRowUpdate | CommandRowDelete | CommandWhiteboardToRecords | CommandPageToRecord | CommandPagesToRecordsPlan | CommandPagesToRecords | CommandPageTasksToDatabase | CommandPageTasksToDatabaseUndo | CommandRowsImport | CommandRowsImportMatch | CommandRowsImportRelations | CommandCommentCreate | CommandCommentResolve | CommandCommentEdit | CommandCommentDelete | CommandCommentRemove | CommandMemberInvite | CommandInviteLinkCreate | CommandInviteLinkRevoke | CommandCalendarFeed | CommandCalendarFeedRevoke | CommandDashboardSave | CommandNotebookSheetAdd | CommandWebhookDelete | CommandInboundSave | CommandInboundReview | CommandInboundRotate | CommandInboundDelete | CommandIssueSyncConnect | CommandIssueSyncDisconnect | CommandIssueSyncMap | CommandIssueSyncUnmap | CommandCalendarSyncMap | CommandCalendarSyncUnmap | CommandCalendarSyncDisconnect | CommandMeetingNote | CommandNotificationWeekly | CommandShortcutsSave | CommandHomeSave | CommandChatChannelCreate | CommandChatChannelUpdate | CommandChatChannelJoin | CommandChatChannelAdmins | CommandChatDmOpen | CommandChatSend | CommandChatEdit | CommandChatDelete | CommandChatReact | CommandChatRead | CommandChatNotify | CommandChatToTask | CommandChatRetention | CommandChatPin | CommandChatSchedule | CommandChatScheduleCancel | CommandChatRemind | CommandChatReceipts | CommandSchedulingCreate | CommandSchedulingUpdate | CommandSchedulingCancel | CommandSchedulingRespond | CommandSchedulingVote | CommandSchedulingDecide | CommandSchedulingMinutes | CommandSchedulingActions | CommandSchedulingGuestLink | CommandSchedulingGuest | CommandSchedulingFreebusy | CommandChatStatus | CommandChatDnd | CommandChatQuiet | CommandChatTyping | CommandChatShowTyping | CommandChatWebhookCreate | CommandChatWebhookRegenerate | CommandChatWebhookRevoke | CommandOther;
+export type Command = CommandInboxApply | CommandInboxRules | CommandStudySettings | CommandStudyQueue | CommandStudyReview | CommandStudyReviews | CommandStudyReminder | CommandStudyUndo | CommandTicketNumbers | CommandTicketNext | CommandTimeUndoStart | CommandStudyPrefs | CommandStudyCards | CommandStudyCustom | CommandStudyOcclusionCreate | CommandStudyCard | CommandStudyCardUndo | CommandStudyInfo | CommandStudyHistory | CommandStudyParams | CommandStudyOptimize | CommandStudyDue | CommandStudyStats | CommandWorkspaceCreate | CommandWorkspaceUpdate | CommandWorkspaceTheme | CommandWorkspaceBranding | CommandWorkspaceBrandingRemove | CommandWorkspaceLinkRules | CommandWorkspacePrintPresets | CommandPdfTemplateList | CommandPdfTemplateGet | CommandPdfTemplateSave | CommandPdfTemplateDelete | CommandProfilePrint | CommandProfilePlainLook | CommandProfilePersonalLook | CommandProfileFont | CommandProfileTextSize | CommandProfileSidebarTools | CommandProfileTextMenu | CommandProfilePageIcon | CommandProfileExternalLinkIcon | CommandProfileDiscoveryPanels | CommandProfileDiscoveryFold | CommandProfileQuoteShortcut | CommandProfileGoogleEmbedsAuto | CommandProfileNextcloudEmbedsAuto | CommandProfileFormattingToolbar | CommandProfileToolbarLayout | CommandProfileToolbarLayoutState | CommandProfileMotion | CommandProfileCorners | CommandProfileInstallHint | CommandProfileFullWidthPages | CommandProfileCommentMargin | CommandProfileSubpageList | CommandProfilePageComments | CommandProfileStrikeDoneTasks | CommandProfileWhiteboardCanvas | CommandProfilePageOpen | CommandProfileSidebarTabs | CommandProfileSidebarTabLayout | CommandProfileSidebarLayout | CommandProfileSidebarLayoutState | CommandProfileWorkspaceOrder | CommandProfilePageMode | CommandProfileNotificationSound | CommandProfileTaskDoneSound | CommandProfileClock | CommandProfilePostponeOptions | CommandProfileStartScreen | CommandProfileUpdateNotes | CommandProfileSettingsLevel | CommandProfileModules | CommandFeaturesCounts | CommandWorkspaceModules | CommandWorkspaceDiscoveryPanels | CommandProfileHtmlScripts | CommandProfileHtmlScriptsClear | CommandReleaseNotesList | CommandSpaceCreate | CommandSpaceOverview | CommandSpaceMove | CommandSpaceUpdate | CommandSpaceReorder | CommandSpaceReorderChildren | CommandPageCreate | CommandBlockIds | CommandPageUpdate | CommandE2eeAppend | CommandPageOwner | CommandPageReview | CommandPageAliases | CommandPageProperties | CommandPagesTag | CommandTagSave | CommandCollectionCreate | CommandCollectionUpdate | CommandPropertySave | CommandTagScope | CommandPropertyScope | CommandGroupRename | CommandGroupUsage | CommandGroupDelete | CommandSpaceAccess | CommandMetaUsage | CommandPageMoveCheck | CommandTemplateCopy | CommandTemplateDependencies | CommandTemplateProperties | CommandRowRepeat | CommandDatabaseSettings | CommandPageMove | CommandPageDelete | CommandPageArchive | CommandPageUnarchive | CommandPageRestore | CommandPagePurge | CommandFileDelete | CommandFilesDeleteUnused | CommandFileRestore | CommandFilePurge | CommandFileRename | CommandMediaUse | CommandMediaToRecord | CommandMediaToPage | CommandFilesMerge | CommandTemplatePurge | CommandTemplateDraft | CommandTemplateDraftDiscard | CommandTemplateContent | CommandTrashEmpty | CommandPageDuplicate | CommandPageFollow | CommandPageCollapseProperties | CommandDatabaseCollapseRecordProperties | CommandDatabaseCollapseRelated | CommandDatabaseFeedFolds | CommandViewPersonalFilters | CommandJournalCompletedMine | CommandSidebarState | CommandTaskAdd | CommandTaskUpdate | CommandTaskDelete | CommandTaskRestore | CommandTaskMove | CommandTaskMoveUndo | CommandTasksBatch | CommandTasksBatchUndo | CommandTasksAssignable | CommandTaskMoveTargets | CommandPageReminderSet | CommandPageReminderDelete | CommandPageReminderList | CommandTaskTarget | CommandTasksUnassigned | CommandTasksFolded | CommandTasksProperties | CommandTasksSeen | CommandFavorite | CommandFavoriteToday | CommandDatabaseUpdate | CommandRowCreate | CommandRowUpdate | CommandRowDelete | CommandWhiteboardToRecords | CommandPageToRecord | CommandPagesToRecordsPlan | CommandPagesToRecords | CommandPageTasksToDatabase | CommandPageTasksToDatabaseUndo | CommandRowsImport | CommandRowsImportMatch | CommandRowsImportRelations | CommandCommentCreate | CommandCommentResolve | CommandCommentEdit | CommandCommentDelete | CommandCommentRemove | CommandMemberInvite | CommandInviteLinkCreate | CommandInviteLinkRevoke | CommandCalendarFeed | CommandCalendarFeedRevoke | CommandDashboardSave | CommandDashboardFlowlet | CommandDatabaseFlowlet | CommandNotebookSheetAdd | CommandWebhookDelete | CommandInboundSave | CommandInboundReview | CommandInboundRotate | CommandInboundDelete | CommandIssueSyncConnect | CommandIssueSyncDisconnect | CommandIssueSyncMap | CommandIssueSyncUnmap | CommandCalendarSyncMap | CommandCalendarSyncUnmap | CommandCalendarSyncDisconnect | CommandMeetingNote | CommandNotificationWeekly | CommandShortcutsSave | CommandHomeSave | CommandChatChannelCreate | CommandChatChannelUpdate | CommandChatChannelJoin | CommandChatChannelAdmins | CommandChatDmOpen | CommandChatSend | CommandChatEdit | CommandChatDelete | CommandChatReact | CommandChatRead | CommandChatNotify | CommandChatToTask | CommandChatRetention | CommandChatPin | CommandChatSchedule | CommandChatScheduleCancel | CommandChatRemind | CommandChatReceipts | CommandSchedulingCreate | CommandSchedulingUpdate | CommandSchedulingCancel | CommandSchedulingRespond | CommandSchedulingVote | CommandSchedulingDecide | CommandSchedulingMinutes | CommandSchedulingActions | CommandSchedulingGuestLink | CommandSchedulingGuest | CommandSchedulingFreebusy | CommandChatStatus | CommandChatDnd | CommandChatQuiet | CommandChatTyping | CommandChatShowTyping | CommandChatWebhookCreate | CommandChatWebhookRegenerate | CommandChatWebhookRevoke | CommandOther;
 
 /** The result of a command action, by the action sent. */
-export type CommandResultOf<A extends Command> = A extends { action: "inbox.apply" } ? CommandInboxApplyResult : A extends { action: "inbox.rules" } ? CommandInboxRulesResult : A extends { action: "study.settings" } ? CommandStudySettingsResult : A extends { action: "study.queue" } ? CommandStudyQueueResult : A extends { action: "study.review" } ? CommandStudyReviewResult : A extends { action: "study.reviews" } ? CommandStudyReviewsResult : A extends { action: "study.reminder" } ? CommandStudyReminderResult : A extends { action: "study.undo" } ? CommandStudyUndoResult : A extends { action: "ticket.numbers" } ? CommandTicketNumbersResult : A extends { action: "ticket.next" } ? CommandTicketNextResult : A extends { action: "time.undoStart" } ? CommandTimeUndoStartResult : A extends { action: "study.prefs" } ? CommandStudyPrefsResult : A extends { action: "study.cards" } ? CommandStudyCardsResult : A extends { action: "study.custom" } ? CommandStudyCustomResult : A extends { action: "study.occlusion.create" } ? CommandStudyOcclusionCreateResult : A extends { action: "study.card" } ? CommandStudyCardResult : A extends { action: "study.card.undo" } ? CommandStudyCardUndoResult : A extends { action: "study.info" } ? CommandStudyInfoResult : A extends { action: "study.history" } ? CommandStudyHistoryResult : A extends { action: "study.params" } ? CommandStudyParamsResult : A extends { action: "study.optimize" } ? CommandStudyOptimizeResult : A extends { action: "study.due" } ? CommandStudyDueResult : A extends { action: "study.stats" } ? CommandStudyStatsResult : A extends { action: "workspace.create" } ? CommandWorkspaceCreateResult : A extends { action: "workspace.update" } ? CommandWorkspaceUpdateResult : A extends { action: "workspace.theme" } ? CommandWorkspaceThemeResult : A extends { action: "workspace.branding" } ? CommandWorkspaceBrandingResult : A extends { action: "workspace.branding.remove" } ? CommandWorkspaceBrandingRemoveResult : A extends { action: "workspace.linkRules" } ? CommandWorkspaceLinkRulesResult : A extends { action: "workspace.printPresets" } ? CommandWorkspacePrintPresetsResult : A extends { action: "pdfTemplate.list" } ? CommandPdfTemplateListResult : A extends { action: "pdfTemplate.get" } ? CommandPdfTemplateGetResult : A extends { action: "pdfTemplate.save" } ? CommandPdfTemplateSaveResult : A extends { action: "pdfTemplate.delete" } ? CommandPdfTemplateDeleteResult : A extends { action: "profile.print" } ? CommandProfilePrintResult : A extends { action: "profile.plainLook" } ? CommandProfilePlainLookResult : A extends { action: "profile.personalLook" } ? CommandProfilePersonalLookResult : A extends { action: "profile.font" } ? CommandProfileFontResult : A extends { action: "profile.textSize" } ? CommandProfileTextSizeResult : A extends { action: "profile.sidebarTools" } ? CommandProfileSidebarToolsResult : A extends { action: "profile.textMenu" } ? CommandProfileTextMenuResult : A extends { action: "profile.pageIcon" } ? CommandProfilePageIconResult : A extends { action: "profile.externalLinkIcon" } ? CommandProfileExternalLinkIconResult : A extends { action: "profile.discoveryPanels" } ? CommandProfileDiscoveryPanelsResult : A extends { action: "profile.discoveryFold" } ? CommandProfileDiscoveryFoldResult : A extends { action: "profile.quoteShortcut" } ? CommandProfileQuoteShortcutResult : A extends { action: "profile.googleEmbedsAuto" } ? CommandProfileGoogleEmbedsAutoResult : A extends { action: "profile.nextcloudEmbedsAuto" } ? CommandProfileNextcloudEmbedsAutoResult : A extends { action: "profile.formattingToolbar" } ? CommandProfileFormattingToolbarResult : A extends { action: "profile.toolbarLayout" } ? CommandProfileToolbarLayoutResult : A extends { action: "profile.toolbarLayoutState" } ? CommandProfileToolbarLayoutStateResult : A extends { action: "profile.motion" } ? CommandProfileMotionResult : A extends { action: "profile.corners" } ? CommandProfileCornersResult : A extends { action: "profile.installHint" } ? CommandProfileInstallHintResult : A extends { action: "profile.fullWidthPages" } ? CommandProfileFullWidthPagesResult : A extends { action: "profile.commentMargin" } ? CommandProfileCommentMarginResult : A extends { action: "profile.subpageList" } ? CommandProfileSubpageListResult : A extends { action: "profile.pageComments" } ? CommandProfilePageCommentsResult : A extends { action: "profile.strikeDoneTasks" } ? CommandProfileStrikeDoneTasksResult : A extends { action: "profile.whiteboardCanvas" } ? CommandProfileWhiteboardCanvasResult : A extends { action: "profile.pageOpen" } ? CommandProfilePageOpenResult : A extends { action: "profile.sidebarTabs" } ? CommandProfileSidebarTabsResult : A extends { action: "profile.sidebarTabLayout" } ? CommandProfileSidebarTabLayoutResult : A extends { action: "profile.sidebarLayout" } ? CommandProfileSidebarLayoutResult : A extends { action: "profile.sidebarLayoutState" } ? CommandProfileSidebarLayoutStateResult : A extends { action: "profile.workspaceOrder" } ? CommandProfileWorkspaceOrderResult : A extends { action: "profile.pageMode" } ? CommandProfilePageModeResult : A extends { action: "profile.notificationSound" } ? CommandProfileNotificationSoundResult : A extends { action: "profile.taskDoneSound" } ? CommandProfileTaskDoneSoundResult : A extends { action: "profile.clock" } ? CommandProfileClockResult : A extends { action: "profile.postponeOptions" } ? CommandProfilePostponeOptionsResult : A extends { action: "profile.startScreen" } ? CommandProfileStartScreenResult : A extends { action: "profile.updateNotes" } ? CommandProfileUpdateNotesResult : A extends { action: "profile.settingsLevel" } ? CommandProfileSettingsLevelResult : A extends { action: "profile.modules" } ? CommandProfileModulesResult : A extends { action: "features.counts" } ? CommandFeaturesCountsResult : A extends { action: "workspace.modules" } ? CommandWorkspaceModulesResult : A extends { action: "workspace.discoveryPanels" } ? CommandWorkspaceDiscoveryPanelsResult : A extends { action: "profile.htmlScripts" } ? CommandProfileHtmlScriptsResult : A extends { action: "profile.htmlScriptsClear" } ? CommandProfileHtmlScriptsClearResult : A extends { action: "releaseNotes.list" } ? CommandReleaseNotesListResult : A extends { action: "space.create" } ? CommandSpaceCreateResult : A extends { action: "space.overview" } ? CommandSpaceOverviewResult : A extends { action: "space.move" } ? CommandSpaceMoveResult : A extends { action: "space.update" } ? CommandSpaceUpdateResult : A extends { action: "space.reorder" } ? CommandSpaceReorderResult : A extends { action: "space.reorderChildren" } ? CommandSpaceReorderChildrenResult : A extends { action: "page.create" } ? CommandPageCreateResult : A extends { action: "block.ids" } ? CommandBlockIdsResult : A extends { action: "page.update" } ? CommandPageUpdateResult : A extends { action: "e2ee.append" } ? CommandE2eeAppendResult : A extends { action: "page.owner" } ? CommandPageOwnerResult : A extends { action: "page.review" } ? CommandPageReviewResult : A extends { action: "page.aliases" } ? CommandPageAliasesResult : A extends { action: "page.properties" } ? CommandPagePropertiesResult : A extends { action: "pages.tag" } ? CommandPagesTagResult : A extends { action: "tag.save" } ? CommandTagSaveResult : A extends { action: "collection.create" } ? CommandCollectionCreateResult : A extends { action: "collection.update" } ? CommandCollectionUpdateResult : A extends { action: "property.save" } ? CommandPropertySaveResult : A extends { action: "tag.scope" } ? CommandTagScopeResult : A extends { action: "property.scope" } ? CommandPropertyScopeResult : A extends { action: "group.rename" } ? CommandGroupRenameResult : A extends { action: "group.usage" } ? CommandGroupUsageResult : A extends { action: "group.delete" } ? CommandGroupDeleteResult : A extends { action: "space.access" } ? CommandSpaceAccessResult : A extends { action: "meta.usage" } ? CommandMetaUsageResult : A extends { action: "page.moveCheck" } ? CommandPageMoveCheckResult : A extends { action: "template.copy" } ? CommandTemplateCopyResult : A extends { action: "template.dependencies" } ? CommandTemplateDependenciesResult : A extends { action: "template.properties" } ? CommandTemplatePropertiesResult : A extends { action: "row.repeat" } ? CommandRowRepeatResult : A extends { action: "page.move" } ? CommandPageMoveResult : A extends { action: "page.delete" } ? CommandPageDeleteResult : A extends { action: "page.archive" } ? CommandPageArchiveResult : A extends { action: "page.unarchive" } ? CommandPageUnarchiveResult : A extends { action: "page.restore" } ? CommandPageRestoreResult : A extends { action: "page.purge" } ? CommandPagePurgeResult : A extends { action: "file.delete" } ? CommandFileDeleteResult : A extends { action: "files.deleteUnused" } ? CommandFilesDeleteUnusedResult : A extends { action: "file.restore" } ? CommandFileRestoreResult : A extends { action: "file.purge" } ? CommandFilePurgeResult : A extends { action: "file.rename" } ? CommandFileRenameResult : A extends { action: "media.use" } ? CommandMediaUseResult : A extends { action: "media.toRecord" } ? CommandMediaToRecordResult : A extends { action: "media.toPage" } ? CommandMediaToPageResult : A extends { action: "files.merge" } ? CommandFilesMergeResult : A extends { action: "template.purge" } ? CommandTemplatePurgeResult : A extends { action: "template.draft" } ? CommandTemplateDraftResult : A extends { action: "template.draft.discard" } ? CommandTemplateDraftDiscardResult : A extends { action: "template.content" } ? CommandTemplateContentResult : A extends { action: "trash.empty" } ? CommandTrashEmptyResult : A extends { action: "page.follow" } ? CommandPageFollowResult : A extends { action: "page.collapseProperties" } ? CommandPageCollapsePropertiesResult : A extends { action: "database.collapseRecordProperties" } ? CommandDatabaseCollapseRecordPropertiesResult : A extends { action: "database.collapseRelated" } ? CommandDatabaseCollapseRelatedResult : A extends { action: "database.feedFolds" } ? CommandDatabaseFeedFoldsResult : A extends { action: "view.personalFilters" } ? CommandViewPersonalFiltersResult : A extends { action: "journal.completedMine" } ? CommandJournalCompletedMineResult : A extends { action: "sidebar.state" } ? CommandSidebarStateResult : A extends { action: "task.add" } ? CommandTaskAddResult : A extends { action: "task.update" } ? CommandTaskUpdateResult : A extends { action: "task.delete" } ? CommandTaskDeleteResult : A extends { action: "task.restore" } ? CommandTaskRestoreResult : A extends { action: "task.move" } ? CommandTaskMoveResult : A extends { action: "task.move.undo" } ? CommandTaskMoveUndoResult : A extends { action: "tasks.batch" } ? CommandTasksBatchResult : A extends { action: "tasks.batch.undo" } ? CommandTasksBatchUndoResult : A extends { action: "tasks.assignable" } ? CommandTasksAssignableResult : A extends { action: "task.moveTargets" } ? CommandTaskMoveTargetsResult : A extends { action: "pageReminder.set" } ? CommandPageReminderSetResult : A extends { action: "pageReminder.delete" } ? CommandPageReminderDeleteResult : A extends { action: "pageReminder.list" } ? CommandPageReminderListResult : A extends { action: "task.target" } ? CommandTaskTargetResult : A extends { action: "tasks.unassigned" } ? CommandTasksUnassignedResult : A extends { action: "tasks.folded" } ? CommandTasksFoldedResult : A extends { action: "tasks.properties" } ? CommandTasksPropertiesResult : A extends { action: "tasks.seen" } ? CommandTasksSeenResult : A extends { action: "favorite" } ? CommandFavoriteResult : A extends { action: "favorite.today" } ? CommandFavoriteTodayResult : A extends { action: "database.update" } ? CommandDatabaseUpdateResult : A extends { action: "row.create" } ? CommandRowCreateResult : A extends { action: "row.update" } ? CommandRowUpdateResult : A extends { action: "row.delete" } ? CommandRowDeleteResult : A extends { action: "whiteboard.toRecords" } ? CommandWhiteboardToRecordsResult : A extends { action: "page.toRecord" } ? CommandPageToRecordResult : A extends { action: "pages.toRecordsPlan" } ? CommandPagesToRecordsPlanResult : A extends { action: "pages.toRecords" } ? CommandPagesToRecordsResult : A extends { action: "page.tasksToDatabase" } ? CommandPageTasksToDatabaseResult : A extends { action: "page.tasksToDatabase.undo" } ? CommandPageTasksToDatabaseUndoResult : A extends { action: "rows.import" } ? CommandRowsImportResult : A extends { action: "rows.import.match" } ? CommandRowsImportMatchResult : A extends { action: "rows.import.relations" } ? CommandRowsImportRelationsResult : A extends { action: "comment.create" } ? CommandCommentCreateResult : A extends { action: "comment.resolve" } ? CommandCommentResolveResult : A extends { action: "comment.edit" } ? CommandCommentEditResult : A extends { action: "comment.delete" } ? CommandCommentDeleteResult : A extends { action: "comment.remove" } ? CommandCommentRemoveResult : A extends { action: "inviteLink.create" } ? CommandInviteLinkCreateResult : A extends { action: "inviteLink.revoke" } ? CommandInviteLinkRevokeResult : A extends { action: "calendar.feed.revoke" } ? CommandCalendarFeedRevokeResult : A extends { action: "dashboard.save" } ? CommandDashboardSaveResult : A extends { action: "notebook.sheet.add" } ? CommandNotebookSheetAddResult : A extends { action: "webhook.delete" } ? CommandWebhookDeleteResult : A extends { action: "inbound.save" } ? CommandInboundSaveResult : A extends { action: "inbound.review" } ? CommandInboundReviewResult : A extends { action: "inbound.rotate" } ? CommandInboundRotateResult : A extends { action: "inbound.delete" } ? CommandInboundDeleteResult : A extends { action: "issueSync.connect" } ? CommandIssueSyncConnectResult : A extends { action: "issueSync.disconnect" } ? CommandIssueSyncDisconnectResult : A extends { action: "issueSync.map" } ? CommandIssueSyncMapResult : A extends { action: "issueSync.unmap" } ? CommandIssueSyncUnmapResult : A extends { action: "calendarSync.map" } ? CommandCalendarSyncMapResult : A extends { action: "calendarSync.unmap" } ? CommandCalendarSyncUnmapResult : A extends { action: "calendarSync.disconnect" } ? CommandCalendarSyncDisconnectResult : A extends { action: "meeting.note" } ? CommandMeetingNoteResult : A extends { action: "notification.weekly" } ? CommandNotificationWeeklyResult : A extends { action: "shortcuts.save" } ? CommandShortcutsSaveResult : A extends { action: "home.save" } ? CommandHomeSaveResult : A extends { action: "chat.channel.create" } ? CommandChatChannelCreateResult : A extends { action: "chat.channel.update" } ? CommandChatChannelUpdateResult : A extends { action: "chat.channel.join" } ? CommandChatChannelJoinResult : A extends { action: "chat.channel.admins" } ? CommandChatChannelAdminsResult : A extends { action: "chat.dm.open" } ? CommandChatDmOpenResult : A extends { action: "chat.send" } ? CommandChatSendResult : A extends { action: "chat.edit" } ? CommandChatEditResult : A extends { action: "chat.delete" } ? CommandChatDeleteResult : A extends { action: "chat.react" } ? CommandChatReactResult : A extends { action: "chat.read" } ? CommandChatReadResult : A extends { action: "chat.notify" } ? CommandChatNotifyResult : A extends { action: "chat.toTask" } ? CommandChatToTaskResult : A extends { action: "chat.retention" } ? CommandChatRetentionResult : A extends { action: "chat.pin" } ? CommandChatPinResult : A extends { action: "chat.schedule" } ? CommandChatScheduleResult : A extends { action: "chat.schedule.cancel" } ? CommandChatScheduleCancelResult : A extends { action: "chat.remind" } ? CommandChatRemindResult : A extends { action: "chat.receipts" } ? CommandChatReceiptsResult : A extends { action: "scheduling.create" } ? CommandSchedulingCreateResult : A extends { action: "scheduling.update" } ? CommandSchedulingUpdateResult : A extends { action: "scheduling.cancel" } ? CommandSchedulingCancelResult : A extends { action: "scheduling.respond" } ? CommandSchedulingRespondResult : A extends { action: "scheduling.vote" } ? CommandSchedulingVoteResult : A extends { action: "scheduling.decide" } ? CommandSchedulingDecideResult : A extends { action: "scheduling.minutes" } ? CommandSchedulingMinutesResult : A extends { action: "scheduling.actions" } ? CommandSchedulingActionsResult : A extends { action: "scheduling.guestLink" } ? CommandSchedulingGuestLinkResult : A extends { action: "scheduling.guest" } ? CommandSchedulingGuestResult : A extends { action: "scheduling.freebusy" } ? CommandSchedulingFreebusyResult : A extends { action: "chat.status" } ? CommandChatStatusResult : A extends { action: "chat.dnd" } ? CommandChatDndResult : A extends { action: "chat.quiet" } ? CommandChatQuietResult : A extends { action: "chat.typing" } ? CommandChatTypingResult : A extends { action: "chat.showTyping" } ? CommandChatShowTypingResult : A extends { action: "chat.webhook.create" } ? CommandChatWebhookCreateResult : A extends { action: "chat.webhook.regenerate" } ? CommandChatWebhookRegenerateResult : A extends { action: "chat.webhook.revoke" } ? CommandChatWebhookRevokeResult : CommandResult;
+export type CommandResultOf<A extends Command> = A extends { action: "inbox.apply" } ? CommandInboxApplyResult : A extends { action: "inbox.rules" } ? CommandInboxRulesResult : A extends { action: "study.settings" } ? CommandStudySettingsResult : A extends { action: "study.queue" } ? CommandStudyQueueResult : A extends { action: "study.review" } ? CommandStudyReviewResult : A extends { action: "study.reviews" } ? CommandStudyReviewsResult : A extends { action: "study.reminder" } ? CommandStudyReminderResult : A extends { action: "study.undo" } ? CommandStudyUndoResult : A extends { action: "ticket.numbers" } ? CommandTicketNumbersResult : A extends { action: "ticket.next" } ? CommandTicketNextResult : A extends { action: "time.undoStart" } ? CommandTimeUndoStartResult : A extends { action: "study.prefs" } ? CommandStudyPrefsResult : A extends { action: "study.cards" } ? CommandStudyCardsResult : A extends { action: "study.custom" } ? CommandStudyCustomResult : A extends { action: "study.occlusion.create" } ? CommandStudyOcclusionCreateResult : A extends { action: "study.card" } ? CommandStudyCardResult : A extends { action: "study.card.undo" } ? CommandStudyCardUndoResult : A extends { action: "study.info" } ? CommandStudyInfoResult : A extends { action: "study.history" } ? CommandStudyHistoryResult : A extends { action: "study.params" } ? CommandStudyParamsResult : A extends { action: "study.optimize" } ? CommandStudyOptimizeResult : A extends { action: "study.due" } ? CommandStudyDueResult : A extends { action: "study.stats" } ? CommandStudyStatsResult : A extends { action: "workspace.create" } ? CommandWorkspaceCreateResult : A extends { action: "workspace.update" } ? CommandWorkspaceUpdateResult : A extends { action: "workspace.theme" } ? CommandWorkspaceThemeResult : A extends { action: "workspace.branding" } ? CommandWorkspaceBrandingResult : A extends { action: "workspace.branding.remove" } ? CommandWorkspaceBrandingRemoveResult : A extends { action: "workspace.linkRules" } ? CommandWorkspaceLinkRulesResult : A extends { action: "workspace.printPresets" } ? CommandWorkspacePrintPresetsResult : A extends { action: "pdfTemplate.list" } ? CommandPdfTemplateListResult : A extends { action: "pdfTemplate.get" } ? CommandPdfTemplateGetResult : A extends { action: "pdfTemplate.save" } ? CommandPdfTemplateSaveResult : A extends { action: "pdfTemplate.delete" } ? CommandPdfTemplateDeleteResult : A extends { action: "profile.print" } ? CommandProfilePrintResult : A extends { action: "profile.plainLook" } ? CommandProfilePlainLookResult : A extends { action: "profile.personalLook" } ? CommandProfilePersonalLookResult : A extends { action: "profile.font" } ? CommandProfileFontResult : A extends { action: "profile.textSize" } ? CommandProfileTextSizeResult : A extends { action: "profile.sidebarTools" } ? CommandProfileSidebarToolsResult : A extends { action: "profile.textMenu" } ? CommandProfileTextMenuResult : A extends { action: "profile.pageIcon" } ? CommandProfilePageIconResult : A extends { action: "profile.externalLinkIcon" } ? CommandProfileExternalLinkIconResult : A extends { action: "profile.discoveryPanels" } ? CommandProfileDiscoveryPanelsResult : A extends { action: "profile.discoveryFold" } ? CommandProfileDiscoveryFoldResult : A extends { action: "profile.quoteShortcut" } ? CommandProfileQuoteShortcutResult : A extends { action: "profile.googleEmbedsAuto" } ? CommandProfileGoogleEmbedsAutoResult : A extends { action: "profile.nextcloudEmbedsAuto" } ? CommandProfileNextcloudEmbedsAutoResult : A extends { action: "profile.formattingToolbar" } ? CommandProfileFormattingToolbarResult : A extends { action: "profile.toolbarLayout" } ? CommandProfileToolbarLayoutResult : A extends { action: "profile.toolbarLayoutState" } ? CommandProfileToolbarLayoutStateResult : A extends { action: "profile.motion" } ? CommandProfileMotionResult : A extends { action: "profile.corners" } ? CommandProfileCornersResult : A extends { action: "profile.installHint" } ? CommandProfileInstallHintResult : A extends { action: "profile.fullWidthPages" } ? CommandProfileFullWidthPagesResult : A extends { action: "profile.commentMargin" } ? CommandProfileCommentMarginResult : A extends { action: "profile.subpageList" } ? CommandProfileSubpageListResult : A extends { action: "profile.pageComments" } ? CommandProfilePageCommentsResult : A extends { action: "profile.strikeDoneTasks" } ? CommandProfileStrikeDoneTasksResult : A extends { action: "profile.whiteboardCanvas" } ? CommandProfileWhiteboardCanvasResult : A extends { action: "profile.pageOpen" } ? CommandProfilePageOpenResult : A extends { action: "profile.sidebarTabs" } ? CommandProfileSidebarTabsResult : A extends { action: "profile.sidebarTabLayout" } ? CommandProfileSidebarTabLayoutResult : A extends { action: "profile.sidebarLayout" } ? CommandProfileSidebarLayoutResult : A extends { action: "profile.sidebarLayoutState" } ? CommandProfileSidebarLayoutStateResult : A extends { action: "profile.workspaceOrder" } ? CommandProfileWorkspaceOrderResult : A extends { action: "profile.pageMode" } ? CommandProfilePageModeResult : A extends { action: "profile.notificationSound" } ? CommandProfileNotificationSoundResult : A extends { action: "profile.taskDoneSound" } ? CommandProfileTaskDoneSoundResult : A extends { action: "profile.clock" } ? CommandProfileClockResult : A extends { action: "profile.postponeOptions" } ? CommandProfilePostponeOptionsResult : A extends { action: "profile.startScreen" } ? CommandProfileStartScreenResult : A extends { action: "profile.updateNotes" } ? CommandProfileUpdateNotesResult : A extends { action: "profile.settingsLevel" } ? CommandProfileSettingsLevelResult : A extends { action: "profile.modules" } ? CommandProfileModulesResult : A extends { action: "features.counts" } ? CommandFeaturesCountsResult : A extends { action: "workspace.modules" } ? CommandWorkspaceModulesResult : A extends { action: "workspace.discoveryPanels" } ? CommandWorkspaceDiscoveryPanelsResult : A extends { action: "profile.htmlScripts" } ? CommandProfileHtmlScriptsResult : A extends { action: "profile.htmlScriptsClear" } ? CommandProfileHtmlScriptsClearResult : A extends { action: "releaseNotes.list" } ? CommandReleaseNotesListResult : A extends { action: "space.create" } ? CommandSpaceCreateResult : A extends { action: "space.overview" } ? CommandSpaceOverviewResult : A extends { action: "space.move" } ? CommandSpaceMoveResult : A extends { action: "space.update" } ? CommandSpaceUpdateResult : A extends { action: "space.reorder" } ? CommandSpaceReorderResult : A extends { action: "space.reorderChildren" } ? CommandSpaceReorderChildrenResult : A extends { action: "page.create" } ? CommandPageCreateResult : A extends { action: "block.ids" } ? CommandBlockIdsResult : A extends { action: "page.update" } ? CommandPageUpdateResult : A extends { action: "e2ee.append" } ? CommandE2eeAppendResult : A extends { action: "page.owner" } ? CommandPageOwnerResult : A extends { action: "page.review" } ? CommandPageReviewResult : A extends { action: "page.aliases" } ? CommandPageAliasesResult : A extends { action: "page.properties" } ? CommandPagePropertiesResult : A extends { action: "pages.tag" } ? CommandPagesTagResult : A extends { action: "tag.save" } ? CommandTagSaveResult : A extends { action: "collection.create" } ? CommandCollectionCreateResult : A extends { action: "collection.update" } ? CommandCollectionUpdateResult : A extends { action: "property.save" } ? CommandPropertySaveResult : A extends { action: "tag.scope" } ? CommandTagScopeResult : A extends { action: "property.scope" } ? CommandPropertyScopeResult : A extends { action: "group.rename" } ? CommandGroupRenameResult : A extends { action: "group.usage" } ? CommandGroupUsageResult : A extends { action: "group.delete" } ? CommandGroupDeleteResult : A extends { action: "space.access" } ? CommandSpaceAccessResult : A extends { action: "meta.usage" } ? CommandMetaUsageResult : A extends { action: "page.moveCheck" } ? CommandPageMoveCheckResult : A extends { action: "template.copy" } ? CommandTemplateCopyResult : A extends { action: "template.dependencies" } ? CommandTemplateDependenciesResult : A extends { action: "template.properties" } ? CommandTemplatePropertiesResult : A extends { action: "row.repeat" } ? CommandRowRepeatResult : A extends { action: "page.move" } ? CommandPageMoveResult : A extends { action: "page.delete" } ? CommandPageDeleteResult : A extends { action: "page.archive" } ? CommandPageArchiveResult : A extends { action: "page.unarchive" } ? CommandPageUnarchiveResult : A extends { action: "page.restore" } ? CommandPageRestoreResult : A extends { action: "page.purge" } ? CommandPagePurgeResult : A extends { action: "file.delete" } ? CommandFileDeleteResult : A extends { action: "files.deleteUnused" } ? CommandFilesDeleteUnusedResult : A extends { action: "file.restore" } ? CommandFileRestoreResult : A extends { action: "file.purge" } ? CommandFilePurgeResult : A extends { action: "file.rename" } ? CommandFileRenameResult : A extends { action: "media.use" } ? CommandMediaUseResult : A extends { action: "media.toRecord" } ? CommandMediaToRecordResult : A extends { action: "media.toPage" } ? CommandMediaToPageResult : A extends { action: "files.merge" } ? CommandFilesMergeResult : A extends { action: "template.purge" } ? CommandTemplatePurgeResult : A extends { action: "template.draft" } ? CommandTemplateDraftResult : A extends { action: "template.draft.discard" } ? CommandTemplateDraftDiscardResult : A extends { action: "template.content" } ? CommandTemplateContentResult : A extends { action: "trash.empty" } ? CommandTrashEmptyResult : A extends { action: "page.follow" } ? CommandPageFollowResult : A extends { action: "page.collapseProperties" } ? CommandPageCollapsePropertiesResult : A extends { action: "database.collapseRecordProperties" } ? CommandDatabaseCollapseRecordPropertiesResult : A extends { action: "database.collapseRelated" } ? CommandDatabaseCollapseRelatedResult : A extends { action: "database.feedFolds" } ? CommandDatabaseFeedFoldsResult : A extends { action: "view.personalFilters" } ? CommandViewPersonalFiltersResult : A extends { action: "journal.completedMine" } ? CommandJournalCompletedMineResult : A extends { action: "sidebar.state" } ? CommandSidebarStateResult : A extends { action: "task.add" } ? CommandTaskAddResult : A extends { action: "task.update" } ? CommandTaskUpdateResult : A extends { action: "task.delete" } ? CommandTaskDeleteResult : A extends { action: "task.restore" } ? CommandTaskRestoreResult : A extends { action: "task.move" } ? CommandTaskMoveResult : A extends { action: "task.move.undo" } ? CommandTaskMoveUndoResult : A extends { action: "tasks.batch" } ? CommandTasksBatchResult : A extends { action: "tasks.batch.undo" } ? CommandTasksBatchUndoResult : A extends { action: "tasks.assignable" } ? CommandTasksAssignableResult : A extends { action: "task.moveTargets" } ? CommandTaskMoveTargetsResult : A extends { action: "pageReminder.set" } ? CommandPageReminderSetResult : A extends { action: "pageReminder.delete" } ? CommandPageReminderDeleteResult : A extends { action: "pageReminder.list" } ? CommandPageReminderListResult : A extends { action: "task.target" } ? CommandTaskTargetResult : A extends { action: "tasks.unassigned" } ? CommandTasksUnassignedResult : A extends { action: "tasks.folded" } ? CommandTasksFoldedResult : A extends { action: "tasks.properties" } ? CommandTasksPropertiesResult : A extends { action: "tasks.seen" } ? CommandTasksSeenResult : A extends { action: "favorite" } ? CommandFavoriteResult : A extends { action: "favorite.today" } ? CommandFavoriteTodayResult : A extends { action: "database.update" } ? CommandDatabaseUpdateResult : A extends { action: "row.create" } ? CommandRowCreateResult : A extends { action: "row.update" } ? CommandRowUpdateResult : A extends { action: "row.delete" } ? CommandRowDeleteResult : A extends { action: "whiteboard.toRecords" } ? CommandWhiteboardToRecordsResult : A extends { action: "page.toRecord" } ? CommandPageToRecordResult : A extends { action: "pages.toRecordsPlan" } ? CommandPagesToRecordsPlanResult : A extends { action: "pages.toRecords" } ? CommandPagesToRecordsResult : A extends { action: "page.tasksToDatabase" } ? CommandPageTasksToDatabaseResult : A extends { action: "page.tasksToDatabase.undo" } ? CommandPageTasksToDatabaseUndoResult : A extends { action: "rows.import" } ? CommandRowsImportResult : A extends { action: "rows.import.match" } ? CommandRowsImportMatchResult : A extends { action: "rows.import.relations" } ? CommandRowsImportRelationsResult : A extends { action: "comment.create" } ? CommandCommentCreateResult : A extends { action: "comment.resolve" } ? CommandCommentResolveResult : A extends { action: "comment.edit" } ? CommandCommentEditResult : A extends { action: "comment.delete" } ? CommandCommentDeleteResult : A extends { action: "comment.remove" } ? CommandCommentRemoveResult : A extends { action: "inviteLink.create" } ? CommandInviteLinkCreateResult : A extends { action: "inviteLink.revoke" } ? CommandInviteLinkRevokeResult : A extends { action: "calendar.feed.revoke" } ? CommandCalendarFeedRevokeResult : A extends { action: "dashboard.save" } ? CommandDashboardSaveResult : A extends { action: "dashboard.flowlet" } ? CommandDashboardFlowletResult : A extends { action: "database.flowlet" } ? CommandDatabaseFlowletResult : A extends { action: "notebook.sheet.add" } ? CommandNotebookSheetAddResult : A extends { action: "webhook.delete" } ? CommandWebhookDeleteResult : A extends { action: "inbound.save" } ? CommandInboundSaveResult : A extends { action: "inbound.review" } ? CommandInboundReviewResult : A extends { action: "inbound.rotate" } ? CommandInboundRotateResult : A extends { action: "inbound.delete" } ? CommandInboundDeleteResult : A extends { action: "issueSync.connect" } ? CommandIssueSyncConnectResult : A extends { action: "issueSync.disconnect" } ? CommandIssueSyncDisconnectResult : A extends { action: "issueSync.map" } ? CommandIssueSyncMapResult : A extends { action: "issueSync.unmap" } ? CommandIssueSyncUnmapResult : A extends { action: "calendarSync.map" } ? CommandCalendarSyncMapResult : A extends { action: "calendarSync.unmap" } ? CommandCalendarSyncUnmapResult : A extends { action: "calendarSync.disconnect" } ? CommandCalendarSyncDisconnectResult : A extends { action: "meeting.note" } ? CommandMeetingNoteResult : A extends { action: "notification.weekly" } ? CommandNotificationWeeklyResult : A extends { action: "shortcuts.save" } ? CommandShortcutsSaveResult : A extends { action: "home.save" } ? CommandHomeSaveResult : A extends { action: "chat.channel.create" } ? CommandChatChannelCreateResult : A extends { action: "chat.channel.update" } ? CommandChatChannelUpdateResult : A extends { action: "chat.channel.join" } ? CommandChatChannelJoinResult : A extends { action: "chat.channel.admins" } ? CommandChatChannelAdminsResult : A extends { action: "chat.dm.open" } ? CommandChatDmOpenResult : A extends { action: "chat.send" } ? CommandChatSendResult : A extends { action: "chat.edit" } ? CommandChatEditResult : A extends { action: "chat.delete" } ? CommandChatDeleteResult : A extends { action: "chat.react" } ? CommandChatReactResult : A extends { action: "chat.read" } ? CommandChatReadResult : A extends { action: "chat.notify" } ? CommandChatNotifyResult : A extends { action: "chat.toTask" } ? CommandChatToTaskResult : A extends { action: "chat.retention" } ? CommandChatRetentionResult : A extends { action: "chat.pin" } ? CommandChatPinResult : A extends { action: "chat.schedule" } ? CommandChatScheduleResult : A extends { action: "chat.schedule.cancel" } ? CommandChatScheduleCancelResult : A extends { action: "chat.remind" } ? CommandChatRemindResult : A extends { action: "chat.receipts" } ? CommandChatReceiptsResult : A extends { action: "scheduling.create" } ? CommandSchedulingCreateResult : A extends { action: "scheduling.update" } ? CommandSchedulingUpdateResult : A extends { action: "scheduling.cancel" } ? CommandSchedulingCancelResult : A extends { action: "scheduling.respond" } ? CommandSchedulingRespondResult : A extends { action: "scheduling.vote" } ? CommandSchedulingVoteResult : A extends { action: "scheduling.decide" } ? CommandSchedulingDecideResult : A extends { action: "scheduling.minutes" } ? CommandSchedulingMinutesResult : A extends { action: "scheduling.actions" } ? CommandSchedulingActionsResult : A extends { action: "scheduling.guestLink" } ? CommandSchedulingGuestLinkResult : A extends { action: "scheduling.guest" } ? CommandSchedulingGuestResult : A extends { action: "scheduling.freebusy" } ? CommandSchedulingFreebusyResult : A extends { action: "chat.status" } ? CommandChatStatusResult : A extends { action: "chat.dnd" } ? CommandChatDndResult : A extends { action: "chat.quiet" } ? CommandChatQuietResult : A extends { action: "chat.typing" } ? CommandChatTypingResult : A extends { action: "chat.showTyping" } ? CommandChatShowTypingResult : A extends { action: "chat.webhook.create" } ? CommandChatWebhookCreateResult : A extends { action: "chat.webhook.regenerate" } ? CommandChatWebhookRegenerateResult : A extends { action: "chat.webhook.revoke" } ? CommandChatWebhookRevokeResult : CommandResult;
 
 // ---- Client ----
 
@@ -6827,6 +6897,62 @@ export class FlowplanClient {
   /** Your chat messages sent later — Your messages waiting in a conversation (`chat.schedule`), the next first. Answered with `Cache-Control: no-store`. (GET /api/chat/scheduled) */
   async chatScheduled(query: { channel: string }, options?: RequestOptions): Promise<Record<string, unknown>> {
     return this.json<Record<string, unknown>>("GET", `/api/chat/scheduled`, { query }, options);
+  }
+
+  /** Meeting rooms a workspace may book — Since 0.16.0. Name, capacity, equipment, building and floor. Full members only. Answered with `Cache-Control: no-store`. (GET /api/rooms) */
+  async rooms(query: { workspace: string }, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("GET", `/api/rooms`, { query }, options);
+  }
+
+  /** When the rooms are taken — Since 0.16.0. Taken times (epoch ms) per room, never who has it or what for; at most two days. Answered with `Cache-Control: no-store`. (GET /api/rooms/day) */
+  async roomDay(query: { workspace: string; from: number; to: number }, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("GET", `/api/rooms/day`, { query }, options);
+  }
+
+  /** Which rooms are free for an event — Since 0.16.0. Changes nothing. For times (`start` local, `timeZone`, `duration` minutes, optional `rule`; `meetingId`: that meeting's own times do not count) or a calendar's record (`pageId`, `rowId`, `viewId`, `timeZone`). Per room `times`, how many are `taken` within a year, and the first taken blocks. (POST /api/rooms/available) */
+  async roomsAvailable(body: {
+    workspaceId: string;
+    timeZone: string;
+    start?: string;
+    duration?: number;
+    rule?: Record<string, unknown> | null;
+    meetingId?: string;
+    pageId?: string;
+    rowId?: string;
+    viewId?: string;
+  }, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/rooms/available`, { json: body }, options);
+  }
+
+  /** The meeting room of a calendar's record — Since 0.16.0. `room` or null; `meetingId` when the record belongs to a scheduled meeting, whose room it shows. Answered with `Cache-Control: no-store`. (GET /api/rooms/booking) */
+  async recordRoom(query: { page: string; row: string }, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("GET", `/api/rooms/booking`, { query }, options);
+  }
+
+  /** Book a meeting room for a calendar's record — Since 0.16.0. `room: null` gives it back. The booking follows the record's date, repeating entries included. 409 `conflict` when somebody else has the room then; `skipTaken` books a series' free times only. `show`: title and organizer on the room's display, only the organizer may switch it on. (POST /api/rooms/booking) */
+  async bookRecordRoom(body: {
+    pageId: string;
+    rowId: string;
+    viewId?: string | null;
+    timeZone: string;
+    room: {
+      id?: string;
+      show?: boolean;
+      skipTaken?: boolean;
+    } | null;
+  }, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/rooms/booking`, { json: body }, options);
+  }
+
+  /** Check in to a booked room — Since 0.16.0. `id`: `room.checkin.id` of the meeting or record, from 10 minutes before the start. 409 `not_now` otherwise. (POST /api/rooms/checkin) */
+  async roomCheckIn(body: {
+    id: string;
+  }, options?: RequestOptions): Promise<{
+    ok?: boolean;
+  }> {
+    return this.json<{
+    ok?: boolean;
+  }>("POST", `/api/rooms/checkin`, { json: body }, options);
   }
 
   /** Scheduled meetings of a workspace — The meetings you organise, are invited to or moderate, one item per occurrence in [`from`, `to`) (epoch ms, at most 400 days), and polls still running. Full members only. Answered with `Cache-Control: no-store`. (GET /api/scheduling/meetings) */
@@ -7292,7 +7418,7 @@ export class FlowplanClient {
   }>("GET", `/api/ai/quota`, {}, options);
   }
 
-  /** Your time format and the clock it resolves to — Since 0.15.1 (#1276). `clock`: your setting under Settings → Appearance & language → Time format (`auto`, `24` or `12`). `hours24`: the clock the server uses for you now – your setting; on `auto` the clock your devices last reported (PUT /api/me/device-clock), else the regional format of the request's Accept-Language, else what your language uses; `null` when none is known. With a personal API token, the session or an app's device token. Answered with `Cache-Control: no-store`. (GET /api/me/clock) */
+  /** Your time format and the clock it resolves to — Since 0.16.0 (#1276). `clock`: your setting under Settings → Appearance & language → Time format (`auto`, `24` or `12`). `hours24`: the clock the server uses for you now – your setting; on `auto` the clock your devices last reported (PUT /api/me/device-clock), else the regional format of the request's Accept-Language, else what your language uses; `null` when none is known. With a personal API token, the session or an app's device token. Answered with `Cache-Control: no-store`. (GET /api/me/clock) */
   async myClock(options?: RequestOptions): Promise<{
     clock: "auto" | "12" | "24";
     hours24: boolean | null;
@@ -7303,7 +7429,7 @@ export class FlowplanClient {
   }>("GET", `/api/me/clock`, {}, options);
   }
 
-  /** Report the clock of your device — Since 0.15.1 (#1276). `hours24`: whether the device shows times in 24 hours. The server keeps the last value reported per person and uses it on `auto` where no request says (push, e-mail, chat apps, Live Activities). The web app, the desktop app and the iPhone, iPad and Android app send it when it changes. With an app's device token, the session or a personal API token with write access. At most 30 per minute. (PUT /api/me/device-clock) */
+  /** Report the clock of your device — Since 0.16.0 (#1276). `hours24`: whether the device shows times in 24 hours. The server keeps the last value reported per person and uses it on `auto` where no request says (push, e-mail, chat apps, Live Activities). The web app, the desktop app and the iPhone, iPad and Android app send it when it changes. With an app's device token, the session or a personal API token with write access. At most 30 per minute. (PUT /api/me/device-clock) */
   async reportDeviceClock(body: {
     hours24: boolean;
   }, options?: RequestOptions): Promise<void> {
@@ -7888,7 +8014,7 @@ export class FlowplanClient {
   }>("GET", `/api/pages/${encodeURIComponent(pageId)}/rows/${encodeURIComponent(rowId)}/activity`, { query }, options);
   }
 
-  /** The SLA of a record — Since 0.15.1 (#1264). For whoever may read the record and the database's SLA property. `enabled`: the database tracks SLA; `tracked`: the record has a clock (records created before SLA was switched on have none). `state` (`ok`, `risk`, `missed`, `paused`, `met`; null without a target), `active` the target that counts now (`response` until the first response, then `resolution`), `left` its working time left in ms (negative: overdue by), `running` whether it counts down (not paused or finished), `due` the moment it runs out if nothing pauses it, the times the clock `startedAt`, was answered (`respondedAt`), resolved (`resolvedAt`) and is paused since (`pausedSince`), and per target (`targets.response`, `targets.resolution`) the `target` and `left` in ms and whether it is `done`, `met`, `missed` or at `risk`. (GET /api/pages/{pageId}/rows/{rowId}/sla) */
+  /** The SLA of a record — Since 0.16.0 (#1264). For whoever may read the record and the database's SLA property. `enabled`: the database tracks SLA; `tracked`: the record has a clock (records created before SLA was switched on have none). `state` (`ok`, `risk`, `missed`, `paused`, `met`; null without a target), `active` the target that counts now (`response` until the first response, then `resolution`), `left` its working time left in ms (negative: overdue by), `running` whether it counts down (not paused or finished), `due` the moment it runs out if nothing pauses it, the times the clock `startedAt`, was answered (`respondedAt`), resolved (`resolvedAt`) and is paused since (`pausedSince`), and per target (`targets.response`, `targets.resolution`) the `target` and `left` in ms and whether it is `done`, `met`, `missed` or at `risk`. (GET /api/pages/{pageId}/rows/{rowId}/sla) */
   async rowSla(pageId: string, rowId: string, options?: RequestOptions): Promise<{
     enabled: boolean;
     tracked?: boolean;
@@ -8610,7 +8736,7 @@ export class FlowplanClient {
     return this.request("POST", `/api/export/pdf-file`, { json: body }, options);
   }
 
-  /** Make a PDF and store it as a file — The PDF of POST /api/export/pdf-file – the same selection (`pageId`, `spaceId`, `children`, `rowId`, `rowIds`, `viewId`, `query`), print options (`print`) and PDF templates (`templateId`), with what you may read – stored in Flowplan instead of downloaded. `saveTo.pageId` with `saveTo.rowId`: into a Files property of that record (`saveTo.fieldId`, else the only Files property you may change; `replace: true` replaces its files instead of adding); `saveTo.pageId` alone: as a file block at the end of that document. Written as you, through the same checks as the app (row and property rights, locks, upload quota and your storage); encrypted spaces are refused. `fileName` names the file (`.pdf` is added); default: the title. Write tokens only. Send an `Idempotency-Key`: a retry stores nothing twice. The limits of the PDF export apply (413, 429 while two of your exports run, 503 when the server is busy). (POST /api/pdf-files) */
+  /** Make a PDF and store it as a file — The PDF of POST /api/export/pdf-file – the same selection (`pageId`, `spaceId`, `children`, `rowId`, `rowIds`, `viewId`, `query`), print options (`print`) and PDF templates (`templateId`), with what you may read – stored in K-Note instead of downloaded. `saveTo.pageId` with `saveTo.rowId`: into a Files property of that record (`saveTo.fieldId`, else the only Files property you may change; `replace: true` replaces its files instead of adding); `saveTo.pageId` alone: as a file block at the end of that document. Written as you, through the same checks as the app (row and property rights, locks, upload quota and your storage); encrypted spaces are refused. `fileName` names the file (`.pdf` is added); default: the title. Write tokens only. Send an `Idempotency-Key`: a retry stores nothing twice. The limits of the PDF export apply (413, 429 while two of your exports run, 503 when the server is busy). (POST /api/pdf-files) */
   async savePdfFile(body: {
     pageId?: string;
     spaceId?: string;
@@ -8660,7 +8786,7 @@ export class FlowplanClient {
   }>("POST", `/api/pdf-files`, { json: body, idempotent: true }, options);
   }
 
-  /** Preview a PDF template — Compiles a draft Typst source (`source`) with sample data made from the database's properties (or the workspace's), or with a real page (`pageId`) or record (`rowId`) read with your rights. Only for people who may change templates there (owners for the workspace, editors of the database). 20 seconds, 30 previews per minute. A source that does not compile answers 422 with `diagnostics`: line and column in the template, the message. (POST /api/pdf-templates/preview) */
+  /** Preview a PDF template — Compiles a draft Typst source (`source`) with sample data made from the database's properties (or the workspace's), or with a real page (`pageId`) or record (`rowId`) read with your rights. Only for people who may change templates there (owners for the workspace, editors of the database). 10 seconds, 30 previews per minute, one PDF at a time per person (a second one while yours is made or waiting answers 429). A source that does not compile answers 422 with `diagnostics`: line and column in the template, the message. (POST /api/pdf-templates/preview) */
   async pdfTemplatePreview(body: {
     workspaceId?: string;
     databaseId?: string | null;
@@ -8855,14 +8981,14 @@ export class FlowplanClient {
     return this.json<Record<string, unknown>>("POST", `/api/templates/import`, { form, idempotent: true }, options);
   }
 
-  /** What a marketplace package would carry — Defaults for the publish dialog (title, category, minVersion) and notes on what stays on this instance. Checked like building the package: own document and database templates (creator or owner), workflows (editors), own whiteboard templates, the appearance and the link rules (owners); never guests. 404 when the marketplace is switched off (`FLOWPLAN_MARKETPLACE_URL=off` or Administration). (GET /api/marketplace/draft) */
-  async marketplaceDraft(query: { kind: "document" | "database" | "workflow" | "whiteboard" | "appearance" | "link-rules"; workspace: string; id?: string }, options?: RequestOptions): Promise<Record<string, unknown>> {
+  /** What a marketplace package would carry — Defaults for the publish dialog (title, category, minVersion) and notes on what stays on this instance. Checked like building the package: own document and database templates (creator or owner), workflows (editors), own whiteboard templates, the appearance and the link rules (owners), Flowlets (whoever manages them); never guests. 404 when the marketplace is switched off (`FLOWPLAN_MARKETPLACE_URL=off` or Administration). (GET /api/marketplace/draft) */
+  async marketplaceDraft(query: { kind: "document" | "database" | "workflow" | "whiteboard" | "appearance" | "link-rules" | "theme" | "flowlet"; workspace: string; id?: string }, options?: RequestOptions): Promise<Record<string, unknown>> {
     return this.json<Record<string, unknown>>("GET", `/api/marketplace/draft`, { query }, options);
   }
 
   /** Build a marketplace package (.flowplan-template) — A ZIP in the `flowplan-marketplace-1` format: template.json, the kind's own exchange format under payload/ and up to four preview pictures (`preview`, PNG/JPEG/WebP, 1 MB each). Secrets, the instance address and names of people are never included. Nothing is sent anywhere – the browser hands the file to the marketplace. (POST /api/marketplace/package) */
   async marketplacePackage(form: {
-    kind: "document" | "database" | "workflow" | "whiteboard" | "appearance" | "link-rules";
+    kind: "document" | "database" | "workflow" | "whiteboard" | "appearance" | "link-rules" | "theme" | "flowlet";
     workspaceId: string;
     id?: string;
     meta: string;
@@ -8942,7 +9068,7 @@ export class FlowplanClient {
   }>("POST", `/api/marketplace/check`, { form }, options);
   }
 
-  /** Check or import a marketplace package — Every check runs again here (size ≤ 25 MB, ZIP safety, template.json, the kind's schema). `preview=1` only answers what would be created (for workflows: nodes, external hosts, AI and e-mail steps). Otherwise imported with the kind's own import: templates and whiteboard templates (editors; `spaceId`, `private`), a workflow as a paused draft on a new page (`spaceId` required, `parentId`), the appearance (replaces the current one) and link rules (owners). (POST /api/marketplace/import) */
+  /** Check or import a marketplace package — Every check runs again here (size ≤ 25 MB, ZIP safety, template.json, the kind's schema). `preview=1` only answers what would be created (for workflows: nodes, external hosts, AI and e-mail steps). Otherwise imported with the kind's own import: templates and whiteboard templates (editors; `spaceId`, `private`), a workflow as a paused draft on a new page (`spaceId` required, `parentId`), the appearance (replaces the current one) and link rules (owners). A Flowlet only with the marketplace's signature (`FLOWPLAN_MARKETPLACE_KEYS`): 403 without one that fits the files, address, version and publisher, 409 when that or a newer version is installed; answers `flowletId`, `updated` and `active` (an update waits for `flowlet.activate`). (POST /api/marketplace/import) */
   async marketplaceImport(form: {
     file: Blob;
     preview?: "1";
@@ -9052,7 +9178,7 @@ export class FlowplanClient {
   }>("POST", `/api/workflow-hooks/${encodeURIComponent(token)}`, { json: body }, options);
   }
 
-  /** Post to a chat channel through its incoming webhook (Slack-compatible) — Since 0.15.0 (#1234). External: the secret token of the webhook is the address; no bearer token, no session. The body is Slack's incoming-webhook payload – `application/json`, or `application/x-www-form-urlencoded` with the JSON in the field `payload` – at most 128 KB (413). `text` in Slack's mrkdwn (`*bold*`, `_italic_`, `~strike~`, `` `code` ``, ``` blocks, `<url|label>`, `<url>`, `:emoji:`); `blocks` as text (section, header, context, divider, rich_text – then `text` is only the notification's fallback); legacy `attachments` as cards (`fallback`, `pretext`, `author_name`, `title`, `title_link`, `text`, `color` – good, warning, danger or a hex colour –, `fields` with `title`/`value`/`short`, `footer`); `username` and `icon_emoji` instead of the webhook's name and symbol (`icon_url` is not shown). The author is the webhook, never a person: `<@U…>`, `<!channel>`, `<!here>` and Flowplan's own references stay plain text and notify nobody; links only to http(s) and mailto. 60 deliveries a minute and 1000 an hour per webhook (429 `rate_limited` with `Retry-After`). Answers plain text like Slack: `ok`; `invalid_payload` or `no_text` (400), `invalid_token` (403: unknown, regenerated or revoked), `no_service` (404: chat is off for the instance or the workspace, or not the app's own address – the address for public pages and custom domains take no deliveries), `channel_not_found` or `channel_is_archived` (404). (POST /api/chat/webhooks/{token}) */
+  /** Post to a chat channel through its incoming webhook (Slack-compatible) — Since 0.15.0 (#1234). External: the secret token of the webhook is the address; no bearer token, no session. The body is Slack's incoming-webhook payload – `application/json`, or `application/x-www-form-urlencoded` with the JSON in the field `payload` – at most 128 KB (413). `text` in Slack's mrkdwn (`*bold*`, `_italic_`, `~strike~`, `` `code` ``, ``` blocks, `<url|label>`, `<url>`, `:emoji:`); `blocks` as text (section, header, context, divider, rich_text – then `text` is only the notification's fallback); legacy `attachments` as cards (`fallback`, `pretext`, `author_name`, `title`, `title_link`, `text`, `color` – good, warning, danger or a hex colour –, `fields` with `title`/`value`/`short`, `footer`); `username` and `icon_emoji` instead of the webhook's name and symbol (`icon_url` is not shown). The author is the webhook, never a person: `<@U…>`, `<!channel>`, `<!here>` and K-Note's own references stay plain text and notify nobody; links only to http(s) and mailto. 60 deliveries a minute and 1000 an hour per webhook (429 `rate_limited` with `Retry-After`). Answers plain text like Slack: `ok`; `invalid_payload` or `no_text` (400), `invalid_token` (403: unknown, regenerated or revoked), `no_service` (404: chat is off for the instance or the workspace, or not the app's own address – the address for public pages and custom domains take no deliveries), `channel_not_found` or `channel_is_archived` (404). (POST /api/chat/webhooks/{token}) */
   async receiveChatWebhook(token: string, body: {
     text?: string;
     blocks?: Record<string, unknown>[];
@@ -9118,8 +9244,8 @@ export class FlowplanClient {
     return this.request("GET", `/api/calendar/${encodeURIComponent(token)}.ics`, {}, options);
   }
 
-  /** Block extensions of a workspace or of a page's workspace — With `workspace`: every member sees the enabled plugins, owners also switched-off ones. With `page`: the enabled plugins of that page's workspace. Each plugin with its blocks (absolute frame addresses), granted and requested permissions, frame size and settings. Changed with `plugin.update` and removed with `plugin.delete` via POST /api/command. (GET /api/plugins) */
-  async listPlugins(query?: { workspace?: string; page?: string }, options?: RequestOptions): Promise<{
+  /** Block extensions of a workspace or of a page's workspace — With `workspace`: every member sees the enabled plugins, owners also switched-off ones. With `page`: the enabled plugins of that page's workspace. With `home`: the Flowlets of that workspace's start page. Each plugin with its blocks (absolute frame addresses), granted and requested permissions, frame size and settings. Changed with `plugin.update` and removed with `plugin.delete` via POST /api/command. (GET /api/plugins) */
+  async listPlugins(query?: { workspace?: string; page?: string; home?: string }, options?: RequestOptions): Promise<{
     plugins: Record<string, unknown>[];
     canManage?: boolean;
   }> {
@@ -9157,18 +9283,79 @@ export class FlowplanClient {
   }>("POST", `/api/flowlets`, { form }, options);
   }
 
-  /** A Flowlet's record request — What a Flowlet's frame asks for through its block: `query`, `update` or `create` (never delete) in the database bound to a data source, with the caller's own rights and only the mapped properties. Needs the approved grant `records.read`, `records.update` or `records.create` of the active version. (POST /api/flowlets/records) */
-  async flowletRecords(body: {
+  /** Still pictures of a page's Flowlets — What published pages, exports and print show in place of each Flowlet's block: when it was taken and its HTML. For whoever may read the page (with `row`: the record). (GET /api/flowlets/snapshots) */
+  async flowletSnapshots(query: { page: string; row?: string }, options?: RequestOptions): Promise<{
+    snapshots?: Record<string, unknown>[];
+  }> {
+    return this.json<{
+    snapshots?: Record<string, unknown>[];
+  }>("GET", `/api/flowlets/snapshots`, { query }, options);
+  }
+
+  /** Store or remove the still picture of a Flowlet's block — In the browser only (API tokens are refused), by someone who may edit the page, after the notice that visitors will see it. Needs the approved grant `snapshot`. `snapshot`: `{ parts: [...] }` of at most 100 KB (`text`, `heading`, `list`, `table`, `bars`, `image` as a PNG, JPEG or WebP data URI), or null to remove it. (POST /api/flowlets/snapshot) */
+  async saveFlowletSnapshot(body: {
     pluginId: string;
     pageId: string;
+    rowId?: string;
+    blockId: string;
+    blockType: string;
+    snapshot: Record<string, unknown> | null;
+  }, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/flowlets/snapshot`, { json: body }, options);
+  }
+
+  /** A Flowlet's record request — What a Flowlet's frame asks for through its block: `query`, `update` or `create` (never delete) in the database bound to a data source, with the caller's own rights and only the mapped properties. Needs the approved grant `records.read`, `records.update` or `records.create` of the active version. Host: `pageId`, or `workspaceId` on the start page. A binding with a `view` applies its filter and sort; `view` in a query is what the reader searches and filters by in that view (`search`, `searchIn`, `filters`). (POST /api/flowlets/records) */
+  async flowletRecords(body: {
+    pluginId: string;
+    pageId?: string;
+    workspaceId?: string;
     source: string;
     binding: Record<string, unknown>;
     op: "query" | "update" | "create";
     query?: Record<string, unknown>;
+    view?: Record<string, unknown>;
     recordId?: string;
     values?: Record<string, unknown>;
   }, options?: RequestOptions): Promise<Record<string, unknown>> {
     return this.json<Record<string, unknown>>("POST", `/api/flowlets/records`, { json: body }, options);
+  }
+
+  /** Report a Flowlet's event to workflows — What a Flowlet's frame sends with `flowlet.emit`: an event its manifest declares, with values of the declared types (at most 10 KB). Starts the active workflows with the trigger `trigger.flowlet.event` on it. Needs the approved grant `workflow.trigger` of the active version and edit rights on the host page (`pageId`) or, on the start page, in the workspace (`workspaceId`); never guests or encrypted spaces. At most 10 per minute, person, Flowlet and page. (POST /api/flowlets/events) */
+  async flowletEvent(body: {
+    pluginId: string;
+    pageId?: string;
+    workspaceId?: string;
+    event: string;
+    values?: Record<string, unknown>;
+  }, options?: RequestOptions): Promise<{
+    ok: boolean;
+  }> {
+    return this.json<{
+    ok: boolean;
+  }>("POST", `/api/flowlets/events`, { json: body }, options);
+  }
+
+  /** Live messages of a Flowlet's block — Since 0.16.0. Only signed in in the browser (API tokens are refused with 403). `join` and `leave` say that a frame shows the block `block` of the page, `send` passes `data` (at most 2 KB of JSON, 10 per second) to the others who have the same block open and may read the page. Nothing is stored. Needs the approved grant `live`; not in end-to-end encrypted spaces. (POST /api/flowlets/live) */
+  async flowletLive(body: {
+    op: "join" | "send" | "leave";
+    pluginId: string;
+    pageId: string;
+    /** The record whose content holds the block; only people who may read the record are let in */
+    rowId?: string;
+    block: string;
+    /** A random id of the frame, 22 to 64 characters */
+    client: string;
+    data?: unknown;
+  }, options?: RequestOptions): Promise<{
+    ok?: boolean;
+    /** `join`: the id the others see as the sender */
+    id?: string;
+  }> {
+    return this.json<{
+    ok?: boolean;
+    /** `join`: the id the others see as the sender */
+    id?: string;
+  }>("POST", `/api/flowlets/live`, { json: body }, options);
   }
 
   /** Records of a database a plugin was granted — What a plugin frame's `query` message returns: at most `limit` (default 50, max 200) records with the caller's own rights – hidden records and properties stay hidden. (GET /api/plugins/{pluginId}/query) */
@@ -9220,6 +9407,154 @@ export class FlowplanClient {
     action: string;
     [key: string]: unknown;
   }>("POST", `/api/mobile/widgets/action`, { json: body, idempotent: true }, options);
+  }
+
+  /** Issue a token for a watch — Since 0.16.0. From the phone app (session or device token). Shown once; reaches only the watch endpoints; ends with the phone's session, on revocation or after 90 idle days. 10 watches per account, 10 requests per hour. (POST /api/watch/token) */
+  async watchTokenCreate(body: {
+    watchId: string;
+    name?: string;
+    model?: string;
+    platform?: "watchos" | "wearos";
+    appVersion?: string;
+    /** base64url of SHA-256 of the watch's confirmation secret (approving workflow approvals) */
+    approvalKey?: string | null;
+  }, options?: RequestOptions): Promise<{
+    id: string;
+    token: string;
+    scopes: string[];
+    approvals?: boolean;
+    createdAt?: number;
+  }> {
+    return this.json<{
+    id: string;
+    token: string;
+    scopes: string[];
+    approvals?: boolean;
+    createdAt?: number;
+  }>("POST", `/api/watch/token`, { json: body }, options);
+  }
+
+  /** Sign a watch out — Since 0.16.0. The watch itself, or the phone with `id`. (DELETE /api/watch/token) */
+  async watchTokenRevoke(query?: { id?: string }, options?: RequestOptions): Promise<{
+    ok: boolean;
+    removed?: boolean;
+  }> {
+    return this.json<{
+    ok: boolean;
+    removed?: boolean;
+  }>("DELETE", `/api/watch/token`, { query }, options);
+  }
+
+  /** The person's watches — Since 0.16.0. (GET /api/watch/devices) */
+  async watchDevices(options?: RequestOptions): Promise<{
+    watches: Record<string, unknown>[];
+  }> {
+    return this.json<{
+    watches: Record<string, unknown>[];
+  }>("GET", `/api/watch/devices`, {}, options);
+  }
+
+  /** The quick actions pinned for the watch — Since 0.16.0. (GET /api/watch/pins) */
+  async watchPins(options?: RequestOptions): Promise<{
+    pins: Record<string, unknown>[];
+  }> {
+    return this.json<{
+    pins: Record<string, unknown>[];
+  }>("GET", `/api/watch/pins`, {}, options);
+  }
+
+  /** Pin a database property for the watch — Since 0.16.0. A record's property (`rowId`), a view's first 8 records (`viewId`) or a habit database (`kind: "habits"`); checkbox, select, number or text the person may change. At most 20. (POST /api/watch/pins) */
+  async watchPinCreate(body: {
+    kind?: "field" | "view" | "habits";
+    pageId: string;
+    rowId?: string;
+    viewId?: string;
+    fieldId?: string;
+    label?: string;
+  }, options?: RequestOptions): Promise<{
+    pin: Record<string, unknown>;
+  }> {
+    return this.json<{
+    pin: Record<string, unknown>;
+  }>("POST", `/api/watch/pins`, { json: body }, options);
+  }
+
+  /** Remove a pinned quick action — Since 0.16.0. (DELETE /api/watch/pins) */
+  async watchPinRemove(query: { id: string }, options?: RequestOptions): Promise<{
+    ok: boolean;
+    removed?: boolean;
+  }> {
+    return this.json<{
+    ok: boolean;
+    removed?: boolean;
+  }>("DELETE", `/api/watch/pins`, { query }, options);
+  }
+
+  /** Everything the watch shows — Since 0.16.0. Tasks, events, timer, focus, unread chat and mentions, approvals, journal, habits and quick actions the person may see; end-to-end encrypted spaces left out. `ETag`/304. 60 per minute. (GET /api/watch/snapshot) */
+  async watchSnapshot(query?: { today?: string; zone?: string; lang?: string }, options?: RequestOptions): Promise<{
+    version: number;
+    at: number;
+    today: string;
+    tasks: Record<string, unknown>;
+    agenda?: Record<string, unknown>[];
+    chat?: Record<string, unknown>;
+    quick?: Record<string, unknown>[];
+    [key: string]: unknown;
+  }> {
+    return this.json<{
+    version: number;
+    at: number;
+    today: string;
+    tasks: Record<string, unknown>;
+    agenda?: Record<string, unknown>[];
+    chat?: Record<string, unknown>;
+    quick?: Record<string, unknown>[];
+    [key: string]: unknown;
+  }>("GET", `/api/watch/snapshot`, { query }, options);
+  }
+
+  /** What the watch does, as a batch — Since 0.16.0. Up to 25 actions with a `clientId` each, run on their own with the person's rights; one result per action. A repeated `clientId` (7 days) answers the stored result with `replayed: true`, another action under it 422. 30 per minute. (POST /api/watch/actions) */
+  async watchActions(body: {
+    today?: string;
+    zone?: string;
+    actions: ({
+      clientId: string;
+      type: "task.done" | "task.postpone" | "capture" | "timer.start" | "timer.stop" | "focus.start" | "focus.stop" | "chat.reply" | "mention.reply" | "mention.read" | "approval.answer" | "journal.answer" | "habit.tick" | "quick.set";
+      [key: string]: unknown;
+    })[];
+  }, options?: RequestOptions): Promise<{
+    results: {
+      clientId: string;
+      type: string;
+      ok: boolean;
+      replayed?: boolean;
+      status?: number;
+      error?: string;
+      [key: string]: unknown;
+    }[];
+  }> {
+    return this.json<{
+    results: {
+      clientId: string;
+      type: string;
+      ok: boolean;
+      replayed?: boolean;
+      status?: number;
+      error?: string;
+      [key: string]: unknown;
+    }[];
+  }>("POST", `/api/watch/actions`, { json: body }, options);
+  }
+
+  /** Upload a voice note before its capture — Since 0.16.0. One audio `file` (25 MB); its `audioId` goes into a `capture` action within a day. (POST /api/watch/audio) */
+  async watchAudio(form: {
+    file: Blob;
+  }, options?: RequestOptions): Promise<{
+    audioId: string;
+  }> {
+    return this.json<{
+    audioId: string;
+  }>("POST", `/api/watch/audio`, { form }, options);
   }
 
   /** Pages to open from Siri and Shortcuts — At most 20 readable pages across the person's workspaces: whose title contains `q`, the ones listed in `ids`, or – without either – favorites and recently opened pages. Nothing of end-to-end encrypted spaces. 60 requests per person and minute. Answered with `Cache-Control: no-store`. (GET /api/mobile/intents/pages) */
@@ -9646,7 +9981,77 @@ export class FlowplanClient {
   }>("POST", `/api/workflow-approvals/${encodeURIComponent(approvalId)}`, { json: body }, options);
   }
 
-  /** Bring a calendar of a phone or Mac into a database — Since 0.15.1. For the apps (device token `fpd_…`) and the desktop app (its session); a write token works too. One calendar of one device per request with the events of `range` (at most 5000; split a longer list by range). The first sync of a device and calendar makes the calendar database "<title> (<deviceName>)" in the caller's first private space of the workspace; later ones update its records by `uid` and remove those whose uid is missing – only those that start within `range` (split a long list into adjacent parts `[start, end)`, each with the events starting in it). The device keeps title, date, end, location, notes and URL of those records (read-only in Flowplan, 409 on a change). 410 once the calendar was disconnected in Flowplan or its database deleted, until a request with `restart: true` connects it again (a new database). 60 requests per person and minute, 1200 per hour; the body at most 12 MB. (POST /api/device-calendars/sync) */
+  /** Ask for a pairing code — Since 0.16.0. 403 `displays_off` while displays are switched off; 10 per address and hour. (POST /api/display/pair) */
+  async displayPair(body: Record<string, unknown>, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/display/pair`, { json: body }, options);
+  }
+
+  /** Wait for the token (POST /api/display/pair/poll) */
+  async displayPairPoll(body: Record<string, unknown>, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/display/pair/poll`, { json: body }, options);
+  }
+
+  /** The display signs itself out (DELETE /api/display/token) */
+  async displaySignOut(options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("DELETE", `/api/display/token`, {}, options);
+  }
+
+  /** What the display shows now — Since 0.16.0. `ETag`/304. (GET /api/display/state) */
+  async displayState(options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("GET", `/api/display/state`, {}, options);
+  }
+
+  /** Server-sent events: read again (GET /api/display/events) */
+  async displayEvents(options?: RequestOptions): Promise<Response> {
+    return this.request("GET", `/api/display/events`, {}, options);
+  }
+
+  /** A sign of life, once a minute (POST /api/display/heartbeat) */
+  async displayHeartbeat(body: Record<string, unknown>, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/display/heartbeat`, { json: body }, options);
+  }
+
+  /** The render model of a playlist item (GET /api/display/content/{id}) */
+  async displayContent(id: string, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("GET", `/api/display/content/${encodeURIComponent(id)}`, {}, options);
+  }
+
+  /** A picture a model names (GET /api/display/media/{id}) */
+  async displayMedia(id: string, query?: { w?: 480 | 960 | 1920 | 3840 }, options?: RequestOptions): Promise<Response> {
+    return this.request("GET", `/api/display/media/${encodeURIComponent(id)}`, { query }, options);
+  }
+
+  /** Book, check in, extend or end — Needs an `Idempotency-Key`. 409 carries the fresh `state`. (POST /api/display/room/{action}) */
+  async displayRoomAction(action: string, body: Record<string, unknown>, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/display/room/${encodeURIComponent(action)}`, { json: body, idempotent: true }, options);
+  }
+
+  /** The room in its booking's call — `join` answers with a media token (428 `consent` while the call is recorded), `token` with a new one; `alive` every 15 s (410 `ended`: leave). (POST /api/display/call/{action}) */
+  async displayCall(action: string, body: Record<string, unknown>, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/display/call/${encodeURIComponent(action)}`, { json: body }, options);
+  }
+
+  /** End the laptop screen on the display (POST /api/display/share/stop) */
+  async displayShareStop(body: Record<string, unknown>, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/display/share/stop`, { json: body }, options);
+  }
+
+  /** A slide of the running presentation — Since 0.16.0. `ETag`/304; 410 `ended`. (GET /api/display/present/{id}/slides/{index}) */
+  async displaySlide(id: string, index: string, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("GET", `/api/display/present/${encodeURIComponent(id)}/slides/${encodeURIComponent(index)}`, {}, options);
+  }
+
+  /** Go to a slide from the display's remote (POST /api/display/present/{id}) */
+  async displayPresentMove(id: string, body: Record<string, unknown>, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/api/display/present/${encodeURIComponent(id)}`, { json: body }, options);
+  }
+
+  /** Live notes of the running booking — Since 0.16.0. `ETag`/304; 404 `no_notes`. Never the transcript. (GET /api/display/notes) */
+  async displayNotes(options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("GET", `/api/display/notes`, {}, options);
+  }
+
+  /** Bring a calendar of a phone or Mac into a database — Since 0.16.0. For the apps (device token `fpd_…`) and the desktop app (its session); a write token works too. One calendar of one device per request with the events of `range` (at most 5000; split a longer list by range). The first sync of a device and calendar makes the calendar database "<title> (<deviceName>)" in the caller's first private space of the workspace; later ones update its records by `uid` and remove those whose uid is missing – only those that start within `range` (split a long list into adjacent parts `[start, end)`, each with the events starting in it). The device keeps title, date, end, location, notes and URL of those records (read-only in K-Note, 409 on a change). 410 once the calendar was disconnected in K-Note or its database deleted, until a request with `restart: true` connects it again (a new database). 60 requests per person and minute, 1200 per hour; the body at most 12 MB. (POST /api/device-calendars/sync) */
   async deviceCalendarSync(body: {
     workspaceId: string;
     source: {
@@ -9701,7 +10106,7 @@ export class FlowplanClient {
   }>("POST", `/api/device-calendars/sync`, { json: body }, options);
   }
 
-  /** The caller's device calendars — Since 0.15.1. Every calendar of the caller's devices that is brought into a database, with the last sync and the number of events. Answered with `Cache-Control: no-store`. (GET /api/device-calendars) */
+  /** The caller's device calendars — Since 0.16.0. Every calendar of the caller's devices that is brought into a database, with the last sync and the number of events. Answered with `Cache-Control: no-store`. (GET /api/device-calendars) */
   async deviceCalendarLinks(options?: RequestOptions): Promise<({
     deviceId: string;
     deviceName: string;
@@ -9734,7 +10139,7 @@ export class FlowplanClient {
   })[]>("GET", `/api/device-calendars`, {}, options);
   }
 
-  /** Disconnect a device calendar — Since 0.15.1. The database stays, as a normal database (its records become editable); further syncs of that calendar answer 410 until the app connects it again. `POST /api/device-calendars/unlink` does the same. (DELETE /api/device-calendars) */
+  /** Disconnect a device calendar — Since 0.16.0. The database stays, as a normal database (its records become editable); further syncs of that calendar answer 410 until the app connects it again. `POST /api/device-calendars/unlink` does the same. (DELETE /api/device-calendars) */
   async deviceCalendarUnlink(body: {
     deviceId: string;
     calendarId: string;
@@ -9750,7 +10155,7 @@ export class FlowplanClient {
   }>("DELETE", `/api/device-calendars`, { json: body }, options);
   }
 
-  /** Disconnect a device calendar (POST) — Since 0.15.1. The same as `DELETE /api/device-calendars`. (POST /api/device-calendars/unlink) */
+  /** Disconnect a device calendar (POST) — Since 0.16.0. The same as `DELETE /api/device-calendars`. (POST /api/device-calendars/unlink) */
   async deviceCalendarUnlinkPost(body: {
     deviceId: string;
     calendarId: string;

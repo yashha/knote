@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutSync, useSubscription } from "@/modules/ui/ui/effects";
+import { useSubscription } from "@/modules/ui/ui/effects";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { useId, useRef, useState, type ClipboardEvent  } from "react";
@@ -11,7 +11,7 @@ import {
 } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
 import { FlowCodeBlock } from "@/modules/document-model/code-block";
-import { MAX_HIGHLIGHT_LENGTH } from "@/modules/documents/code-highlight";
+import { MAX_HIGHLIGHT_LENGTH } from "@/modules/document-model/code-highlight";
 import { codeHighlightPlugin } from "@/modules/documents/code-highlight-plugin";
 import { codeLinesPlugin } from "@/modules/documents/code-lines-plugin";
 import { isPlainLanguage, languageLabel, rememberLanguage } from "@/modules/document-model/code-languages";
@@ -145,17 +145,26 @@ function CodeView({ node, editor, updateAttributes, getPos }: NodeViewProps) {
   }, [kind, text, view]);
 
   // The fade at the bottom of a collapsed block goes once it is scrolled to
-  // the end.
+  // the end. Looked at once the block comes into view, after the browser
+  // laid the page out (#1418): read while mounting, every collapsed block
+  // of a long page laid the whole page out once more.
   const wrapper = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(false);
   const collapsedText = collapsed ? text : null;
-  useLayoutSync(() => {
+  useSubscription(() => {
     const pre = wrapper.current?.querySelector("pre");
-    if (!pre || collapsedText === null) return;
+    if (!pre || collapsedText === null) return () => {};
     const check = () => setAtEnd(pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4);
-    check();
+    let frame = 0;
+    const seen = globalThis.IntersectionObserver ? new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && check()) : null;
+    if (seen) seen.observe(pre);
+    else frame = requestAnimationFrame(check);
     pre.addEventListener("scroll", check, { passive: true });
-    return () => pre.removeEventListener("scroll", check);
+    return () => {
+      seen?.disconnect();
+      cancelAnimationFrame(frame);
+      pre.removeEventListener("scroll", check);
+    };
   }, [collapsedText]);
 
   const digits = String(first + Math.max(0, lines - 1)).length;

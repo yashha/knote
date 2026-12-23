@@ -75,8 +75,39 @@ The AI returns a short **summary**, the **key points** and the **open tasks** �
 
 Long pages are read in parts: each part is summarised, then the parts are merged (in smaller parts with local AI). Very long content is cut after twelve parts, and the panel says so. Records you may not see or that are closed to the AI are left out.
 
+## AI for pictures {since=0.16.1}
+
+The AI reads a picture and gives you its text or does what you ask with it, e.g. "Recreate this sketch as a diagram". It needs a model that understands images; without one, Flowplan says so.
+
+| Where | How to open it | Where the result goes |
+| --- | --- | --- |
+| Image in a document | the image's **…** → **Use AI on this …** | below the image |
+| [Notebook](/notebook-tools#converting-handwriting-to-text) or drawing block | select with the lasso → **Use AI on this** | next to the selection; from a drawing block also below the drawing |
+| [Whiteboard](/whiteboard-collaboration#ai-on-the-whiteboard) | select elements → **Use AI on this** | next to the selection |
+
+1. Choose **Recognise text** or **Own instruction** and write what the AI should do.
+2. The answer appears in the dialog. Check and correct it there.
+3. Only the insert button puts it into the page – one ++⌘ Z++ takes it back. **Copy** leaves the page as it is.
+
+If you ask for a diagram, you get [Mermaid](/documents) source with a preview: a diagram block in documents, a picture on notebook sheets, editable shapes on whiteboards. If the diagram cannot be drawn, the dialog says why; correct the source or choose **Try again**. draw.io files are not created.
+
+- Only for people who may edit the page – not on locked pages, in journals with a PIN, in end-to-end encrypted spaces or on pages closed to the AI. Each question counts towards your [AI quota](/ai-quotas).
+- Your browser sends the picture as you see it (cropped, scaled down, without the photo's location data). A picture from another website must be uploaded first if that website does not allow reading it.
+- Administrators and everyone can switch **AI for pictures** off under **Settings → AI**. As long as it was never set, it follows **Handwriting to text**.
+
 ### Where your data goes
 
 Every AI panel names the provider at the bottom, e.g. "Ollama · llama3.1 · local" or "… · Data goes to api.openai.com". With local AI the text stays on your server; otherwise the selected text, your instruction and – with **Page as context** and summaries – the page content go to that provider. Flowplan loads page and database content itself on the server and first checks that the AI may read it.
 
+{since=0.16.0} [Custom instructions](#custom-instructions) go with every request.
+
 On pages the AI may not read, every AI entry is greyed out with the hint "The AI has no access to this page" – also for selected text. The server refuses such requests as well.
+
+## Custom instructions {since=0.16.0}
+
+Plain text (at most 4000 characters), e.g. about language, spelling or tone, that Flowplan sends with every AI request through the server – for a local model that otherwise drifts into another variant of a language, e.g. "Always write European Portuguese ("ficheiro", not "arquivo")". It applies to every feature through the server: writing assistant, free writing, summaries, Ask AI, AI actions, AI properties, whiteboard and AI steps in workflows.
+
+- **For everyone:** administrators enter them under **Settings → Instance → AI → Custom instructions**, preset with `FLOWPLAN_AI_INSTRUCTIONS` or `FLOWPLAN_AI_INSTRUCTIONS_FILE` ([environment variables](/configuration-ai-push#ai)). They only go to the instance provider, not to people's own providers.
+- **For you:** **Settings → AI → My instructions**, with any provider you use – the instance's and your own alike.
+
+Both sit in a delimited block **after** Flowplan's own instructions, the administration's first, then yours. They adjust style and language but do not lift the [protection rules](/ai#protection-against-prompt-injection): material stays data, answers stay proposals. [On-device AI](/ai#on-device-ai-apple) does not get them; its instructions are built in the app.

@@ -190,6 +190,7 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // instance 972.6, monitoring 991.2, push status 981.7 KB; in Japanese
 // document 1907.5, database 1575.2, workflow 1556.0, home 1342.7, settings
 // 1485.6, settings section 1577.6 KB.
+// 2026-12-21: main had grown to 1516.0 of 1516 KB on a document. The journal views (overview, day bar, PIN lock with its passkey code), the inbox screen, the shortcut overlay and the command palette left the workspace shell; each loads when it opens (modules/app-shell/ui/workspace-app.tsx), the palette with its first opening, keeping a wish to open until its handle attaches. Measured: document 1460.3, database 1122.2, workflow 1172.4, home 907.1, settings 943.3, settings section 1035.7 KB (main: 1516.0, 1177.9, 1227.8, 963.8, 998.8, 1082.0 KB). The measured values stay, so the shell has room again.
 // 2026-12-05: the budgets became measured value + 2 % (JS_HEADROOM, see the
 // header) instead of a hand-set value 0-1 KB above the measurement, which
 // turned CI red with every feature: measured login/register 255.1, document
@@ -229,6 +230,9 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // 1446.7, instance 1379.6, monitoring 1413.6, push status 1398.4 KB; in
 // Japanese document 2311.2, database 2097.8, workflow 2021.1, home 1761.5,
 // settings 1952.6, settings section 2020.2 KB.
+// The mark the app sets when it loads code ahead while idle (modules/app-shell/ui/
+// workspace-app.tsx EDITOR_IDLE_MARK).
+const IDLE_PRELOAD_MARK = "flowplan:editor-idle-preload";
 const PAGES = [
   { path: "/login", measuredKb: 293.0 },
   // The sign-in page in Japanese, the default language: the shell, the
@@ -370,7 +374,11 @@ async function checkPage(browser, base, path, vp, options = {}) {
   page.on("requestfinished", (request) => {
     // Scripts, and the catalogue parts screens fetch (/i18n/<code>/<part>.json).
     if (request.resourceType() === "script" || new URL(request.url()).pathname.startsWith("/i18n/"))
-      sizes.push(gzipSize(request).catch(() => request.sizes().then((s) => s.responseBodySize)));
+      sizes.push(
+        gzipSize(request)
+          .catch(() => request.sizes().then((s) => s.responseBodySize))
+          .then((size) => ({ url: request.url(), size })),
+      );
   });
   const response = await page.goto(base + path, { waitUntil: "load" });
   await Promise.allSettled([page.waitForLoadState("networkidle", { timeout: 15000 })]);
@@ -378,7 +386,19 @@ async function checkPage(browser, base, path, vp, options = {}) {
   // Paint once more before reading LCP.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const lcp = await page.evaluate(() => window.__qualityLcp);
-  const jsBytes = (await Promise.all(sizes)).reduce((a, b) => a + b, 0);
+  // Code loaded ahead while the page is idle (the editor on the start page,
+  // modules/app-shell/ui/workspace-app.tsx EDITOR_IDLE_MARK) is not the page's own.
+  const ahead = new Set(
+    await page.evaluate((mark) => {
+      const at = performance.getEntriesByName(mark)[0]?.startTime;
+      if (at === undefined) return [];
+      return performance
+        .getEntriesByType("resource")
+        .filter((entry) => entry.startTime >= at)
+        .map((entry) => entry.name);
+    }, IDLE_PRELOAD_MARK),
+  );
+  const jsBytes = (await Promise.all(sizes)).filter((s) => !ahead.has(s.url)).reduce((a, b) => a + b.size, 0);
 
   const overflow = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;

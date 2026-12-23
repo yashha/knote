@@ -251,7 +251,7 @@ export type AnkiPlan = {
 // The masks of an Image Occlusion note (modules/document-model/study-occlusion.ts) on its
 // first picture: from the field with "image-occlusion:" shapes, pixels of
 // older Anki versions turned into proportions with the picture's size.
-const FIRST_IMAGE = /<img\b[^>]*\bsrc="([^"]*)"/i;
+const FIRST_IMAGE = /<img\b[^<>]*\bsrc="([^"]*)"/i;
 function noteOcclusion(note: AnkiNote, pkg: AnkiPackage) {
   const field = note.fields.find((f) => f.includes("image-occlusion:"));
   if (!field) return null;
@@ -411,7 +411,7 @@ export function planAnki(pkg: AnkiPackage, options: AnkiOptions, title: string, 
     const reversed = basics.filter((r) => r.mapping.reverse).length;
     const reverse = reversed > 0 && reversed * 2 >= basics.length;
     if (reversed > 0 && reversed < basics.length)
-      warnings.push(`„${deckName}“: Notizen mit und ohne Rückwärtskarte – die Rückwärtskarte gilt in Flowplan für den ganzen Stapel (${reverse ? "an" : "aus"}).`);
+      warnings.push(`„${deckName}“: Notizen mit und ohne Rückwärtskarte – die Rückwärtskarte gilt in K-Note für den ganzen Stapel (${reverse ? "an" : "aus"}).`);
     const hints = roleSides.some((r) => r.sides.hint.length),
       extras = roleSides.some((r) => r.sides.extra.length);
     const tags = [...new Set(group.notes.flatMap((n) => n.tags))];

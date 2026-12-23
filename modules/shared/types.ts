@@ -197,7 +197,10 @@ export type View = {
     | "feed"
     | "sprint"
     | "study"
-    | "checklist";
+    | "checklist"
+    | "flowlet";
+  // A Flowlet's block (#1318, modules/shared/flowlet-surfaces.ts).
+  flowlet?: import("@/modules/shared/flowlet-surfaces").FlowletPlacement;
   study?: import("@/modules/shared/study-schema").StudyViewConfig;
   // "Checkliste" (#1050, modules/database-model/checklist-view.ts).
   checklist?: import("@/modules/shared/checklist-schema").ChecklistConfig;
@@ -342,6 +345,8 @@ export type MailClientBoot = {
   ai: boolean;
   // Mailboxes may be shared (new shares; existing ones work either way).
   share: boolean;
+  // Serial mail to a database view is allowed (modules/mail/serial-mail.ts).
+  serial: boolean;
   // Public OAuth client ids for sign-in with PKCE in the browser; null: not offered.
   // (Microsoft only: Gmail signs in with an app password.)
   oauth: { microsoft: string | null };
@@ -366,6 +371,10 @@ export type Bootstrap = {
   // person sees (shownLook in modules/appearance/workspace-theme.ts); personalLook: their
   // own accent and tint (kept while another choice is active).
   look?: import("@/modules/shared/workspace-look").WorkspaceLook;
+  // The theme that applies (docs/specs/themes.md, modules/appearance/ui-themes-server.ts
+  // bootTheme): its file (null: Flowplan's own look), where the choice
+  // comes from, both choices, the page background for the apps.
+  uiTheme?: import("@/modules/shared/boot-theme").BootTheme;
   // The workspace's own logo and icon (#1127, modules/publishing/branding.ts); null: none.
   branding?: import("@/modules/shared/brand-types").WorkspaceBrand | null;
   plainLook?: boolean;
@@ -574,6 +583,10 @@ export type Bootstrap = {
     inviteLinks?: boolean;
     // Google embeds allowed by the administrators (#1095).
     googleEmbeds?: boolean;
+    // This workspace has a display opened for presenting (#1479).
+    presentDisplays?: boolean;
+    // Displays of one's own under Offline & devices (#1516): may pair, or has one.
+    ownDisplays?: boolean;
     // Nextcloud servers whose share links become embeds (#1274); [] = off.
     nextcloudServers?: string[];
     // Legal notice and privacy policy of the operator (IMPRINT_URL, PRIVACY_URL).

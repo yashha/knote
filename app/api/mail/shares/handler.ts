@@ -1,4 +1,4 @@
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { checkOrigin, sessionIdentityFromRequest } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
@@ -6,15 +6,18 @@ import { localeOfRequest, withRequestLocale } from "@/modules/platform/content-l
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { requireMailClient } from "@/modules/mail/mail-client-config";
 import { listMailShares, MAIL_SHARE_MAX_BYTES, mailShareCandidates, mailShareCommand, mailShareInput } from "@/modules/mail/mail-shares";
+import { getShareInbox, saveShareInbox, shareInboxSave } from "@/modules/mail/mail-share-inbox";
 import { serverError } from "@/modules/platform/request-context";
 import { errorMessage } from "@/modules/platform/error-message";
 import { readJsonLimited } from "@/modules/platform/request-body";
 
-// Shared mailboxes (docs/specs/mail.md "Shared mailboxes", modules/mail/mail-shares.ts):
+// Shared mailboxes (docs/specs/mail.md "Shared mailboxes", modules/mail/mail-shares.ts)
+// and their team inbox (modules/mail/mail-share-inbox.ts):
 // ciphertext and sealed keys only, signed-in browser sessions only, 404
 // while the mail client is off.
 
 const headers = { "Cache-Control": "no-store" };
+const inboxSaveAction = z.object({ action: shareInboxSave.shape.action });
 const POST_LIMIT = [120, 60_000] as const;
 
 function failure(cause: unknown, req: Request) {
@@ -34,7 +37,14 @@ export const GET = withRequestLocale(handleGET);
 async function handleGET(req: Request) {
   try {
     const { user } = await caller(req);
-    if (new URL(req.url).searchParams.get("candidates") === "1") return Response.json(await mailShareCandidates(user), { headers });
+    const params = new URL(req.url).searchParams;
+    // The team inbox of one shared mailbox (modules/mail/mail-share-inbox.ts).
+    const inbox = params.get("inbox");
+    if (inbox) {
+      const since = params.get("since");
+      return Response.json(await getShareInbox(user, inbox, since && /^\d{1,12}$/.test(since) ? Number(since) : null), { headers });
+    }
+    if (params.get("candidates") === "1") return Response.json(await mailShareCandidates(user), { headers });
     return Response.json({ shares: await listMailShares(user) }, { headers });
   } catch (e) {
     return failure(e, req);
@@ -48,6 +58,7 @@ async function handlePOST(req: Request) {
     const { user, policy } = await caller(req);
     if (!allow(`mail-shares:${user.id}`, ...POST_LIMIT)) throw new HttpError(429, "Zu viele Anfragen in kurzer Zeit. Bitte später erneut versuchen.");
     const body = await readJsonLimited(req, MAIL_SHARE_MAX_BYTES + 2_000_000, "Das Postfach ist zu groß.");
+    if (inboxSaveAction.safeParse(body).success) return Response.json(await saveShareInbox(user, shareInboxSave.parse(body)), { headers });
     return Response.json(await mailShareCommand(user, mailShareInput.parse(body), policy.share), { headers });
   } catch (e) {
     return failure(e, req);

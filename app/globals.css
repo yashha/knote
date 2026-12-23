@@ -13,7 +13,7 @@
   --sidebar-list-active: color-mix(in srgb, var(--text) 8%, var(--sidebar));
   --sidebar-list-radius: 6px;
   --sidebar-list-inset: 4px;
-  --sidebar-list-height: 30px;
+  --sidebar-list-height: var(--sidebar-row);
   --sidebar-list-icon-size: 20px;
   --sidebar-page-icon-size: 20px;
   --sidebar-list-gap: 12px;
@@ -117,13 +117,13 @@
   --text-fixed-lg: 18px;
   --text-menu-row: 16px;
   --text-field: 16px;
-  --text-sidebar: 14px;
+  --text-sidebar: var(--sidebar-text-size);
   --text-section-title: 18px;
   --text-login-title: 24px;
   --text-settings-title: 26px;
   --text-settings-title-compact: 22px;
-  --text-page-title: 40px;
-  --text-page-title-compact: 32px;
+  --text-page-title: var(--page-title-base);
+  --text-page-title-compact: var(--page-title-narrow);
   --text-heading-1: 38px;
   --text-heading-2: 20px;
   --text-display-22: 22px;
@@ -149,6 +149,9 @@
     monospace;
   /* Pages set in "Serif"; a workspace's heading face takes its place. */
   --font-page-serif: Georgia, serif;
+  /* The display face's weight: K-Note's serif speaks at 400; a theme
+     with a sans display face sets it bold (modules/appearance/ui-theme-css.ts). */
+  --font-display-weight: 400;
   /* Every other table row with "Zeilen abwechselnd hinterlegen": between
      the page and --surface (the hover), so a hovered row still shows. */
   --row-stripe: #fafaf9;
@@ -199,6 +202,21 @@
   --space-6: 24px;
   --space-7: 28px;
   --space-8: 32px;
+  /* Sizes a theme may change (modules/appearance/ui-theme.ts, docs/specs/themes.md):
+     K-Note's own here. The sidebar's labels and rows, the titles of
+     settings groups, the text of documents and its line height, the page
+     title's size (also in windows up to 1200 px), weight and tracking, and
+     the size text inherits from the body (16 px on phones too). */
+  --sidebar-text-size: 14px;
+  --sidebar-row: 30px;
+  --section-title-size: var(--text-base);
+  --doc-text-size: 16px;
+  --doc-leading: 1.5;
+  --page-title-base: 40px;
+  --page-title-narrow: 32px;
+  --body-text-size: var(--text-fixed-base);
+  --page-title-weight: 700;
+  --page-title-tracking: -0.025em;
   /* The width of the list pages (My tasks, Inbox, Meetings, Trash, Tags …):
      one value, so switching between them keeps the column (#1354). */
   --list-page-width: 1100px;
@@ -237,7 +255,7 @@ body {
   margin: 0;
   color: var(--text);
   background: var(--bg);
-  font-size: var(--text-fixed-base);
+  font-size: var(--body-text-size);
   line-height: 1.5;
 }
 button,
@@ -2483,9 +2501,9 @@ a.icon-button {
      `textarea{font-size:max(16px,1em)!important}` against iOS zooming into
      fields, which shrank the title to 16 px wherever no rule of the page's
      had !important – on the iPad with the sidebar hidden (#643). */
-  font-size: var(--page-title-size, var(--text-page-title)) !important;
-  letter-spacing: -0.025em;
-  font-weight: 700;
+  font-size: var(--page-title-size, var(--page-title-base)) !important;
+  letter-spacing: var(--page-title-tracking);
+  font-weight: var(--page-title-weight);
   line-height: 1.2;
   padding: 0;
   border: 0;
@@ -2510,7 +2528,7 @@ a.icon-button {
 @media (max-width: 1200px) {
   .sk-title-box,
   .page-title {
-    --page-title-size: var(--text-page-title-compact);
+    --page-title-size: var(--page-title-narrow);
   }
 }
 .page-title:focus {
@@ -2668,8 +2686,8 @@ a.icon-button {
    Menus, the sidebar and toolbars keep their sizes. */
 .sk-paragraphs,
 .document-editor {
-  font-size: calc(16px * var(--text-scale, 1));
-  line-height: 1.5;
+  font-size: calc(var(--doc-text-size) * var(--text-scale, 1));
+  line-height: var(--doc-leading);
   outline: none;
   min-height: 230px;
   overflow-wrap: anywhere;
@@ -4665,8 +4683,10 @@ tr:hover .row-open,
   display: none;
 }
 @media (forced-colors: none) {
+  /* !important: a field's own colour utility (a later layer) would show the
+     native value through the overlay. */
   .date-part > input:not(:focus, :invalid):has(+ .date-display) {
-    color: transparent;
+    color: transparent !important;
   }
   .date-part:has(> input:not(:focus, :invalid)) > .date-display {
     display: block;
@@ -6127,6 +6147,13 @@ label.corner-tile {
   flex: none;
   color: var(--blue);
 }
+/* The offline copy is not up to date (#1514, modules/offline/ui/offline-refresh.tsx). */
+.offline-copy-warning .install-hint-link {
+  padding-right: 10px;
+}
+.offline-copy-warning .install-hint-link > svg {
+  color: var(--warn);
+}
 .install-hint-link > span {
   flex: 1;
   min-width: 0;
@@ -6312,6 +6339,13 @@ kbd.shortcut-badge {
 .publication-copy p {
   font-size: var(--text-sm);
   margin: 0;
+}
+/* Copied with pages left out (#1414): the note, then "Open the copy". */
+.publication-copy-done {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  max-width: 360px;
 }
 .admin-page meter {
   display: block;
@@ -7017,7 +7051,8 @@ td:hover .link-cell-edit,
   color: #f3dc9a;
   border-color: #56461c;
 }
-/* Offline copy: its date while offline, a quiet note while it refreshes. */
+/* Offline copy: its date while offline; below, the notice while the iPhone,
+   iPad and Android app stores it (modules/mobile/ui/app-offline-offer.tsx). */
 .offline-copy-age {
   padding: 4px 16px;
 }
@@ -7577,7 +7612,7 @@ mark[data-color],
 .setting-group > header h2,
 .admin-users-head h2 {
   margin: 0;
-  font-size: var(--text-base);
+  font-size: var(--section-title-size);
 }
 /* Explanations in the inactivity message settings (#558). */
 .deadman-note {
@@ -12226,46 +12261,46 @@ tr.order-drop-after > td {
   margin: 0;
   color: var(--muted);
 }
-/* Syntax highlighting (Shiki, modules/documents/code-highlighter-core.ts): token classes
+/* Syntax highlighting (Shiki, modules/document-model/code-highlighter-core.ts): token classes
    from the theme's colour roles, in the app's code colours. */
-.document-editor .tok-keyword {
+:is(.document-editor, .flowlet-code) .tok-keyword {
   color: #8544a7;
 }
-.document-editor :is(.tok-string, .tok-string-expression) {
+:is(.document-editor, .flowlet-code) :is(.tok-string, .tok-string-expression) {
   color: #17653c;
 }
-.document-editor :is(.tok-constant, .tok-parameter) {
+:is(.document-editor, .flowlet-code) :is(.tok-constant, .tok-parameter) {
   color: #945000;
 }
-.document-editor :is(.tok-function, .tok-link) {
+:is(.document-editor, .flowlet-code) :is(.tok-function, .tok-link) {
   color: #155ca2;
 }
-.document-editor .tok-comment {
+:is(.document-editor, .flowlet-code) .tok-comment {
   color: #667085;
   font-style: italic;
 }
-.document-editor .tok-italic {
+:is(.document-editor, .flowlet-code) .tok-italic {
   font-style: italic;
 }
-.document-editor .tok-bold {
+:is(.document-editor, .flowlet-code) .tok-bold {
   font-weight: 600;
 }
-.document-editor .tok-underline {
+:is(.document-editor, .flowlet-code) .tok-underline {
   text-decoration: underline;
 }
-[data-theme="dark"] .document-editor .tok-keyword {
+[data-theme="dark"] :is(.document-editor, .flowlet-code) .tok-keyword {
   color: #d6a6ef;
 }
-[data-theme="dark"] .document-editor :is(.tok-string, .tok-string-expression) {
+[data-theme="dark"] :is(.document-editor, .flowlet-code) :is(.tok-string, .tok-string-expression) {
   color: #94d5a5;
 }
-[data-theme="dark"] .document-editor :is(.tok-constant, .tok-parameter) {
+[data-theme="dark"] :is(.document-editor, .flowlet-code) :is(.tok-constant, .tok-parameter) {
   color: #eabe87;
 }
-[data-theme="dark"] .document-editor :is(.tok-function, .tok-link) {
+[data-theme="dark"] :is(.document-editor, .flowlet-code) :is(.tok-function, .tok-link) {
   color: #96caff;
 }
-[data-theme="dark"] .document-editor .tok-comment {
+[data-theme="dark"] :is(.document-editor, .flowlet-code) .tok-comment {
   color: #a2acbf;
 }
 
@@ -12828,6 +12863,18 @@ tr.order-drop-after > td {
 }
 .document-block-handle.rtl {
   margin-left: 14px;
+}
+/* The dots (#226): one element masked with the eight dots, in the
+   handle's colour – not eight SVG circles per handle (#1416). */
+.document-block-handle-dots {
+  flex: none;
+  width: 8px;
+  height: 14px;
+  background: currentColor;
+  /* High contrast: the dots stay in the handle's (forced) text colour. */
+  forced-color-adjust: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'%3E%3Ccircle cx='1.45' cy='1.45' r='1.35'/%3E%3Ccircle cx='6.55' cy='1.45' r='1.35'/%3E%3Ccircle cx='1.45' cy='5.15' r='1.35'/%3E%3Ccircle cx='6.55' cy='5.15' r='1.35'/%3E%3Ccircle cx='1.45' cy='8.85' r='1.35'/%3E%3Ccircle cx='6.55' cy='8.85' r='1.35'/%3E%3Ccircle cx='1.45' cy='12.55' r='1.35'/%3E%3Ccircle cx='6.55' cy='12.55' r='1.35'/%3E%3C/svg%3E") center / 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'%3E%3Ccircle cx='1.45' cy='1.45' r='1.35'/%3E%3Ccircle cx='6.55' cy='1.45' r='1.35'/%3E%3Ccircle cx='1.45' cy='5.15' r='1.35'/%3E%3Ccircle cx='6.55' cy='5.15' r='1.35'/%3E%3Ccircle cx='1.45' cy='8.85' r='1.35'/%3E%3Ccircle cx='6.55' cy='8.85' r='1.35'/%3E%3Ccircle cx='1.45' cy='12.55' r='1.35'/%3E%3Ccircle cx='6.55' cy='12.55' r='1.35'/%3E%3C/svg%3E") center / 100% no-repeat;
 }
 /* Inside a callout or quote: in the box's padding, next to its text. */
 .document-block-handle.boxed {
@@ -15396,6 +15443,27 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .whiteboard:focus-visible {
   box-shadow: 0 0 0 3px var(--blue-light);
 }
+/* The field for the system's undo gestures on iPhone and iPad (#1465,
+   modules/whiteboards/ui/system-undo.tsx): focused, never seen or touched.
+   16 px text (--text-lg) keeps iOS from zooming in when it takes the focus. */
+.wb-undo-sink {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+  resize: none;
+  font-size: var(--text-lg);
+  color: transparent;
+  caret-color: transparent;
+  background: transparent;
+  pointer-events: none;
+}
 .wb-canvas {
   position: absolute;
   inset: 0;
@@ -17694,7 +17762,7 @@ pre,
 }
 .login-card h1 {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: var(--font-display-weight);
   letter-spacing: -0.01em;
   line-height: 1.05;
   font-size: var(--text-display-40);
@@ -18173,7 +18241,7 @@ th[data-field-drop] {
 }
 .journal-today-text strong {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: var(--font-display-weight);
   font-size: var(--text-display-30);
   line-height: 1.1;
 }
@@ -19656,6 +19724,19 @@ button.task-assignee {
 .pinned-table-scroll .more-rows-row .more-rows {
   position: sticky;
   left: 0;
+}
+/* The rows of a long table that are not drawn (#1417,
+   modules/ui/ui/virtual-rows.tsx): one empty row of their height (set on the
+   cell, without padding or border). */
+.data-table tbody tr.virtual-spacer > td,
+.data-table tbody tr.virtual-spacer:hover > td {
+  background: none;
+}
+/* Records of a large database still on their way: faint lines instead of
+   an empty stretch. */
+.data-table tbody tr.virtual-spacer-loading > td,
+.data-table tbody tr.virtual-spacer-loading:hover > td {
+  background: repeating-linear-gradient(to bottom, transparent 0 18px, var(--row-stripe) 18px 28px, transparent 28px 45px);
 }
 /* A large database's records on their way (modules/databases/ui/row-window.ts). */
 .database-loading {
@@ -22640,20 +22721,121 @@ h3 .block-reactions {
   border-color: var(--blue);
   outline: 1px solid var(--blue);
 }
-.ink-ai-convert-preview {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+/* "Mit KI auswerten" (#1536, modules/editor-kit/ui/ai-picture.tsx): what the AI
+   should do, the picture, and its answer to edit before it is inserted. */
+.ai-picture-body {
+  display: grid;
+  gap: var(--space-3);
 }
-.ink-ai-convert-label {
-  font-size: var(--text-md);
-}
-.ink-ai-convert-text {
+.ai-picture-body > textarea,
+.ai-picture-field textarea {
   width: 100%;
-  font: inherit;
+  min-height: 0;
   resize: vertical;
 }
-.ink-ai-convert-actions {
+.ai-picture-field {
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+.ai-picture-field textarea {
+  color: var(--text);
+  font-size: var(--text-base);
+}
+.ai-picture-field textarea.is-source {
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+}
+/* The picture on a quiet surface, never larger than it is. */
+.ai-picture-stage {
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--hover);
+}
+.ai-picture-stage > img {
+  display: block;
+  max-width: 100%;
+  max-height: min(28dvh, 220px);
+  border-radius: var(--radius-xs);
+  object-fit: contain;
+}
+.ai-picture-stage.is-diagram > img {
+  max-height: min(40dvh, 320px);
+}
+.ai-picture-error {
+  display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+}
+.ai-picture-error > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--signal);
+}
+.ai-picture-error > span {
+  flex: 1;
+  min-width: 160px;
+  overflow-wrap: anywhere;
+}
+.ai-picture-error small {
+  display: block;
+  color: var(--secondary);
+}
+.ai-picture .modal-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0;
+}
+.ai-picture-status {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--secondary);
+  font-size: var(--text-md);
+}
+.ai-picture-status > svg {
+  animation: spin 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-picture-status > svg {
+    animation-duration: 2.4s;
+  }
+}
+/* Back and copy: quiet, apart from what puts the answer into the content. */
+.ai-picture-tools {
+  display: flex;
+  margin-inline: calc(var(--space-2) * -1) auto;
+}
+.ai-picture-inserts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.ai-picture-tools > .button {
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--secondary);
+}
+@media (hover: hover) {
+  .ai-picture-tools > .button:hover {
+    background-color: var(--hover);
+  }
+}
+/* Phones: the ways to insert share the rows instead of one dangling. */
+@media (max-width: 600px) {
+  .ai-picture-inserts,
+  .ai-picture-inserts > .button {
+    flex: 1 1 auto;
+  }
 }
 /* The box being typed and its handles (#856): move on the left, the
    corner scales the text. Placed from script (left/top in %). */
@@ -23632,7 +23814,7 @@ h3 .block-reactions {
   color: var(--signal);
 }
 .record-time-head strong {
-  font: 400 var(--text-display-26)/1 var(--font-display);
+  font: var(--font-display-weight) var(--text-display-26)/1 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 .record-time-head .button {
@@ -25573,7 +25755,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   margin: 0 0 10px;
   font-family: var(--font-display);
   font-size: var(--text-display-32);
-  font-weight: 400;
+  font-weight: var(--font-display-weight);
   line-height: 1.1;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -28837,7 +29019,8 @@ tr:hover .row-open-mark,
 /* A dialog leaves a strip at its end for the button above (design review): otherwise it covered the dialog's main button at the bottom
    right ("Erfassen", "Speichern", …). */
 html.hide-keyboard-fab-shown .modal {
-  --modal-pad-bottom: calc(var(--modal-pad) - var(--modal-edge) + 56px);
+  --modal-fab: 56px;
+  --modal-pad-bottom: calc(var(--modal-pad) - var(--modal-edge) + var(--modal-fab));
 }
 .hide-keyboard-fab {
   display: none;
@@ -29127,7 +29310,7 @@ html.hide-keyboard-fab-shown .modal {
   margin: 0 0 0.45em;
   font-family: var(--font-display);
   font-size: 2.3em;
-  font-weight: 400;
+  font-weight: var(--font-display-weight);
   line-height: 1.1;
 }
 .presentation-document h2 {
@@ -34960,7 +35143,7 @@ html.native-app body {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-display-46);
-  font-weight: 400;
+  font-weight: var(--font-display-weight);
   line-height: 1.04;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -35158,7 +35341,7 @@ html.native-app body {
     margin: 0;
     font-family: var(--font-display);
     font-size: clamp(40px, 4vw, 56px);
-    font-weight: 400;
+    font-weight: var(--font-display-weight);
     line-height: 1.05;
     letter-spacing: -0.01em;
     text-wrap: balance;
@@ -38159,4 +38342,13 @@ tr:hover .row-title-link.row-open-pill,
 .record-popover-head .icon-button {
   width: 24px;
   height: 24px;
+}
+/* A number that cannot be read (#1411, modules/database-model/ui/number-text-input.tsx):
+   marked, never saved. */
+input[inputmode="decimal"][aria-invalid="true"] {
+  border-color: var(--danger);
+  outline-color: var(--danger);
+}
+.number-input-error {
+  display: block;
 }

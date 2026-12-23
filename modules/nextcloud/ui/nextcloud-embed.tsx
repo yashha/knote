@@ -1,5 +1,5 @@
 "use client";
-// Nextcloud embeds (#1274, modules/nextcloud/nextcloud.ts, modules/nextcloud/nextcloud-links.ts): a
+// Nextcloud embeds (#1274, modules/nextcloud/nextcloud.ts, modules/shared/nextcloud-links.ts): a
 // public share link of a Nextcloud server the administrators listed. The
 // document stores a card with the link (div[data-nextcloud-embed],
 // modules/document-model/document-schema.ts); here it shows the file's name, "Load from
@@ -21,7 +21,7 @@ import { PdfInline } from "@/modules/ui/ui/pdf-loader";
 import { openOffice } from "@/modules/viewers/ui/office-viewer";
 import { api } from "@/modules/ui/ui/ui";
 import { sizeText } from "@/modules/shared/size-text";
-import { nextcloudShareOf, storedNextcloudShare } from "@/modules/nextcloud/nextcloud-links";
+import { nextcloudShareOf, storedNextcloudShare } from "@/modules/shared/nextcloud-links";
 import { rememberNextcloud, rememberedNextcloud, setNextcloudConsent, useNextcloudConsent, type NextcloudOpened, type NextcloudContext } from "@/modules/nextcloud/nextcloud-consent";
 import type { Locale } from "@/modules/i18n/i18n";
 // This module loads only where a Nextcloud embed shows
@@ -87,7 +87,7 @@ export function NextcloudEmbed({ src, title, context, published = false }: { src
     off: t("Nextcloud-Einbettungen von diesem Server sind hier nicht freigegeben.", "Nextcloud embeds from this server are not allowed here."),
     missing: t("Die Freigabe gibt es nicht mehr: abgelaufen oder entfernt.", "The share no longer exists: it expired or was removed."),
     "no-download": t("Diese Freigabe erlaubt kein Herunterladen.", "This share does not allow downloads."),
-    folder: t("Das ist ein Ordner. Flowplan zeigt einzelne Dateien; verlinke eine Datei daraus.", "This is a folder. Flowplan shows single files; link a file inside it."),
+    folder: t("Das ist ein Ordner. K-Note zeigt einzelne Dateien; verlinke eine Datei daraus.", "This is a folder. K-Note shows single files; link a file inside it."),
   }));
   const load = async (withPassword = "") => {
     if (!share) return;
@@ -175,7 +175,7 @@ export function NextcloudEmbed({ src, title, context, published = false }: { src
         ) : file.src && file.view === "text" ? (
           <TextView src={file.src} />
         ) : (
-          <p className="nextcloud-embed-wait">{t("Diese Art von Datei kann Flowplan nicht anzeigen. Öffne sie in Nextcloud.", "Flowplan cannot show this kind of file. Open it in Nextcloud.")}</p>
+          <p className="nextcloud-embed-wait">{t("Diese Art von Datei kann K-Note nicht anzeigen. Öffne sie in Nextcloud.", "K-Note cannot show this kind of file. Open it in Nextcloud.")}</p>
         )}
       </div>
     );
@@ -204,7 +204,7 @@ export function NextcloudEmbed({ src, title, context, published = false }: { src
                 ? state.wrong
                   ? t("Das Passwort stimmt nicht.", "The password is wrong.")
                   : t("Diese Freigabe ist mit einem Passwort geschützt.", "This share is protected by a password.")
-                : t(`Beim Laden holt Flowplan die Datei von ${where}.`, `Loading this makes Flowplan fetch the file from ${where}.`)}
+                : t(`Beim Laden holt K-Note die Datei von ${where}.`, `Loading this makes K-Note fetch the file from ${where}.`)}
         </small>
       </div>
       <div className="consent-embed-actions">

@@ -86,7 +86,7 @@ A page of figures and charts that several people look at together is a [dashboar
 
 ::: steps
 
-1. Choose **New page** in the sidebar or on the home screen: an untitled document opens with its title selected {since=0.15.1}. **+** next to a space, <kbd>Shift</kbd>-click or the phone's round **+** opens the **New page** window instead.
+1. Choose **New page** in the sidebar or on the home screen: an untitled document opens with its title selected {since=0.16.0}. **+** next to a space, <kbd>Shift</kbd>-click or the phone's round **+** opens the **New page** window instead.
 2. There enter a name at the top and choose the kind below it: **Document**, **Database**, **Whiteboard**, **Journal**, **Dashboard**, **Notebook**, **Workflow** or **From a template** (the arrow keys work too). A line below describes the chosen kind, a database or notebook shows its options right there, and **Space** sets where the page is created.
 3. **Create page** (on phones the buttons stay above the on-screen keyboard) and start writing. Everything is saved automatically, even without a connection.
 
@@ -123,7 +123,7 @@ If an idea doesn't fit, you'll get an honest answer, and often there's another w
 
 ### About Flowplan
 
-**Account in the workspace menu:** a click on the workspace name at the top shows the open workspace with its icon, name and number of members, then the workspaces to switch to or create, in the app **Switch instance …**, and the legal notice and privacy policy if set up; **Sign out** is last. Choose the theme (light/dark) under **Settings → Appearance & language → Appearance**. **About Flowplan** and **What's new** are in the Help menu at the bottom left of the sidebar (on a phone under **More**). {since=0.15.1}
+**Account in the workspace menu:** a click on the workspace name at the top shows the open workspace with its icon, name and number of members, then the workspaces to switch to or create, in the app **Switch instance …**, and the legal notice and privacy policy if set up; **Sign out** is last. Choose the theme (light/dark) under **Settings → Appearance & language → Appearance**. **About Flowplan** and **What's new** are in the Help menu at the bottom left of the sidebar (on a phone under **More**). {since=0.16.0}
 
 **Settings → Help & info → About Flowplan** (`/#settings/about`, also in the Help menu at the bottom left of the sidebar and with ++⌘/Ctrl K++ → “About Flowplan”) shows:
 

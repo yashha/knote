@@ -14,7 +14,7 @@ Wie die [MCP-Werkzeuge](/mcp#werkzeuge) Seiten, Datenbanken, Bereiche, Dateien, 
 
 `move_page` folgt denselben Regeln wie das Verschieben in der Seitenleiste: Schreibrechte an beiden Enden und nie unter die Seite selbst oder eine ihrer Unterseiten. `trash_page` und `trash_record` legen nur in den [Papierkorb](/pages-and-spaces#papierkorb) – dort holst du es unter **Papierkorb → Wiederherstellen** zurück, und die Antwort nennt, wie lange der Papierkorb es aufbewahrt. **Endgültig löschen gibt es über MCP nicht.**
 
-`duplicate_page` wirkt wie **Duplizieren** im Seitenmenü: Die Seite kommt samt Unterseiten, Datensätzen und Anhängen als Kopie direkt hinter das Original, mit „(Kopie)“ im Titel. Nötig sind Schreibrechte an der Seite und Lesezugriff auf alles darunter; gesperrte Seiten und [verschlüsselte Bereiche](/encrypted-spaces) werden abgelehnt. {since=0.15.1}
+`duplicate_page` wirkt wie **Duplizieren** im Seitenmenü: Die Seite kommt samt Unterseiten, Datensätzen und Anhängen als Kopie direkt hinter das Original, mit „(Kopie)“ im Titel. Nötig sind Schreibrechte an der Seite und Lesezugriff auf alles darunter; gesperrte Seiten und [verschlüsselte Bereiche](/encrypted-spaces) werden abgelehnt. {since=0.16.0}
 
 `set_task` ändert eine Aufgabe, ohne den Text zu ersetzen: abhaken oder wieder aufhaken, Status, Fälligkeit oder zugewiesene Person setzen (per E-Mail-Adresse oder Name; die Person wird benachrichtigt). `read_page`, `get_record` und `my_tasks` nennen jede Aufgabe mit `index` und `key`; mit beiden lehnt `set_task` ab, wenn sich die Aufgabe inzwischen geändert hat. Der Text der Aufgabe allein geht auch, solange er eindeutig ist.
 
@@ -36,7 +36,7 @@ Mit `properties` bekommt eine neue Datenbank aus `create_page` genau diese [Eige
 
 `create_space` legt einen [Bereich](/pages-and-spaces#bereiche-verwalten) mit Name, Symbol, `library` und `private` an, mit `parentId` einen [Unterbereich](/subspaces); dafür braucht es Bearbeitungsrechte im Arbeitsbereich (keine Gäste). `update_space` ändert Name, Symbol und Bibliothek für die Verwalter des Bereichs. [Verschlüsselte Bereiche](/encrypted-spaces) bleiben in Flowplan.
 
-`duplicate_space` wirkt wie **Bereich duplizieren** in den Einstellungen des Bereichs und eignet sich, um neue Bereiche aus einer Vorlage anzulegen: Alle Seiten, Datenbanken, Einträge und Anhänge werden kopiert, dazu die [Unterbereiche](/subspaces) mit ihren Seiten, soweit du sie siehst. Ein Unterbereich lässt sich selbst duplizieren; seine Kopie landet im selben übergeordneten Bereich. Ohne `name` heißt die Kopie wie das Original mit „(Kopie)“, ohne `private: false` ist sie zunächst nur für dich sichtbar – wie im Dialog. Kommentare, Verlauf, Freigaben und Papierkorb werden nicht übernommen. Nötig ist das Recht, den Bereich zu verwalten. {since=0.15.1}
+`duplicate_space` wirkt wie **Bereich duplizieren** in den Einstellungen des Bereichs und eignet sich, um neue Bereiche aus einer Vorlage anzulegen: Alle Seiten, Datenbanken, Einträge und Anhänge werden kopiert, dazu die [Unterbereiche](/subspaces) mit ihren Seiten, soweit du sie siehst. Ein Unterbereich lässt sich selbst duplizieren; seine Kopie landet im selben übergeordneten Bereich. Ohne `name` heißt die Kopie wie das Original mit „(Kopie)“, ohne `private: false` ist sie zunächst nur für dich sichtbar – wie im Dialog. Kommentare, Verlauf, Freigaben und Papierkorb werden nicht übernommen. Nötig ist das Recht, den Bereich zu verwalten. {since=0.16.0}
 
 ## Dateien hochladen {since=0.13.3}
 
@@ -57,3 +57,7 @@ Für [Workflows](/workflows) gibt es `list_workflows`, `get_workflow`, `get_work
 `set_my_features` blendet für dich aus (`hide`) oder ein (`show`) – mit denselben Regeln wie unter **Einstellungen → Funktionen**: Ausblenden nimmt mit, was den Baustein braucht, Einblenden bringt mit, was er braucht. Was für die Instanz oder den Arbeitsbereich ausgeschaltet ist, lässt sich nicht einblenden – das wird abgelehnt. Hast du von einem ausgeblendeten Baustein schon etwas, nennt die Antwort es unter `warnings`; es bleibt erhalten. `useDefault` kehrt zur Voreinstellung der Instanz zurück.
 
 `propose_instance_features` ändert nichts an der Instanz – auch nicht mit dem Token einer Admin-Person. Es liefert einen [Einrichtungslink](/feature-assistant#als-link-weitergeben), eine kurze Zusammenfassung und dieselbe Einstellungsdatei: eine Admin-Person öffnet den Link angemeldet im Browser, prüft den Vorschlag und übernimmt ihn dort. Deshalb steht das Werkzeug auch Lese-Tokens zur Verfügung.
+
+## Flowlets {since=0.16.0}
+
+`list_flowlet_actions` listet die Aktionen, die die [Flowlets](/flowlets) eines Arbeitsbereichs mitbringen, mit ihren Eingaben und Eigenschaften. `run_flowlet_action` führt eine davon aus: Sie erstellt oder ändert genau einen Datensatz der Datenbank, die der Aufruf nennt – mit einem Schreib-Token, deinen Rechten und nur, wenn die Berechtigungen des Flowlets freigegeben sind. Mehr unter [Flowlets entwickeln](/flowlet-development#fuer-ki-assistenten).

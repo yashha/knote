@@ -5,6 +5,7 @@ import { gallerySchema } from "@/modules/database-model/database-gallery";
 import { feedSchema } from "@/modules/database-model/database-feed";
 import { checklistSchema } from "@/modules/shared/checklist-schema";
 import { chartSchema } from "@/modules/database-model/database-chart";
+import { flowletPlacementSchema } from "@/modules/shared/flowlet-surfaces";
 import { studyViewSchema } from "@/modules/shared/study-schema";
 import { filterSchema, filterGroupSchema } from "@/modules/database-model/database-filters";
 import { z } from "zod";
@@ -55,6 +56,8 @@ export const field = z.object({
     "sprint",
     "aliases",
     "sla",
+    "last_contact",
+    "next_step",
   ]),
   // Up to 100 own options; a property with the workspace's tags as its
   // options (`tagOptions`) mirrors all tags (modules/databases/tag-fields.ts).
@@ -134,7 +137,11 @@ export const view = z
       "study",
       // A task database as a checklist (#1050, modules/database-model/checklist-view.ts).
       "checklist",
+      // A Flowlet's block over the view's records (#1318,
+      // modules/shared/flowlet-surfaces.ts); `flowlet` names it.
+      "flowlet",
     ]),
+    flowlet: flowletPlacementSchema.optional(),
     chart: chartSchema.optional(),
     checklist: checklistSchema.optional(),
     study: studyViewSchema.optional(),

@@ -13,7 +13,7 @@ Relationen verbinden Datenbanken, Rollups rechnen über verknüpfte Einträge, F
 
 **Eigenschaft bearbeiten** im [Spaltenmenü](#menue-der-spaltenueberschrift) (ein Klick auf die Überschrift) oder **Ansicht und Eigenschaften** öffnet den Eigenschaftsdialog: Name, Typ (einer von {{facts.fieldTypes}} Eigenschaftstypen), Optionen und Format. Typwechsel übernehmen vorhandene Werte, soweit sie passen. Formate für Zahlen umfassen Währungen, Prozent, Dezimalstellen und Tausendertrennzeichen und gelten auch für Formeln mit Zahlenergebnis; Datumsfelder zeigen kurz, lang oder ISO und optional Uhrzeiten. Unter dem Feld blendet **+ Uhrzeit** ein Uhrzeitfeld ein, das mit 09:00 beginnt (ohne Datum für heute); **Uhrzeit entfernen** macht wieder einen ganztägigen Termin daraus, **Datum entfernen** löscht Datum und Uhrzeit. {since=0.9.8}
 
-Das **Zeitformat** einer Datumseigenschaft steht auf **Automatisch**: Uhrzeiten folgen dem [Uhrzeitformat](/languages#uhrzeit-24-oder-12-stunden) der Person, die sie liest. **24 Stunden** oder **12 Stunden** legen es für alle fest. Eine Formel mit dem **Format** **Datum** zeigt ihr Ergebnis wie eine Datumseigenschaft, und ein Kalender kann Einträge danach platzieren, nur lesend; Exporte und API behalten den ISO-Wert. {since=0.15.1}
+Das **Zeitformat** einer Datumseigenschaft steht auf **Automatisch**: Uhrzeiten folgen dem [Uhrzeitformat](/languages#uhrzeit-24-oder-12-stunden) der Person, die sie liest. **24 Stunden** oder **12 Stunden** legen es für alle fest. Eine Formel mit dem **Format** **Datum** zeigt ihr Ergebnis wie eine Datumseigenschaft, und ein Kalender kann Einträge danach platzieren, nur lesend; Exporte und API behalten den ISO-Wert. {since=0.16.0}
 
 **Jetzt** daneben setzt mit einem Klick das heutige Datum und die aktuelle Uhrzeit in deiner Zeitzone ein – einmalig, danach änderst du beides wie gewohnt. {since=0.13.2}
 
@@ -118,6 +118,8 @@ Jede Person sieht nur Eigenschaften, die sie lesen darf. Benennst du einen Termi
 :::
 
 Die Liste der Zieldatenbanken ist nach Bereichen gruppiert. Gibt es denselben Titel in einem Bereich zweimal, steht die übergeordnete Seite dahinter (**Notizen · Bereiche**). Eine gewählte Datenbank, deren Titel es auch in einem anderen Bereich gibt, heißt danach mit ihrem Bereich, etwa **Notizen · Familie**. Genauso sortiert und beschriftet sind **Verschieben/Kopieren nach …**, **Aufgaben in Datenbank verschieben** und die Datenbankauswahl in Automationen, Workflows und verknüpften Ansichten. {since=0.11.6}
+
+{since=0.16.0} Fehlt der gesuchte Eintrag, tippe seinen Titel und wähle unten **„Beispiel-Stiftung“ in Kunden erstellen**, auch unter Teiltreffern (ohne Treffer genügt Enter). Er ist sofort verknüpft, mit Standardwerten und Standardvorlage der Zieldatenbank, und du bleibst im aktuellen Eintrag. Das Angebot siehst du nur, wenn du dort Einträge erstellen darfst; in Formularen und offline fehlt es.
 
 Relationen erscheinen im Eintrag als Links. Die Datenbanksuche findet Einträge auch über die Namen verknüpfter Einträge, Relationsfilter bieten diese Namen direkt an.
 

@@ -17,6 +17,8 @@ declare global {
 
 type FlowplanApp = {
   ai?: unknown;
+  // Speech recognition on the device (modules/ui/native-speech.ts).
+  speech?: unknown;
   offline?: import("./offline-store").AppOfflineBridge;
   platform: "ios" | "android";
   version: string;
@@ -146,6 +148,7 @@ export function holdAppEdge(held: boolean) {
 export type DesktopNotificationTestResult = { supported: boolean; shown: boolean; enabled: boolean; throttled?: boolean };
 type FlowplanDesktop = {
   ai?: unknown;
+  speech?: unknown;
   platform: "desktop";
   version: string;
   notifications?: {
@@ -242,6 +245,9 @@ type FlowplanDesktop = {
   // do-not-disturb on – the profile's tile and its dots. Nothing about
   // anyone else.
   identity?: import("@/modules/shared/native-app-types").DesktopIdentityBridge;
+  // Touch ID for the mail vault (Mac app newer than 1.5.1; its touch-id.js,
+  // contract version 1; modules/ui/app-biometric.ts).
+  touchId?: import("@/modules/shared/native-app-types").DesktopTouchId;
   // The app's own settings window at one of its sections (flowplan#1191,
   // desktop newer than 1.5.0; modules/ui/desktop-settings.ts).
   openAppSettings?: (section?: import("./desktop-settings").DesktopSettingsSection) => void;
@@ -508,6 +514,27 @@ export function nativeRefresh() {
       desktop?.refresh?.();
     } catch {}
   }, 800);
+}
+
+// Signed in on this page, which now loads again: the app registers this device
+// with every page load, but the one right after a password sign-in was seen to
+// be missing (an iPhone). The page then says once more that there is
+// something new, and an app without its device token registers.
+const SIGNED_IN = "flowplan-signed-in";
+export function markSignedIn() {
+  if (!nativeApp()?.refresh) return;
+  try {
+    sessionStorage.setItem(SIGNED_IN, "1");
+  } catch {}
+}
+export function nativeSignedIn() {
+  try {
+    if (!sessionStorage.getItem(SIGNED_IN)) return;
+    sessionStorage.removeItem(SIGNED_IN);
+  } catch {
+    return;
+  }
+  nativeRefresh();
 }
 
 // Hands a file to the app; false when there is no app to take it.

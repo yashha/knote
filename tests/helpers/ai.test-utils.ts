@@ -5,12 +5,14 @@ import { z } from "zod";
 import { createServer } from "node:http";
 import { tcpAddress } from "./tcp-address";
 
-export type ChatRequest = { model: string; system: string; messages: { role: string; content: string }[]; prompt: string };
+export type ChatRequest = { model: string; system: string; messages: { role: string; content: string; images?: string[] }[]; prompt: string };
 export type OllamaMock = {
   base: string;
   chats: ChatRequest[];
   embeds: string[][];
   answer: (request: ChatRequest, index: number) => string;
+  // The provider refuses /api/chat with this status and message.
+  fail?: () => { status: number; error: string };
   vector: (text: string) => number[];
   close: () => Promise<void>;
 };
@@ -30,7 +32,7 @@ export async function startOllamaMock(): Promise<OllamaMock> {
     req.on("end", () => {
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
       if (req.url === "/api/chat") {
-        const messages = z.array(z.looseObject({ role: z.string(), content: z.string() })).parse((body.messages || []));
+        const messages = z.array(z.looseObject({ role: z.string(), content: z.string(), images: z.array(z.string()).optional() })).parse((body.messages || []));
         const request: ChatRequest = {
           model: body.model,
           system: messages.find((m) => m.role === "system")?.content || "",
@@ -38,6 +40,11 @@ export async function startOllamaMock(): Promise<OllamaMock> {
           prompt: messages.map((m) => m.content).join("\n"),
         };
         mock.chats.push(request);
+        const failure = mock.fail?.();
+        if (failure) {
+          res.writeHead(failure.status, { "content-type": "application/json" });
+          return res.end(JSON.stringify({ error: failure.error }));
+        }
         const text = mock.answer(request, mock.chats.length - 1);
         res.writeHead(200, { "content-type": "application/x-ndjson" });
         res.write(JSON.stringify({ message: { role: "assistant", content: text }, done: false }) + "\n");

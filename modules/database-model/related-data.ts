@@ -1,11 +1,15 @@
 import { visibleRows } from "@/modules/record-access/row-access";
+import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { visibleFields } from "@/modules/record-access/visible-fields";
 import { eq } from "drizzle-orm";
 import { all } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/workspaces/page-lock-check";
+import { journalLocked, requireUnlocked } from "@/modules/workspaces/page-lock-check";
+import { moduleOff, pageModule } from "@/modules/feature-modules/instance-modules";
+import { isEncryptedPage } from "@/modules/auth/e2ee-server";
+import { titleMode } from "./title-input";
 import { HttpError } from "@/modules/platform/http-error";
 import { allowedAggregates } from "./rollups";
 import { formulaReferences } from "@/modules/shared/formula";
@@ -155,6 +159,10 @@ export async function relatedForView(user: Identity, root: Page): Promise<{ rela
   for (const [databaseId, cells] of needs) {
     const { page, fields } = (await schemaOf(databaseId))!;
     relatedSchemas[databaseId] = fields;
+    // The record's own columns only where a property read here shows them
+    // (Created time, Edited by, the ticket id …): of 50,000 related records
+    // they were about half of what opening the database sent.
+    const columns = cells === ALL ? null : recordColumns(fields, cells);
     related[databaseId] = (await visibleRows(
       user,
       page,
@@ -165,9 +173,60 @@ export async function relatedForView(user: Identity, root: Page): Promise<{ rela
         for (const key of cells) if (Object.hasOwn(all, key)) some[key] = all[key];
         return { ...r, cells: some };
       }),
-    ));
+    )).map((r) => (columns ? slimRelated(r, columns) : r));
   }
   return { related, relatedSchemas, ownRows };
+}
+// The databases these properties relate to in which this person may create a
+// record from its title alone – the relation picker offers "+ Create …" there
+// (#1517). What row.create would refuse is left out: no edit rights, a locked
+// or protected database, a kind that is switched off, a title only others may
+// write. So is a database whose title takes no typed text (a date, a formula)
+// or is not the property the picker finds and shows records by. row.create
+// checks all of it again.
+export async function creatableRelations(user: Identity, root: Page, fields: Field[]): Promise<string[]> {
+  const out: string[] = [];
+  for (const target of new Set(fields.flatMap((f) => (f.type === "relation" && f.relationPage ? [f.relationPage] : [])))) {
+    try {
+      const page = await requirePage(user, target, true);
+      if (page.workspace_id !== root.workspace_id || page.kind !== "database" || page.locked) continue;
+      await requireUnlocked(user, page);
+      if ((await moduleOff(pageModule(page))) || (await isEncryptedPage(page))) continue;
+      const raw = await databaseFields(target);
+      const all: Field[] = raw ? JSON.parse(raw.fields) : [];
+      if (all[0]?.id !== "title" || titleMode(all[0]) !== "text") continue;
+      if ((await unwritableFieldIds(user, page, all)).has("title")) continue;
+      out.push(target);
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+    }
+  }
+  return out;
+}
+// Columns of a record that properties show (modules/database-model/database.ts computedCells
+// reads them from the record, not its cells).
+const COLUMN_TYPES = new Map<Field["type"], keyof Row>([
+  ["created_at", "created_at"],
+  ["updated_at", "updated_at"],
+  ["created_by", "created_by"],
+  ["updated_by", "updated_by"],
+  ["id", "number"],
+]);
+// What a related record carries apart from these: what lists, chips, the
+// relation picker and the access rules read.
+const DROPPED = ["created_at", "updated_at", "created_by", "updated_by", "number", "recurrence", "repeat", "cover"] as const;
+function recordColumns(fields: Field[], cells: Set<string>) {
+  const keep = new Set<string>();
+  for (const f of fields) {
+    const column = COLUMN_TYPES.get(f.type);
+    if (column && cells.has(f.id)) keep.add(column);
+  }
+  return DROPPED.filter((c) => !keep.has(c));
+}
+function slimRelated<R extends Row>(row: R, drop: readonly string[]): R {
+  const out = { ...row };
+  for (const c of drop) Reflect.deleteProperty(out, c);
+  return out;
 }
 export async function validateDatabaseRelations(
   user: Identity,

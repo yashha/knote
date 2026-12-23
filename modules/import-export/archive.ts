@@ -25,6 +25,7 @@ import { hiddenFileIds } from "@/modules/databases/row-files";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { parseRecurrence, parseRepeat } from "@/modules/shared/recurrence";
 import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
+import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
 import { mapFileCell } from "@/modules/database-model/file-cells";
 import { spaceColorSchema } from "@/modules/workspaces/space-appearance";
 import { MAX_WORKSPACE_IMAGE, workspaceImage } from "@/modules/workspaces/workspace-icon";
@@ -126,7 +127,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { ARCHIVE_LIMIT, EXPANDED_LIMIT, MANIFEST_LIMIT, MANIFEST_TOO_LARGE, writeZip, zipFile, type ArchiveEntry, type Spooled } from "@/modules/platform/zip-write";
 export { ARCHIVE_LIMIT, writeZip, type ArchiveEntry, type Spooled };
 import { field, view } from "@/modules/databases/database-schema";
-import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
+import { cleanHtml, htmlState, storedDocument } from "@/modules/document-model/document-server";
 import { packVersion, versionHtml } from "@/modules/document-model/version-payload";
 import type { Identity, Page, Field, Space } from "@/modules/shared/types";
 import { MAX_ARCHIVE_ROWS } from "./archive-limits";
@@ -1314,10 +1315,21 @@ async function importEntries(
   }
   const data = validateArchive(raw, entries),
     written: string[] = [];
+  // The importer's limits, as for an upload (modules/databases/upload-request.ts): no
+  // file larger than they may upload (administrators restore backups
+  // under the instance's own limits), and the files and faces count
+  // against their storage.
+  if (!user.isAdmin) {
+    const maxMb = await maxUploadMbFor(user);
+    if (data.files.some((f) => f.size > maxMb * 1024 * 1024)) throw (await import("@/modules/databases/upload-request")).uploadTooLarge(maxMb, user);
+  }
+  const importedBytes =
+    data.files.reduce((sum, f) => sum + f.size, 0) + (data.look?.fonts ?? []).reduce((sum, f) => sum + (f.size <= FONT_LIMITS.bytes ? f.size : 0), 0);
   try {
     return await transaction(async () => {
       await requireMember(user, wid, "editor");
       const quota = await quotaCheckpoint(wid);
+      await enforceUserStorage(user, importedBytes);
       const pageMap = new Map(data.pages.map((p) => [p.id, id()])),
         rowMap = new Map(
           data.pages.flatMap(
@@ -1570,7 +1582,7 @@ async function importEntries(
               repeat: r.repeat,
               access: r.access,
             });
-            if (threadRows.has(r.id)) await orm.insert(rowDocumentsTable).values({ row_id: rid, state: htmlState(content), html: content, generation: id() });
+            if (threadRows.has(r.id)) await orm.insert(rowDocumentsTable).values({ row_id: rid, ...storedDocument(content), generation: id() });
             for (const [block, entry] of Object.entries(r.inkBlocks || {})) {
               const items = Object.values(parseInk(entry.ink).pages)[0] || [];
               if (items.length) await writeSurface(pid, block, { ...emptyInk(), pages: { [block]: items } }, entry.recognized || "", user.id, Date.now(), rid);
@@ -1610,10 +1622,10 @@ async function importEntries(
             rowMap,
           );
         } else {
-          const html = rewriteHtml(p.html!);
-          await orm.insert(documentsTable).values({ page_id: pid, state: htmlState(html), html, generation: id() });
+          const stored = storedDocument(rewriteHtml(p.html!));
+          await orm.insert(documentsTable).values({ page_id: pid, ...stored, generation: id() });
           // Tasks in the text show up in "My tasks" right away.
-          if ((p.kind === "document" || p.kind === "journal") && !p.deleted_at && html.includes('data-type="taskItem"')) await indexPageTasks(pid, false);
+          if ((p.kind === "document" || p.kind === "journal") && !p.deleted_at && stored.html.includes('data-type="taskItem"')) await indexPageTasks(pid, false);
           if (p.kind === "dashboard")
             await copyDashboard(parseTiles(JSON.stringify(p.dashboard || [])), pid, pageMap);
           if (p.kind === "notebook") await importNotebook(pid, p.notebook!, fileMap, user.id);

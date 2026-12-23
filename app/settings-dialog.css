@@ -194,10 +194,12 @@ input.sd-switch:focus-visible {
   outline-offset: 2px;
   box-shadow: inset 0 0 0 1px var(--border);
 }
-/* Saving: at a group's foot, sticky while the dialog scrolls. */
+/* Saving: at a group's foot, sticky while the dialog scrolls: at the
+   dialog's very edge, or the rows showed again below it in the dialog's
+   bottom padding. */
 .sd-footer {
   position: sticky;
-  bottom: 0;
+  bottom: calc(-1 * var(--modal-pad-bottom, 0px));
   z-index: 1;
   display: flex;
   align-items: center;
@@ -229,6 +231,10 @@ input.sd-switch:focus-visible {
 }
 .modal:not(.sd-dialog) .sd-dialog-footer {
   margin-top: 24px;
+}
+/* One sticky footer at a time: the dialog's own comes first. */
+.modal:has(.sd-dialog-footer) .sd-panel .sd-footer {
+  position: static;
 }
 .sd-dialog-footer > .sd-footer {
   position: static;
@@ -404,6 +410,19 @@ input.sd-switch:focus-visible {
   .sd-choices.compact {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* A group's footer at a bottom sheet's edge, its buttons above the home
+     indicator and the button that hides the keyboard. */
+  .modal.modal-sheet:not(:has(.sd-dialog-footer)) .sd-panel .sd-footer {
+    --sd-foot-safe: var(--safe-bottom, 0px);
+    bottom: calc(-20px - var(--sd-foot-safe) - var(--sd-foot-fab, 0px));
+    padding-bottom: calc(12px + var(--sd-foot-safe) + var(--sd-foot-fab, 0px));
+  }
+  html.keyboard-docked .modal.modal-sheet:not(:has(.sd-dialog-footer)) .sd-panel .sd-footer {
+    --sd-foot-safe: 0px;
+  }
+  html.hide-keyboard-fab-shown .modal.modal-sheet .sd-panel .sd-footer {
+    --sd-foot-fab: 56px;
+  }
   /* A bottom sheet's padding (app/mobile-ux.css). */
   .modal.modal-sheet .sd-dialog-footer {
     --sd-foot-pad: calc(20px + var(--safe-bottom, 0px));
@@ -461,4 +480,39 @@ input.sd-switch:focus-visible {
   :is(.space-manager, .study-setup, .view-settings, .journal-settings) .sd-row:not(.wide, .inline) > .sd-row-control > .fp-select {
     width: 100%;
   }
+}
+/* Flat groups (className "sd-flat" on the dialog): no frames, a plain
+   heading over a hairline and rows as wide as the dialog, like the settings
+   window itself. */
+.sd-flat .sd-section {
+  gap: 24px;
+}
+.sd-flat .sd-group {
+  align-content: start;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.sd-flat .sd-group-title {
+  margin-bottom: 4px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--text-md);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.sd-flat .sd-row,
+.sd-flat .sd-block {
+  padding: 8px 0;
+  border-top: 0;
+}
+.sd-flat .sd-group > .sd-footer {
+  margin-top: 8px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: var(--modal-bg, var(--bg));
+}
+.sd-flat .sd-danger {
+  border-top: 1px solid var(--border);
 }

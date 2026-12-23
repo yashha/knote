@@ -6,11 +6,22 @@ import { securityDetail, securityRules } from "@/modules/i18n/security-kinds";
 import { REPORT_LIMITS, REPORT_REASON_TEXTS } from "@/modules/i18n/content-report-reasons";
 
 const exact = {
+  // Content of displays (modules/displays/render/access.ts).
+  "Ein Journal mit PIN oder eine geschützte Seite lässt sich nicht auf Displays zeigen.": "A journal with a PIN or a protected page can't be shown on displays.",
+  "Dieser Inhalt lässt sich auf Displays nicht zeigen.": "This content can't be shown on displays.",
+  "Dieses Dashboard hat keine Kacheln, die sich auf Displays zeigen lassen. Persönliche Kacheln wie „Meine Aufgaben“ bleiben dort leer.":
+    "This dashboard has no tiles that can be shown on displays. Personal tiles such as “My tasks” stay empty there.",
+  // A record's history entries (CRM, modules/databases/record-entries.ts).
+  "Dieser Eintrag hat zu viele Verlaufseinträge.": "This record has too many history entries.",
+  // "Links prüfen" (#1176, modules/api/link-check.ts).
+  "In verschlüsselten Bereichen kann der Server keine Links prüfen.": "The server cannot check links in encrypted spaces.",
+  "Links lassen sich nur in einer URL-Eigenschaft prüfen.": "Links can only be checked in a URL property.",
+  "Zu viele Links in kurzer Zeit geprüft. Bitte später erneut versuchen.": "Too many links checked in a short time. Please try again later.",
   // Device calendars (modules/calendar/device-calendars.ts).
   "Ungültiger Zeitraum.": "Invalid range.",
   "Keine Berechtigung für diese Datenbank.": "No permission for this database.",
   "Die Datenbank liegt in einem verschlüsselten Bereich.": "The database is in an encrypted space.",
-  "Dieser Kalender ist in Flowplan nicht mehr verbunden. Verbinde ihn in der App erneut.": "This calendar is no longer connected in Flowplan. Connect it again in the app.",
+  "Dieser Kalender ist in K-Note nicht mehr verbunden. Verbinde ihn in der App erneut.": "This calendar is no longer connected in K-Note. Connect it again in the app.",
   "Dieser Kalender wird schon in einen anderen Arbeitsbereich übernommen.": "This calendar is already brought into another workspace.",
   "Dieser Termin kommt aus einem Gerätekalender und kann nur dort geändert werden.": "This event comes from a device calendar and can only be changed there.",
   // The kept scheduled backups: check and restore (#1390, modules/admin/backup-catalog.ts).
@@ -19,7 +30,7 @@ const exact = {
   "Zu wenig Speicherplatz im Datenordner für die Kopie der Sicherung.": "Not enough space in the data folder for the copy of the backup.",
   "Die Sicherung ist verschlüsselt, aber ihr Schlüssel ist hier nicht eingerichtet. Den Schlüssel, mit dem sie erstellt wurde, als FLOWPLAN_ENCRYPTION_KEY (oder FLOWPLAN_ENCRYPTION_KEY_PREVIOUS) setzen.":
     "The backup is encrypted, but its key is not set up here. Set the key it was made with as FLOWPLAN_ENCRYPTION_KEY (or FLOWPLAN_ENCRYPTION_KEY_PREVIOUS).",
-  "Das ist keine Flowplan-Sicherung (weder SQLite-Datenbank noch PostgreSQL-Dump).": "This is not a Flowplan backup (neither a SQLite database nor a PostgreSQL dump).",
+  "Das ist keine K-Note-Sicherung (weder SQLite-Datenbank noch PostgreSQL-Dump).": "This is not a K-Note backup (neither a SQLite database nor a PostgreSQL dump).",
   "Die Sicherung ließ sich nicht prüfen.": "The backup could not be checked.",
   "Es wird schon eine Sicherung geprüft oder wiederhergestellt.": "A backup is already being checked or restored.",
   "Zur Bestätigung den Namen der Instanz oder WIEDERHERSTELLEN eingeben.": "Type the instance's name or RESTORE to confirm.",
@@ -38,6 +49,17 @@ const exact = {
   "Postfächer zu teilen ist auf dieser Instanz ausgeschaltet.": "Sharing mailboxes is switched off on this instance.",
   "Entsperre zuerst deinen Mail-Tresor.": "Unlock your mail vault first.",
   "Das Postfach ist zu groß.": "The mailbox is too large.",
+  // The team inbox of shared mailboxes (modules/mail/mail-share-inbox.ts).
+  "Die Zuweisungen und Notizen dieses Postfachs sind zu groß.": "The assignments and notes of this mailbox are too large.",
+  "Die Zuweisungen und Notizen wurden inzwischen geändert.": "The assignments and notes were changed in the meantime.",
+  // Serial mail (#1441, modules/mail/serial-mail.ts).
+  "Serienmails sind auf dieser Instanz ausgeschaltet.": "Serial mail is switched off on this instance.",
+  "Verschlüsselte Datenbanken können keine Serienmails senden.": "Encrypted databases can't send serial mail.",
+  "Diese Datenbank hat keine E-Mail-Eigenschaft.": "This database has no e-mail property.",
+  "Die Eigenschaft für Abmeldungen muss ein Kontrollkästchen der Datenbank sein.": "The property for unsubscribes must be a checkbox of the database.",
+  "Die Ansicht hat sich geändert. Bitte die Empfänger neu laden.": "The view has changed. Please load the recipients again.",
+  "Zu viele Serienmails in kurzer Zeit. Bitte später erneut versuchen.": "Too many serial mails in a short time. Please try again later.",
+  "Dieser Abmeldelink gilt nicht.": "This unsubscribe link is not valid.",
   "Höchstens 20 geteilte Postfächer je Person.": "At most 20 shared mailboxes per person.",
   "Höchstens 500 Personen je Postfach.": "At most 500 people per mailbox.",
   "Diese Person hat noch keinen Mail-Tresor.": "This person has no mail vault yet.",
@@ -55,6 +77,23 @@ const exact = {
   "Flowlets brauchen ein Manifest mit „manifestVersion“: 2.": "Flowlets need a manifest with “manifestVersion”: 2.",
   "Flowlets erstellen dürfen die Eigentümer und Gruppen mit dem Recht „Flowlets erstellen“.": "Owners and groups with the permission “Create Flowlets” may create Flowlets.",
   "Flowlet nicht gefunden.": "Flowlet not found.",
+  "Kachel nicht gefunden.": "Tile not found.",
+  "Zu viele Personen haben dieses Flowlet offen.": "Too many people have this Flowlet open.",
+  "Die Nachricht ist zu groß (höchstens 2 KB).": "The message is too large (at most 2 KB).",
+  "Mit einem API-Token nicht verfügbar.": "Not available with an API token.",
+  "Der Zustand des Flowlets ist zu groß oder ungültig.": "The Flowlet's state is too large or invalid.",
+  "Nichts zu speichern.": "Nothing to save.",
+  "Flowlet-Ansichten gibt es nur in der Datenbank selbst.": "Flowlet views exist only in the database itself.",
+  // … from the Marketplace (modules/flowlets/flowlet-signature.ts, modules/marketplace/flowlet-marketplace.ts).
+  "Diese Instanz kennt keinen Schlüssel des Marketplace und übernimmt deshalb keine Flowlets von dort.": "This instance knows no key of the Marketplace and therefore takes no Flowlets from there.",
+  "Dieses Flowlet ist nicht vom Marketplace signiert und lässt sich nicht installieren.": "This Flowlet is not signed by the Marketplace and can't be installed.",
+  "Dieses Flowlet ist mit einem Schlüssel signiert, den diese Instanz nicht kennt.": "This Flowlet is signed with a key this instance doesn't know.",
+  "Die Signatur des Marketplace passt nicht zu diesem Flowlet. Es wird nicht installiert.": "The Marketplace's signature doesn't match this Flowlet. It will not be installed.",
+  "Dieses Flowlet kommt selbst aus dem Marketplace.": "This Flowlet comes from the Marketplace itself.",
+  "Diese Version ist in diesem Arbeitsbereich schon installiert.": "This version is already installed in this workspace.",
+  "In diesem Arbeitsbereich ist schon eine neuere Version dieses Flowlets installiert.": "A newer version of this Flowlet is already installed in this workspace.",
+  "Das installierte Flowlet stammt von jemand anderem. Es wird nicht ersetzt.": "The installed Flowlet is by someone else. It will not be replaced.",
+  "Dieses Flowlet ist von der Administration gesperrt.": "This Flowlet is blocked by the administrators.",
   "Höchstens 50 Versionen je Flowlet.": "At most 50 versions per Flowlet.",
   "Die aktive Version lässt sich nicht löschen.": "The active version can't be deleted.",
   "Diese Version ist nicht mehr aktiv. Bitte neu laden.": "This version is no longer active. Please reload.",
@@ -66,7 +105,25 @@ const exact = {
   "Flowlets lesen, ändern und erstellen Datensätze – löschen können sie nicht.": "Flowlets read, change and create records – they can't delete them.",
   "Dieses Flowlet wartet auf die Freigabe seiner Berechtigungen.": "This Flowlet waits for its permissions to be approved.",
   "Für Flowlets nicht verfügbar.": "Not available for Flowlets.",
+  "Standbilder gibt es nur in Dokumenten.": "Still pictures only exist in documents.",
+  "Das Standbild des Flowlets ist ungültig oder größer als 100 KB.": "The Flowlet's still picture is invalid or larger than 100 KB.",
+  "Höchstens 50 Standbilder je Seite.": "At most 50 still pictures per page.",
+  "Höchstens 200 Dateien je Flowlet-Paket.": "At most 200 files per Flowlet bundle.",
+  // Its actions and events (modules/flowlets/flowlet-actions.ts, modules/workflows/nodes/flowlet.ts).
+  "Diese Aktion gibt es in der aktiven Version des Flowlets nicht.": "The Flowlet's active version does not have this action.",
+  "Dieses Ereignis steht nicht im Manifest des Flowlets.": "This event is not in the Flowlet's manifest.",
+  "Die Werte des Ereignisses sind zu groß.": "The event's values are too large.",
+  "Zu viele Ereignisse in kurzer Zeit. Bitte kurz warten.": "Too many events in a short time. Please wait a moment.",
+  "Gäste können keine Workflows starten.": "Guests cannot start workflows.",
+  "Die Angaben der Flowlet-Aktion sind ungültig.": "The Flowlet action's settings are not valid.",
+  "Der Eintrag gehört nicht zur gewählten Datenbank.": "The record does not belong to the chosen database.",
   "Flowlets sind auf dieser Instanz ausgeschaltet.": "Flowlets are switched off on this instance.",
+  // The Flowlet editor (modules/flowlets/flowlet-drafts.ts, modules/ai/flowlet-builder.ts).
+  "Der Entwurf wurde inzwischen an anderer Stelle geändert.": "The draft was changed elsewhere in the meantime.",
+  "Du hast schon 5 Flowlets, die noch nicht veröffentlicht sind. Veröffentliche oder verwirf zuerst eines davon.": "You already have 5 Flowlets that are not published yet. Publish or discard one of them first.",
+  "Diese Version gibt es schon.": "This version exists already.",
+  "Diese Versionsnummer gibt es schon. Wähle eine neue.": "This version number exists already. Choose a new one.",
+  "Das Flowlet ist zu groß für die KI (höchstens 60.000 Zeichen Code).": "The Flowlet is too large for the AI (at most 60,000 characters of code).",
   "Bitte Ursprünge wie https://api.example.org angeben.": "Please give origins like https://api.example.org.",
   // Relations matched by another property in the import (#1268, modules/databases/import-relations.ts).
   "Abgleich nur für Relationen.": "Matching by a property works only for relations.",
@@ -140,7 +197,7 @@ const exact = {
   "Für diese Adresse gibt es schon ein Profil.": "This address has a profile already.",
   "Mit diesem Token nicht möglich.": "Not possible with this token.",
   // A scheduled backup whose process was killed (modules/admin/scheduled-backup.ts).
-  "Abgebrochen: Der Flowplan-Prozess wurde während der Sicherung beendet (oft zu wenig Arbeitsspeicher). Nächster Versuch in einer Stunde.":
+  "Abgebrochen: Der K-Note-Prozess wurde während der Sicherung beendet (oft zu wenig Arbeitsspeicher). Nächster Versuch in einer Stunde.":
     "Aborted: the K-Note process was ended during the backup (often too little memory). Next try in an hour.",
   // Chat (#951, modules/chat/chat.ts).
   "Der Chat ist auf dieser Instanz ausgeschaltet.": "Chat is switched off on this instance.",
@@ -233,7 +290,11 @@ const exact = {
   "In diesem Anruf gibt es schon viele Umfragen.": "This call already has many polls.",
   "Beende zuerst eine der laufenden Umfragen.": "End one of the running polls first.",
   "Wähle eine der Antworten.": "Choose one of the answers.",
-  "Untertitel gibt es hier nicht: Sie brauchen die eigene Spracherkennung des Servers, eingeschaltete KI und keinen verschlüsselten Bereich.": "Captions aren't available here: they need the server's own speech recognition, AI switched on and no encrypted space.",
+  "Untertitel gibt es hier gerade nicht: Sie brauchen eingeschaltete KI und die eigene Spracherkennung des Servers oder ein Gerät im Anruf, das Sprache selbst erkennt.":
+    "Captions aren't available here right now: they need AI switched on and the server's own speech recognition, or a device in the call that recognises speech itself.",
+  "In verschlüsselten Bereichen sind Untertitel verschlüsselt.": "In encrypted spaces captions are encrypted.",
+  "Hier sind Untertitel nicht verschlüsselt.": "Captions are not encrypted here.",
+  "Der Schlüssel des Bereichs hat sich geändert.": "The key of the space has changed.",
   "Die Untertitel sind aus.": "Captions are off.",
   "Live-Transkription ist für dich nicht freigeschaltet.": "Live transcription isn't enabled for you.",
   "Zu viele Untertitel in kurzer Zeit.": "Too many captions in a short time.",
@@ -252,6 +313,8 @@ const exact = {
   "Meetings sind in diesem Arbeitsbereich ausgeschaltet.": "Meetings are switched off in this workspace.",
   "Gastlinks sind auf dieser Instanz ausgeschaltet.": "Guest links are switched off on this instance.",
   "Gastlinks sind in diesem Arbeitsbereich ausgeschaltet.": "Guest links are switched off in this workspace.",
+  "Der Mail-Client ist auf dieser Instanz ausgeschaltet.": "The mail client is switched off on this instance.",
+  "Der Mail-Client ist in diesem Arbeitsbereich ausgeschaltet.": "The mail client is switched off in this workspace.",
   "Meeting nicht gefunden.": "Meeting not found.",
   "Eingeladen werden können nur Mitglieder dieses Arbeitsbereichs.": "Only members of this workspace can be invited.",
   "Das können nur die Organisatorin, der Organisator und wer den Bereich bearbeiten darf.": "Only the organiser and those who may edit the space can do that.",
@@ -259,6 +322,31 @@ const exact = {
   "Du bist zu diesem Meeting nicht eingeladen.": "You are not invited to this meeting.",
   "Nur Termine einer Serie lassen sich einzeln absagen.": "Only meetings of a series can be cancelled one by one.",
   "Zu dieser Zeit findet kein Termin der Serie statt.": "No meeting of the series takes place at this time.",
+  // Meeting rooms (#1472, modules/rooms/).
+  "Diesen Raum gibt es nicht (mehr).": "This room does not exist (any more).",
+  // External calendars of rooms (modules/rooms/external.ts).
+  "Dieser Raum hat keinen externen Kalender.": "This room has no external calendar.",
+  "In diesen Kalender darf K-Note nicht schreiben. Wähle einen anderen oder schalte das Schreiben aus.": "K-Note may not write to this calendar. Choose another one or switch writing off.",
+  "In diesen Kalender darf K-Note nicht schreiben.": "K-Note may not write to this calendar.",
+  "Dieses Konto hat keine Kalender.": "This account has no calendars.",
+  "Mit einem Demokonto lassen sich keine Kalender verbinden.": "A demo account can't connect calendars.",
+  "Der CalDAV-Server hat Benutzername oder App-Passwort abgelehnt.": "The CalDAV server refused the username or app password.",
+  "Der Kalender ist zu groß.": "The calendar is too large.",
+  "Diese Adresse ist nicht erlaubt.": "This address is not allowed.",
+  "Unter dieser Adresse gibt es keinen Kalender.": "There is no calendar at this address.",
+  "Der Kalenderserver erlaubt den Zugriff nicht.": "The calendar server doesn't allow access.",
+  "Der Raum ist zu dieser Zeit schon belegt. Wähle eine andere Zeit oder einen anderen Raum.": "The room is already taken at this time. Choose another time or another room.",
+  "Der Raum ist zu einigen Zeiten der Serie schon belegt. Buche ihn nur für die freien Termine oder wähle einen anderen Raum.": "The room is already taken at some times of the series. Book it only for the free ones, or choose another room.",
+  "Das geht gerade nicht.": "That is not possible right now.",
+  "Das ist in diesem Raum nicht erlaubt.": "That is not allowed in this room.",
+  "Dieser Raum lässt sich in diesem Arbeitsbereich nicht buchen.": "This room cannot be booked in this workspace.",
+  "Gib dem Termin zuerst eine Uhrzeit. Ganztägige Termine haben keinen Raum.": "Give the event a time first. All-day events have no room.",
+  "Der Termin liegt in der Vergangenheit.": "The event is in the past.",
+  "Für Termine in verschlüsselten Bereichen lässt sich kein Raum buchen.": "No room can be booked for events in encrypted spaces.",
+  "Dieser Eintrag gehört zu einem Meeting. Den Raum buchst du dort.": "This record belongs to a meeting. Book the room there.",
+  "Nur wer den Termin organisiert, kann Titel und Name im Raum zeigen.": "Only the event's organizer can show title and name in the room.",
+  "Nur wer den Termin organisiert, kann die Notizen im Raum zeigen.": "Only the event's organizer can show the notes in the room.",
+  "Höchstens 500 Räume.": "At most 500 rooms.",
   "Für dieses Meeting läuft keine Terminabstimmung.": "There is no poll running for this meeting.",
   "Diese Zeit steht nicht zur Wahl.": "This time is not one of the choices.",
   "Wähle einen Bereich, in dem du Seiten erstellen darfst.": "Choose a space where you may create pages.",
@@ -353,7 +441,7 @@ const exact = {
   "Gib die Seite (pageId) an, zu der die Datei gehört – oder asFilePage für eine eigene Seite.": "Give the page (pageId) the file belongs to – or asFilePage for a page of its own.",
   "Mit asFilePage gib den Bereich (spaceId) und/oder die übergeordnete Seite (parentId) an, nicht pageId.": "With asFilePage, give the space (spaceId) and/or the parent page (parentId), not pageId.",
   // Views, spaces and record documents through MCP (#921, #922, #925; modules/mcp/mcp-structure.ts, modules/mcp/mcp.ts).
-  "Diese Ansicht filtert in einer Oder-Gruppe nach Eigenschaften, die du nicht sehen kannst. Ändere ihre Filter in Flowplan.": "This view filters in an “or” group on properties you cannot see. Change its filters in K-Note.",
+  "Diese Ansicht filtert in einer Oder-Gruppe nach Eigenschaften, die du nicht sehen kannst. Ändere ihre Filter in K-Note.": "This view filters in an “or” group on properties you cannot see. Change its filters in K-Note.",
   "subGroupBy braucht groupBy und eine andere Eigenschaft.": "subGroupBy needs groupBy and another property.",
   "Gib filters oder filterGroup an, nicht beides.": "Pass filters or filterGroup, not both.",
   "Zum Löschen nur databaseId, view und delete angeben.": "To delete, pass only databaseId, view and delete.",
@@ -483,6 +571,8 @@ const exact = {
   "Für diese Arbeit reicht der Arbeitsspeicher des Servers nicht. Bitte wähle weniger auf einmal aus.": "The server does not have enough memory for this work. Please choose less at once.",
   "Der Server wird gerade neu gestartet. Bitte versuche es gleich noch einmal.": "The server is restarting. Please try again in a moment.",
   "Der Worker-Thread wurde beendet.": "The worker thread ended.",
+  // PDFs one after the other per person (modules/import-export/typst-pdf.ts).
+  "Es wird schon ein PDF für dich erstellt. Bitte warte, bis es fertig ist.": "A PDF is already being made for you. Please wait until it is done.",
   "Bei dir laufen schon mehrere Exporte oder Importe. Bitte warte, bis einer fertig ist.": "You already have several exports or imports running. Please wait until one has finished.",
   // Error signatures of the monitoring (modules/admin/error-digest.ts).
   "Diese Fehlerart gibt es nicht mehr.": "This kind of error no longer exists.",
@@ -548,7 +638,7 @@ const exact = {
   "Die Optimierung hat zu lange gedauert. Optimiere im Browser („Parameter optimieren“) oder einen kleineren Teil des Stapels.":
     "The optimisation took too long. Optimise in the browser (“Optimise parameters”) or a smaller part of the deck.",
   // The study reminder (modules/study/study-reminders.ts).
-  "Lernerinnerungen pausiert: Du hast seit 30 Tagen nicht gelernt. Sobald du wieder lernst, erinnert Flowplan dich wieder.":
+  "Lernerinnerungen pausiert: Du hast seit 30 Tagen nicht gelernt. Sobald du wieder lernst, erinnert K-Note dich wieder.":
     "Study reminders paused: you have not studied for 30 days. As soon as you study again, K-Note reminds you again.",
   // The Anki import (modules/import-export/importers/anki-read.ts, modules/import-export/importers/anki.ts).
   "Die Anki-Sammlung ist zu groß.": "The Anki collection is too large.",
@@ -578,7 +668,7 @@ const exact = {
   "Der Prozess für die Dateitexte wurde beendet.": "The process for the file texts was stopped.",
   "Zeitüberschreitung beim Lesen der PDF-Datei.": "Reading the PDF file timed out.",
   // Telling the people the AI meeting summary gave a task to (modules/meetings/meetings.ts).
-  "Das kann nur eine Person in Flowplan bestätigen.": "Only a person in K-Note can confirm this.",
+  "Das kann nur eine Person in K-Note bestätigen.": "Only a person in K-Note can confirm this.",
   // Inactivity message per workspace (#282, modules/auth/dead-man-switch.ts).
   "Die Nachricht bei Inaktivität ist auf dieser Instanz ausgeschaltet.": "The inactivity message is switched off on this instance.",
   "Für die Nachricht bei Inaktivität muss der E-Mail-Versand eingerichtet sein.": "The inactivity message needs e-mail delivery to be set up.",
@@ -621,9 +711,16 @@ const exact = {
   "Das Paket ist größer als 25 MB.": "The package is larger than 25 MB.",
   "Das Paket wäre größer als 25 MB.": "The package would be larger than 25 MB.",
   "Der Inhalt der Vorlage fehlt im Paket.": "The template's content is missing from the package.",
-  "Der Inhalt ist keine Flowplan-Vorlage (flowplan-template-1).": "The content is not a K-Note template (flowplan-template-1).",
+  "Der Inhalt ist keine K-Note-Vorlage (flowplan-template-1).": "The content is not a K-Note template (flowplan-template-1).",
   "Der Workflow ist größer als 2 MB.": "The workflow is larger than 2 MB.",
   "Die Art der Vorlage passt nicht zum Paket.": "The kind of template does not match the package.",
+  // Themes in the marketplace (docs/specs/themes.md, modules/marketplace/marketplace-package.ts).
+  "Nur wer das Theme bearbeiten darf, kann es veröffentlichen.": "Only who may edit the theme can publish it.",
+  "Das Theme ist ungültig.": "The theme is invalid.",
+  "Keine Theme-Datei (flowplan.theme).": "Not a theme file (flowplan.theme).",
+  "Der Text wäre nicht gut lesbar (Kontrast unter 4,5 : 1).": "The text would be hard to read (contrast below 4.5:1).",
+  "Der Text des Themes wäre nicht gut lesbar.": "The theme's text would be hard to read.",
+  "Das Theme ist größer als 16 KB.": "The theme is larger than 16 KB.",
   "Die Beschreibung ist zu lang.": "The description is too long.",
   "Die Beschreibung der Vorlage (template.json) ist ungültig.": "The template's description (template.json) is invalid.",
   "Die Schriftenliste ist ungültig.": "The list of typefaces is invalid.",
@@ -726,10 +823,10 @@ const exact = {
   "Ungültige Papiervorlage.": "Invalid paper template.",
   // Workflows (#168, §11.8): approvals from the apps' push notifications.
   "Die Frist dieser Freigabe ist abgelaufen.": "The deadline of this approval has passed.",
-  "Dieses Gerät war zu lange nicht aktiv. Bitte in Flowplan öffnen.": "This device has not been active for too long. Please open it in K-Note.",
-  "Freigeben auf diesem Gerät ist nicht eingerichtet. Bitte in Flowplan öffnen.": "Approving is not set up on this device. Please open it in K-Note.",
-  "Zu viele Versuche. Bitte später in Flowplan öffnen.": "Too many attempts. Please open it in K-Note later.",
-  "Die Bestätigung auf dem Gerät fehlt. Bitte in Flowplan öffnen.": "The confirmation on the device is missing. Please open it in K-Note.",
+  "Dieses Gerät war zu lange nicht aktiv. Bitte in K-Note öffnen.": "This device has not been active for too long. Please open it in K-Note.",
+  "Freigeben auf diesem Gerät ist nicht eingerichtet. Bitte in K-Note öffnen.": "Approving is not set up on this device. Please open it in K-Note.",
+  "Zu viele Versuche. Bitte später in K-Note öffnen.": "Too many attempts. Please open it in K-Note later.",
+  "Die Bestätigung auf dem Gerät fehlt. Bitte in K-Note öffnen.": "The confirmation on the device is missing. Please open it in K-Note.",
   // Workflows wave 3 (#168): templates, AI builder, export/import, button, instance move.
   "Der Entwurf ist nicht leer.": "The draft is not empty.",
   "Dieser Workflow wurde noch nicht aktiviert.": "This workflow has not been activated yet.",
@@ -835,7 +932,7 @@ const exact = {
   "Ungültige Einstellungen.": "Invalid settings.",
   "Noch kein echtes Ereignis.": "No real event yet.",
   "Ungültiger Workflow.": "Invalid workflow.",
-  "Dieser Workflow stammt aus einer neueren Flowplan-Version.": "This workflow comes from a newer K-Note version.",
+  "Dieser Workflow stammt aus einer neueren K-Note-Version.": "This workflow comes from a newer K-Note version.",
   "Die ausführende Person gibt es nicht mehr oder ihr Konto ist deaktiviert.": "The person running it no longer exists or their account is disabled.",
   "Platzhalter nicht geschlossen.": "Placeholder not closed.",
   "Text in Anführungszeichen nicht beendet.": "Quoted text not ended.",
@@ -878,13 +975,13 @@ const exact = {
   "Eine Sicherung läuft schon.": "A backup is already running.",
   "Abgebrochen (keine Rückmeldung mehr).": "Aborted (no sign of life any more).",
   "Dateien nicht gespiegelt: Der Ordner uploads fehlt oder ist leer, obwohl die Datenbank Dateien verzeichnet.": "Files not mirrored: the uploads folder is missing or empty although the database lists files.",
-  "Die Sicherung stammt aus einer neueren Flowplan-Version. Bitte zuerst Flowplan auf diese Version aktualisieren.": "The backup comes from a newer K-Note version. Please update K-Note to that version first.",
+  "Die Sicherung stammt aus einer neueren K-Note-Version. Bitte zuerst K-Note auf diese Version aktualisieren.": "The backup comes from a newer K-Note version. Please update K-Note to that version first.",
   "Der Schlüssel passt nicht zu dieser Sicherung.": "The key does not fit this backup.",
   "Die Sicherung ist verschlüsselt. Bitte den Schlüssel der alten Instanz (FLOWPLAN_ENCRYPTION_KEY) eingeben.": "The backup is encrypted. Please enter the old instance's key (FLOWPLAN_ENCRYPTION_KEY).",
   "Diese Instanz ist schon eingerichtet. Wiederherstellen geht hier nur über die Administration.": "This instance is already set up. Restoring is only possible in the administration here.",
   "Diese Instanz wird mit einem Einrichtungslink eingerichtet. Frag die Person, die sie betreibt.": "This instance is set up with a setup link. Ask the person who runs it.",
   "Der Schlüssel muss 32 Bytes lang sein (base64 oder 64 Hex-Zeichen).": "The key must be 32 bytes long (base64 or 64 hex characters).",
-  "Das ist keine Flowplan-Sicherung (weder Datenbank noch Instanzsicherung).": "This is not a K-Note backup (neither a database nor an instance backup).",
+  "Das ist keine K-Note-Sicherung (weder Datenbank noch Instanzsicherung).": "This is not a K-Note backup (neither a database nor an instance backup).",
   "Es läuft schon eine Wiederherstellung.": "A restore is already running.",
   "Wiederherstellung fehlgeschlagen.": "Restore failed.",
   "Bitte Adresse, Bucket und Zugangsschlüssel des S3-Speichers angeben.": "Please enter the address, bucket and access keys of the S3 storage.",
@@ -906,7 +1003,7 @@ const exact = {
   "Die Adresse der Quelle muss mit https:// beginnen.": "The source's address must start with https://.",
   "Zeitüberschreitung bei der Quelle.": "The source timed out.",
   "Antwort der Quelle zu groß.": "The source's answer is too large.",
-  "Die Quelle antwortet nicht wie eine Flowplan-Instanz.": "The source does not answer like a K-Note instance.",
+  "Die Quelle antwortet nicht wie eine K-Note-Instanz.": "The source does not answer like a K-Note instance.",
   "Die Datei hat sich an der Quelle geändert.": "The file has changed at the source.",
   "Die Datei ist größer als angekündigt.": "The file is larger than announced.",
   "Prüfsumme stimmt nicht – die Datei wird neu geladen.": "Checksum does not match – the file is downloaded again.",
@@ -914,7 +1011,7 @@ const exact = {
   "Die Quelle nennt eine ungültige Datei.": "The source lists an invalid file.",
   "Die Datenbank der Quelle fehlt noch.": "The source's database is still missing.",
   "Die übertragene Datenbank ist beschädigt.": "The transferred database is damaged.",
-  "Die übertragene Datenbank ist keine gültige Flowplan-Datenbank.": "The transferred database is not a valid K-Note database.",
+  "Die übertragene Datenbank ist keine gültige K-Note-Datenbank.": "The transferred database is not a valid K-Note database.",
   "Es gibt kein Umzugstoken.": "There is no move token.",
   "Diese Instanz ist noch nicht umgezogen.": "This instance has not moved yet.",
   "Zu viele ungültige Umzugsanfragen. Bitte in 15 Minuten erneut versuchen.": "Too many invalid move requests. Please try again in 15 minutes.",
@@ -937,6 +1034,10 @@ const exact = {
   "Dieser Datenbankstand ist nicht mehr vorhanden – bitte die Übertragung neu starten.": "This database snapshot no longer exists – please restart the transfer.",
   // Contacts databases, LDAP import, vCard, CardDAV (modules/contacts/contacts*.ts, modules/contacts/carddav.ts).
   "Das ist keine Kontakte-Datenbank.": "This is not a contacts database.",
+  // Duplicates of a contacts database (#1444, modules/contacts/contact-duplicates.ts).
+  "Wähle mindestens zwei Kontakte zum Zusammenführen.": "Choose at least two contacts to merge.",
+  "Höchstens 20 Kontakte auf einmal zusammenführen.": "Merge at most 20 contacts at once.",
+  "Ein Kontakt aus dem LDAP-Verzeichnis kann nur der bleibende sein.": "A contact from the LDAP directory can only be the one that stays.",
   "Diese Eigenschaft kommt aus dem LDAP-Verzeichnis und kann nur dort geändert werden.": "This property comes from the LDAP directory and can only be changed there.",
   "Bitte einen gültigen Basis-DN angeben.": "Please enter a valid base DN.",
   "Der LDAP-Filter ist ungültig.": "The LDAP filter is invalid.",
@@ -1055,7 +1156,7 @@ const exact = {
   "Nur wer den Bereich sehen darf, kann ihn für das Team öffnen.": "Only someone who can see the space may open it to the whole team.",
   "Rechte vergibt nur, wer die Seite oder den Bereich selbst sehen darf.": "Only someone who can see the page or space may give permissions on it.",
   "Diese Gruppe hat Rechte auf private Inhalte, die du nicht sehen darfst. Du kannst dich nicht selbst hinzufügen.": "This group has permissions on private content you may not see. You cannot add yourself.",
-  "Keine verschlüsselte Flowplan-Datei.": "Not a file encrypted by K-Note.",
+  "Keine verschlüsselte K-Note-Datei.": "Not a file encrypted by K-Note.",
   "Entschlüsseln fehlgeschlagen: falscher Schlüssel oder beschädigte Datei.": "Decryption failed: wrong key or damaged file.",
   "EXPORT_GIT_URL muss eine https-Adresse ohne Zugangsdaten sein.": "EXPORT_GIT_URL must be an https address without credentials.",
   "Mit einem API-Token nicht möglich.": "Not possible with an API token.",
@@ -1350,7 +1451,7 @@ const exact = {
   "Gerade laufen zu viele Demos. Bitte in ein paar Minuten erneut versuchen.": "Too many demos are running right now. Please try again in a few minutes.",
   "Die Rechte haben sich gerade geändert. Bitte erneut versuchen.": "Access rights changed just now. Please try again.",
   "Dieses Journal ist gesperrt.": "This journal is locked.",
-  "Diese Wiederholung kann Flowplan nicht abbilden (nur täglich, wöchentlich, monatlich oder jährlich mit Intervall, Anzahl oder Enddatum).":
+  "Diese Wiederholung kann K-Note nicht abbilden (nur täglich, wöchentlich, monatlich oder jährlich mit Intervall, Anzahl oder Enddatum).":
     "K-Note cannot represent this repetition (only daily, weekly, monthly or yearly with an interval, a count or an end date).",
   "Die Aufgabe wurde inzwischen geändert. Bitte neu laden.": "The task was changed in the meantime. Please reload.",
   "Diese Aufgabe ist zu lang, um sie hier zu bearbeiten – öffne ihr Dokument.": "This task is too long to edit here – open its document.",
@@ -1417,10 +1518,10 @@ const exact = {
   "Beschädigte Sicherung.": "Damaged backup.",
   "Die Sicherung enthält unbekannte Einträge.": "The backup contains unknown entries.",
   "Ungültiges Manifest.": "Invalid manifest.",
-  "Keine Flowplan-Instanzsicherung.": "Not a K-Note instance backup.",
+  "Keine K-Note-Instanzsicherung.": "Not a K-Note instance backup.",
   "Die Datenbank der Sicherung ist beschädigt.": "The backup's database is damaged.",
-  "Die Sicherung enthält keine gültige Flowplan-Datenbank.": "The backup contains no valid K-Note database.",
-  "Die Sicherung enthält Datenbankobjekte, die Flowplan nicht selbst erstellt (etwa Funktionen oder Trigger), und wird deshalb nicht wiederhergestellt.": "The backup contains database objects K-Note does not create itself (such as functions or triggers), so it is not restored.",
+  "Die Sicherung enthält keine gültige K-Note-Datenbank.": "The backup contains no valid K-Note database.",
+  "Die Sicherung enthält Datenbankobjekte, die K-Note nicht selbst erstellt (etwa Funktionen oder Trigger), und wird deshalb nicht wiederhergestellt.": "The backup contains database objects K-Note does not create itself (such as functions or triggers), so it is not restored.",
   "Diese Sicherung ist ein PostgreSQL-Dump (pg_dump) und lässt sich nur in einer Instanz mit PostgreSQL wiederherstellen. Für einen Wechsel zu SQLite: die Sicherung der gesamten Instanz (.zip) oder der Instanzumzug.": "This backup is a PostgreSQL dump (pg_dump) and can only be restored in an instance with PostgreSQL. To switch to SQLite: the backup of the whole instance (.zip) or the instance move.",
   "Arbeitsbereich nicht gefunden.": "Workspace not found.",
   "Die Vorlage ist zu lang.": "The template is too long.",
@@ -1499,6 +1600,7 @@ const exact = {
   "Vorlage nicht gefunden.": "Template not found.",
   "Datei nicht gefunden.": "File not found.",
   "Diese Veröffentlichung darf nicht kopiert werden.": "This publication may not be copied.",
+  "Diese Veröffentlichung enthält keine Seite, die sich kopieren lässt.": "This publication holds no page that can be copied.",
   "Veröffentlichung nicht gefunden.": "Publication not found.",
   "Seite nicht veröffentlicht.": "Page not published.",
   "Keine Lernkarten in dieser Freigabe.": "No flashcards in this share.",
@@ -1620,7 +1722,7 @@ const exact = {
   "Kein S3-Speicher eingerichtet.": "No S3 storage set up.",
   "Lokale Datei fehlt noch.": "Local file still missing.",
   "template.json fehlt.": "template.json is missing.",
-  "Keine gültige Flowplan-Vorlage.": "Not a valid K-Note template.",
+  "Keine gültige K-Note-Vorlage.": "Not a valid K-Note template.",
   "Vorlageninhalt ist beschädigt.": "Template content is damaged.",
   "Vorlageninhalt ist ungültig.": "Template content is invalid.",
   "Ein Vorlagenanhang fehlt.": "A template attachment is missing.",
@@ -1777,6 +1879,7 @@ const exact = {
   "Ungültiger API-Schlüssel.": "Invalid API key.",
   "Ungültiger Modellname.": "Invalid model name.",
   "Ungültiger Wert für reasoning_effort.": "Invalid value for reasoning_effort.",
+  "Die Anweisungen sind zu lang (höchstens 4000 Zeichen).": "The instructions are too long (at most 4000 characters).",
   "Herunterladen fehlgeschlagen.": "Download failed.",
   "Unbekannte KI-Funktion.": "Unknown AI feature.",
   "KI ist in der Demo nicht verfügbar.": "AI is not available in the demo.",
@@ -2112,7 +2215,7 @@ const exact = {
   "Der Kalenderserver erlaubt diese Änderung nicht.": "The calendar server does not allow this change.",
   "Der Kalenderserver lehnt Änderungen an Terminen wiederholt ab, als wären sie dort geändert worden. Sie erreichen den Kalender nicht.": "The calendar server keeps refusing changes to events as if they had been changed there. They do not reach the calendar.",
   "Unter dieser Adresse wurde kein CalDAV-Kalender gefunden.": "No CalDAV calendar was found at this address.",
-  "Dieses Konto hat keinen Kalender, in den Flowplan schreiben darf.": "This account has no calendar K-Note may write to.",
+  "Dieses Konto hat keinen Kalender, in den K-Note schreiben darf.": "This account has no calendar K-Note may write to.",
   // time reports (modules/timetracking/time-reports.ts)
   "Bitte Start- und Enddatum angeben.": "Please enter a start and an end date.",
   "Das Startdatum liegt nach dem Enddatum.": "The start date is after the end date.",
@@ -2129,7 +2232,7 @@ const exact = {
   "Zuerst eine Webhook-Adresse speichern.": "Save a webhook address first.",
   "Das Ende der Wartung muss nach dem Beginn liegen.": "The end of the maintenance must be after its start.",
   "Das Ende der Wartung liegt in der Vergangenheit.": "The end of the maintenance is in the past.",
-  // block extensions (modules/marketplace/plugins.ts, modules/document-model/plugin-protocol.ts)
+  // block extensions (modules/marketplace/plugins.ts, modules/shared/plugin-protocol.ts)
   "Block-Erweiterungen werden nur über HTTPS geladen.": "Block extensions are only loaded over HTTPS.",
   "Diese Adresse ist für Block-Erweiterungen nicht freigegeben.": "This address is not allowed for block extensions.",
   "Das Manifest leitet auf eine andere Adresse um.": "The manifest redirects to another address.",
@@ -2174,6 +2277,8 @@ const exact = {
   "Die Schlüssel wurden inzwischen geändert. Bitte neu laden.": "The keys have changed in the meantime. Please reload.",
   "Nur Bereichs- oder Arbeitsbereichseigentümer dürfen Mitglieder hinzufügen.": "Only space or workspace owners may add members.",
   "Nur Bereichs- oder Arbeitsbereichseigentümer dürfen Mitglieder entfernen.": "Only space or workspace owners may remove members.",
+  "Den Schlüssel des Bereichs erneuern nur Bereichs- oder Arbeitsbereichseigentümer.": "Only space or workspace owners renew the space's key.",
+  "Bitte bestätige die Änderung deiner Schlüssel zur Sicherheit noch einmal.": "For security, please confirm the change to your keys once more.",
   "Diese Person hat die Verschlüsselung noch nicht eingerichtet.": "This person has not set up encryption yet.",
   "Diese Person hat den Schlüssel bereits.": "This person already has the key.",
   "Die Schlüssel des Bereichs wurden inzwischen geändert. Bitte neu laden.": "The keys of the space have changed in the meantime. Please reload.",
@@ -2210,18 +2315,18 @@ const exact = {
   // Microsoft Word and what Flowplan cannot read (modules/import-export/importers/word.ts, #122).
   "Keine Word- oder Pages-Dokumente (.docx, .pages) gefunden.": "No Word or Pages documents (.docx, .pages) found.",
   // Apple Pages in the Word import (modules/import-export/importers/pages.ts, #799).
-  "Pages-Dateien mit Passwort kann Flowplan nicht lesen. Entferne in Pages das Passwort (Ablage → Passwort festlegen) oder exportiere das Dokument als Word-Datei (.docx).":
+  "Pages-Dateien mit Passwort kann K-Note nicht lesen. Entferne in Pages das Passwort (Ablage → Passwort festlegen) oder exportiere das Dokument als Word-Datei (.docx).":
     "K-Note cannot read password-protected Pages files. Remove the password in Pages (File → Set Password) or export the document as a Word file (.docx).",
-  "Pages-Dateien aus iWork ’09 und älter kann Flowplan nicht lesen. Öffne die Datei in einer aktuellen Pages-Version und sichere sie erneut oder exportiere sie als Word-Datei (.docx).":
+  "Pages-Dateien aus iWork ’09 und älter kann K-Note nicht lesen. Öffne die Datei in einer aktuellen Pages-Version und sichere sie erneut oder exportiere sie als Word-Datei (.docx).":
     "K-Note cannot read Pages files from iWork ’09 and older. Open the file in a current version of Pages and save it again, or export it as a Word file (.docx).",
   "Bitte eine Word-Datei (.docx) oder ein ZIP mit Word-Dateien hochladen.": "Please upload a Word file (.docx) or a ZIP with Word files.",
-  "Ältere Word-Dateien (.doc) kann Flowplan nicht lesen. Öffne die Datei in Word, LibreOffice oder Pages und speichere sie als .docx.":
+  "Ältere Word-Dateien (.doc) kann K-Note nicht lesen. Öffne die Datei in Word, LibreOffice oder Pages und speichere sie als .docx.":
     "K-Note cannot read older Word files (.doc). Open the file in Word, LibreOffice or Pages and save it as .docx.",
-  "OneNote-Dateien (.one, .onetoc2, .onepkg) kann Flowplan nicht lesen. Exportiere in OneNote die Seite oder den Abschnitt als Word-Dokument (.docx) – unter Windows über Datei → Exportieren – und importiere es über „Microsoft Word“. Bietet deine OneNote-Version nur PDF an, lade das PDF als Datei hoch.":
+  "OneNote-Dateien (.one, .onetoc2, .onepkg) kann K-Note nicht lesen. Exportiere in OneNote die Seite oder den Abschnitt als Word-Dokument (.docx) – unter Windows über Datei → Exportieren – und importiere es über „Microsoft Word“. Bietet deine OneNote-Version nur PDF an, lade das PDF als Datei hoch.":
     "K-Note cannot read OneNote files (.one, .onetoc2, .onepkg). In OneNote, export the page or section as a Word document (.docx) – on Windows via File → Export – and import it with “Microsoft Word”. If your version of OneNote only offers PDF, upload the PDF as a file.",
   "Keine Notizen (.md) gefunden.": "No notes (.md) found.",
   // GoodNotes PDF exports as notebooks (modules/import-export/importers/goodnotes.ts).
-  "GoodNotes-Dateien (.goodnotes) haben ein eigenes, nicht offengelegtes Format, das Flowplan nicht liest. Exportiere das Notizbuch in GoodNotes als PDF (Teilen bzw. Exportieren → PDF) und importiere das PDF – Handschrift, Seitenvorlagen und eingefügte PDFs bleiben so erhalten.":
+  "GoodNotes-Dateien (.goodnotes) haben ein eigenes, nicht offengelegtes Format, das K-Note nicht liest. Exportiere das Notizbuch in GoodNotes als PDF (Teilen bzw. Exportieren → PDF) und importiere das PDF – Handschrift, Seitenvorlagen und eingefügte PDFs bleiben so erhalten.":
     "GoodNotes files (.goodnotes) use GoodNotes' own, undocumented format, which K-Note does not read. In GoodNotes, export the notebook as PDF (Share or Export → PDF) and import the PDF – that keeps the handwriting, page templates and inserted PDFs.",
   "Keine PDF-Dateien gefunden.": "No PDF files found.",
   "Bitte ein PDF (etwa aus GoodNotes exportiert) oder ein ZIP mit PDFs hochladen.": "Please upload a PDF (for example exported from GoodNotes) or a ZIP with PDFs.",
@@ -2236,9 +2341,9 @@ const exact = {
   "Die AFFiNE-Datei ist schon geschlossen.": "The AFFiNE file is already closed.",
   // Anytype space exports (modules/import-export/importers/anytype.ts, #1063).
   "Diese Anytype-Exportdatei ist im Protobuf-Format. Bitte exportiere den Bereich in Anytype noch einmal als „Any-Block“ im Format JSON.": "This Anytype export is in the Protobuf format. Please export the space in Anytype again as “Any-Block” in the JSON format.",
-  "Das Anytype-Format AnyBlock 2.0 (*.anyblock.json) kann Flowplan noch nicht lesen. Bitte exportiere den Bereich in Anytype als „Any-Block“ im Format JSON.": "K-Note cannot read Anytype's AnyBlock 2.0 format (*.anyblock.json) yet. Please export the space in Anytype as “Any-Block” in the JSON format.",
+  "Das Anytype-Format AnyBlock 2.0 (*.anyblock.json) kann K-Note noch nicht lesen. Bitte exportiere den Bereich in Anytype als „Any-Block“ im Format JSON.": "K-Note cannot read Anytype's AnyBlock 2.0 format (*.anyblock.json) yet. Please export the space in Anytype as “Any-Block” in the JSON format.",
   "Im Anytype-Export wurden keine Objekte gefunden.": "No objects were found in the Anytype export.",
-  "Die Objekte dieses Anytype-Exports haben eine Form, die Flowplan nicht lesen kann. Bitte aktualisiere Anytype und exportiere den Bereich noch einmal als „Any-Block“ im Format JSON.":
+  "Die Objekte dieses Anytype-Exports haben eine Form, die K-Note nicht lesen kann. Bitte aktualisiere Anytype und exportiere den Bereich noch einmal als „Any-Block“ im Format JSON.":
     "The objects of this Anytype export have a form K-Note cannot read. Please update Anytype and export the space again as “Any-Block” in the JSON format.",
   "Bitte den Anytype-Export (Any-Block, JSON) als ZIP hochladen.": "Please upload the Anytype export (Any-Block, JSON) as a ZIP.",
   "Ein Anytype-Set ohne Quelle wird eine leere Datenbank.": "An Anytype set without a source becomes an empty database.",
@@ -2369,7 +2474,7 @@ const exact = {
   "Upload konnte nicht verarbeitet werden.": "The upload could not be processed.",
   "Sicherung konnte nicht verarbeitet werden.": "The backup could not be processed.",
   "Nicht verfügbar.": "Not available.",
-  "Das Archiv entspricht nicht dem unterstützten Flowplan-Format.": "The archive does not match the supported K-Note format.",
+  "Das Archiv entspricht nicht dem unterstützten K-Note-Format.": "The archive does not match the supported K-Note format.",
   "Dieses Journal ist mit einer PIN gesperrt – Workflows lesen es nicht.": "This journal is locked with a PIN – workflows do not read it.",
   "Das Journal liegt in einem verschlüsselten Bereich, dort kann der Server nichts lesen.": "The journal is in an encrypted space, the server cannot read anything there.",
   "Die Datenbank liegt in einem anderen Arbeitsbereich als der Workflow.": "The database is in another workspace than the workflow.",
@@ -2425,8 +2530,22 @@ const exact = {
   "url und title gibt es nur bei Linkkarten.": "Only link cards have url and title.",
 } satisfies Record<string, string>;
 const patterns: [RegExp, string][] = [
+  // Meeting rooms (#1472, modules/rooms/notify.ts): the notification's text.
+  [/^Raum (.+): wieder freigegeben$/s, "Room $1: released again"],
+  [/^Raum (.+): schon belegt$/s, "Room $1: already taken"],
+  [/^Raum (.+): gibt es nicht mehr$/s, "Room $1: no longer exists"],
+  // Serial mail (#1441, modules/mail/serial-mail.ts).
+  [/^Die Ansicht zeigt (\d+) Einträge\. Filtere sie auf höchstens (\d+) Empfänger\.$/s, "The view shows $1 records. Filter it to at most $2 recipients."],
+  [/^Höchstens (\d+) Empfänger je Lauf\.$/s, "At most $1 recipients per run."],
   // Flowlets (#1318).
+  [/^Unbekannter Wert: (.+)$/s, "Unknown value: $1"],
+  [/^Es fehlt ein Wert: (.+)$/s, "A value is missing: $1"],
+  [/^(.+): Wert passt nicht zum Typ (.+)\.$/s, "$1: the value does not fit the type $2."],
+  [/^(.+): Diese Person ist kein Mitglied\.$/s, "$1: this person is not a member."],
+  [/^Die Eingabe (.+) gibt es in der Aktion nicht mehr\.$/s, "The action no longer has the input $1."],
   [/^Unzulässiger Dateiname im Paket: (.+)$/s, "A file name in the bundle is not allowed: $1"],
+  [/^Die Datei gibt es doppelt: (.+)$/s, "The file is there twice: $1"],
+  [/^Die Datei fehlt: (.+)$/s, "The file is missing: $1"],
   [/^Dieser Dateityp ist in Flowlets nicht erlaubt: (.+)$/s, "This file type is not allowed in Flowlets: $1"],
   [/^Die Datei ist größer als 2 MB: (.+)$/s, "The file is larger than 2 MB: $1"],
   [/^Die Einstiegsseite fehlt im Paket: (.+)$/s, "The entry page is missing from the bundle: $1"],
@@ -2516,8 +2635,8 @@ const patterns: [RegExp, string][] = [
   [/^(\d+) Notizen ohne bekannten Notiztyp werden nicht übernommen\.$/, "$1 notes without a known note type are not imported."],
   [/^Zum Optimieren braucht es mindestens (\d+) Wertungen – hier sind es (\d+)\.$/, "Optimising needs at least $1 ratings – there are $2 here."],
   [/^Mehr als (\d+) Stapel: Unterstapel kommen in die Eigenschaft „Deck“ statt in eigene Datenbanken\.$/, "More than $1 decks: sub-decks go into the property “Deck” instead of databases of their own."],
-  [/^„(.+)“: Notizen mit und ohne Rückwärtskarte – die Rückwärtskarte gilt in Flowplan für den ganzen Stapel \(an\)\.$/, "“$1”: notes with and without a reverse card – in K-Note the reverse card applies to the whole deck (on)."],
-  [/^„(.+)“: Notizen mit und ohne Rückwärtskarte – die Rückwärtskarte gilt in Flowplan für den ganzen Stapel \(aus\)\.$/, "“$1”: notes with and without a reverse card – in K-Note the reverse card applies to the whole deck (off)."],
+  [/^„(.+)“: Notizen mit und ohne Rückwärtskarte – die Rückwärtskarte gilt in (?:K-Note|Flowplan) für den ganzen Stapel \(an\)\.$/, "“$1”: notes with and without a reverse card – in K-Note the reverse card applies to the whole deck (on)."],
+  [/^„(.+)“: Notizen mit und ohne Rückwärtskarte – die Rückwärtskarte gilt in (?:K-Note|Flowplan) für den ganzen Stapel \(aus\)\.$/, "“$1”: notes with and without a reverse card – in K-Note the reverse card applies to the whole deck (off)."],
   [/^„(.+)“: (\d+) Tags – übernommen werden die ersten 1000\.$/, "“$1”: $2 tags – the first 1000 are imported."],
   [/^1 Mediendatei fehlt im Anki-Paket\.$/, "1 media file is missing in the Anki package."],
   [/^(\d+) Mediendateien fehlen im Anki-Paket\.$/, "$1 media files are missing in the Anki package."],
@@ -2532,7 +2651,7 @@ const patterns: [RegExp, string][] = [
   [/^Notion hat die Liste der geteilten Seiten nicht geliefert \(HTTP (\d+)\)\. Bitte versuche es später erneut\.$/, "Notion did not deliver the list of shared pages (HTTP $1). Please try again later."],
   [/^Notion hat keine der gewählten Seiten geliefert \(HTTP (\d+)\)\. Bitte versuche es später erneut oder nimm den Export von Notion als ZIP\.$/, "Notion delivered none of the chosen pages (HTTP $1). Please try again later or use Notion's export as a ZIP."],
   // The import check of marketplace packages (modules/marketplace/marketplace-check.ts).
-  [/^Die Vorlage braucht Flowplan (\S+) – diese Instanz hat (\S+)\.$/, "The template needs K-Note $1 – this instance has $2."],
+  [/^Die Vorlage braucht (?:K-Note|Flowplan) (\S+) – diese Instanz hat (\S+)\.$/, "The template needs K-Note $1 – this instance has $2."],
   [/^(\d+) Schrift\(en\) würden nicht übernommen \(Größe, Anzahl oder Speicherplatz\)\.$/, "$1 typeface(s) would not be taken over (size, number or storage)."],
   [/^(\d+) Linkregel\(n\) würden nicht übernommen\.$/, "$1 link rule(s) would not be taken over."],
   [/^(\d+) Linkregel\(n\) sind ungültig und würden nicht übernommen\.$/, "$1 link rule(s) are invalid and would not be taken over."],
@@ -2740,6 +2859,7 @@ const patterns: [RegExp, string][] = [
   [/^(.+) hat „(.+)“ geändert$/, "$1 changed “$2”"],
   [/^(.+) hat mehrmals eine falsche PIN für „(.+)“ eingegeben$/, "$1 entered a wrong PIN for “$2” several times"],
   [/^(.+) hat die PIN von „(.+)“ zurückgesetzt$/, "$1 reset the PIN of “$2”"],
+  [/^(.+) hat den Schlüssel des verschlüsselten Bereichs „(.+)“ erneuert$/, "$1 renewed the key of the encrypted space “$2”"],
   // Inactivity message (#282, modules/auth/dead-man-switch.ts).
   [/^Höchstens (\d+) Empfänger\.$/, "At most $1 recipients."],
   [/^Ungültige E-Mail-Adresse: (.+)$/, "Invalid e-mail address: $1"],
@@ -2866,7 +2986,7 @@ const patterns: [RegExp, string][] = [
   [/^(\d+) Dokumente in Datenbankeinträgen liegen in AFFiNE auch in Ordnern; die Ordner verlinken auf den Eintrag\.$/, "$1 documents in database records are also in folders in AFFiNE; the folders link to the record."],
   [/^Ein Journaltag konnte nicht ergänzt werden: (.+)$/, "A journal day could not be extended: $1"],
   [
-    /^Für diesen AFFiNE-Arbeitsbereich reicht der Arbeitsspeicher des Servers nicht: der Import braucht etwa (\d+) MB, frei sind (\d+) MB\. Mehr Arbeitsspeicher für Flowplan \(NODE_OPTIONS=--max-old-space-size=…\) hilft, oder den Arbeitsbereich in AFFiNE aufteilen\.$/,
+    /^Für diesen AFFiNE-Arbeitsbereich reicht der Arbeitsspeicher des Servers nicht: der Import braucht etwa (\d+) MB, frei sind (\d+) MB\. Mehr Arbeitsspeicher für (?:K-Note|Flowplan) \(NODE_OPTIONS=--max-old-space-size=…\) hilft, oder den Arbeitsbereich in AFFiNE aufteilen\.$/,
     "The server does not have enough memory for this AFFiNE workspace: the import needs about $1 MB, $2 MB are free. More memory for K-Note (NODE_OPTIONS=--max-old-space-size=…) helps, or split the workspace in AFFiNE.",
   ],
   [/^Die Datei darf höchstens (\d+) MB groß sein \(FLOWPLAN_IMPORT_MAX_MB\)\.$/, "The file may be at most $1 MB (FLOWPLAN_IMPORT_MAX_MB)."],
@@ -2988,6 +3108,9 @@ export function englishMessage(message: string): string {
 // the text is English.
 function english(message: string, locale: Locale): string {
   if (Object.hasOwn(exact, message)) return exact[message];
+  // Stored before the app was called K-Note (a notification, a failed run).
+  const renamed = message.replaceAll("Flowplan", "K-Note");
+  if (Object.hasOwn(exact, renamed)) return exact[renamed];
   const note = ATTACHMENT_NOTE.exec(message);
   if (note)
     return `${english(message.slice(0, note.index), locale)} · 📎 ${note[1]} ${note[1] === "1" ? "attachment" : "attachments"}`;

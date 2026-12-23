@@ -86,7 +86,7 @@ Eine Seite mit Kennzahlen und Diagrammen, die mehrere Personen gemeinsam ansehen
 
 ::: steps
 
-1. In der Seitenleiste oder auf der Startseite **Neue Seite** wählen: Ein Dokument ohne Titel öffnet sich, der Titel ist markiert {since=0.15.1}. **+** neben einem Bereich, <kbd>Umschalt</kbd>-Klick oder das runde **+** des Telefons öffnet stattdessen das Fenster **Neue Seite**.
+1. In der Seitenleiste oder auf der Startseite **Neue Seite** wählen: Ein Dokument ohne Titel öffnet sich, der Titel ist markiert {since=0.16.0}. **+** neben einem Bereich, <kbd>Umschalt</kbd>-Klick oder das runde **+** des Telefons öffnet stattdessen das Fenster **Neue Seite**.
 2. Dort oben einen Namen eingeben und darunter die Art wählen: **Dokument**, **Datenbank**, **Whiteboard**, **Journal**, **Dashboard**, **Notizbuch**, **Workflow** oder **Aus Vorlage** (mit den Pfeiltasten geht es auch per Tastatur). Eine Zeile darunter beschreibt die gewählte Art, bei Datenbank und Notizbuch folgen gleich dort ihre Optionen; **Bereich** legt fest, wo die Seite entsteht.
 3. **Seite erstellen** (auf dem Telefon bleiben die Knöpfe über der Bildschirmtastatur) und losschreiben. Gespeichert wird automatisch, auch ohne Verbindung.
 
@@ -123,7 +123,7 @@ Passt eine Idee einmal nicht dazu, bekommst du eine ehrliche Antwort, und oft fi
 
 ### Über Flowplan
 
-**Konto im Menü des Arbeitsbereichs:** Ein Klick auf den Namen des Arbeitsbereichs oben zeigt oben den geöffneten Arbeitsbereich mit Symbol, Namen und Anzahl der Mitglieder, darunter die Arbeitsbereiche zum Wechseln oder Erstellen, in der App **Instanz wechseln …** sowie Impressum und Datenschutzerklärung, falls eingerichtet; **Abmelden** steht ganz unten. Das Design (hell/dunkel) wählst du unter **Einstellungen → Darstellung & Sprache → Erscheinungsbild**. **Über Flowplan** und **Was ist neu** stehen im Hilfe-Menü unten links in der Seitenleiste (auf dem Telefon unter **Mehr**). {since=0.15.1}
+**Konto im Menü des Arbeitsbereichs:** Ein Klick auf den Namen des Arbeitsbereichs oben zeigt oben den geöffneten Arbeitsbereich mit Symbol, Namen und Anzahl der Mitglieder, darunter die Arbeitsbereiche zum Wechseln oder Erstellen, in der App **Instanz wechseln …** sowie Impressum und Datenschutzerklärung, falls eingerichtet; **Abmelden** steht ganz unten. Das Design (hell/dunkel) wählst du unter **Einstellungen → Darstellung & Sprache → Erscheinungsbild**. **Über Flowplan** und **Was ist neu** stehen im Hilfe-Menü unten links in der Seitenleiste (auf dem Telefon unter **Mehr**). {since=0.16.0}
 
 **Einstellungen → Hilfe & Info → Über Flowplan** (`/#settings/about`, auch im Hilfe-Menü unten links in der Seitenleiste und mit ++⌘/Strg K++ → „Über Flowplan“) zeigt:
 

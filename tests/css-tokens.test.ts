@@ -20,6 +20,7 @@ import { contrast } from "../modules/appearance/workspace-theme";
 const RUNTIME: [string, string[], string][] = [
   ["modules/databases/ui/rich-text-editor.tsx", ["--bar-shift"], "the format bar moved sideways to stay inside the window"],
   ["modules/scheduling/ui/scheduling-grid.tsx", ["--sg-hour"], "the width of an hour in the scheduling grid, from the visible width"],
+  ["modules/documents/ui/document-preview.tsx", ["--preview-room"], "the room above a document's text as its editor last had it"],
   // A workspace's look (#196, #277, #591): written into :root only when the
   // look sets an accent or a logo colour; every use keeps a fallback with
   // Flowplan's own colour (tests/accent-literals.test.ts).
@@ -42,6 +43,7 @@ const RUNTIME: [string, string[], string][] = [
   ["modules/databases/ui/board-card-drag.ts", ["--drop-gap"], "the gap a dragged board card opens"],
   ["modules/documents/ui/document-block-controls.tsx", ["--handle-box-up", "--handle-box-down", "--handle-area-up", "--handle-area-down"], "how far a block handle grows on touch screens before it meets a neighbour (#1315, modules/documents/block-handle-reach.ts)"],
   ["modules/documents/ui/block-arrange.tsx", ["--arrange-shift"], "a block's row following the finger in \"Blöcke anordnen\" (#1315)"],
+  ["modules/settings/ui/user/theme-preview.tsx", ["--preview-scale"], "the theme editor's preview window scaled to its column"],
   ["modules/app-shell/ui/sidebar-tabs.tsx", ["--tab-drag-x"], "a sidebar tab dragged into another order (#1082)"],
   ["modules/app-shell/ui/sidebar-tab-swipe.ts", ["--sidebar-swipe-x"], "the sidebar's list following a swipe to the next tab (#1082)"],
   ["modules/databases/ui/cell-popover.tsx", ["--cell-popover-left", "--cell-popover-top", "--cell-popover-width"], "a measured popover position"],
@@ -100,11 +102,15 @@ const RUNTIME: [string, string[], string][] = [
 // Set by Radix on its menu content (@radix-ui/react-dropdown-menu).
 const LIBRARY_PREFIXES = ["--radix-"];
 
+// The browser display's page is a bundle of its own (scripts/display-page.mjs)
+// with its own tokens, which no other sheet may read; tests/display-web.test.ts
+// checks them.
+const DISPLAY_CSS = join("modules", "displays/web/client/display.css");
 // app/*.css and the component style sheets next to their components (modules/**/*.css).
 const stylesheets = () => [
   ...readdirSync("app").filter((f) => f.endsWith(".css")).map((f) => join("app", f)),
   ...readdirSync("modules", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".css")).map((f) => join("modules", f)),
-];
+].filter((f) => f !== DISPLAY_CSS);
 // Comments blanked, line breaks kept (for the line numbers).
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
 const sheets = stylesheets().map((file) => ({ file, css: strip(readFileSync(file, "utf8")) }));

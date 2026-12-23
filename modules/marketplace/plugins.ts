@@ -1,13 +1,13 @@
 // Block extensions ("Block-Erweiterungen"): workspace owners register a
 // plugin by the address of its manifest (flowplan-plugin.json, see
-// modules/document-model/plugin-protocol.ts). Its blocks render in sandboxed frames
+// modules/shared/plugin-protocol.ts). Its blocks render in sandboxed frames
 // (modules/editor-kit/ui/plugin-block.ts); the only door back into Flowplan is the
 // postMessage protocol, and the only data it can ask the server for is a
 // database query with the reader's own rights, for databases an owner
 // granted. Addresses must be HTTPS and on the instance's allow-list
 // (PLUGIN_ALLOWED_ORIGINS) unless an admin allows any origin.
 import { z } from "zod";
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, ne, or } from "drizzle-orm";
 import { audit, id, lockFor, one, transaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
@@ -33,10 +33,12 @@ import {
   pluginManifestSchema,
   validatePluginSettings,
   type PluginManifest,
-} from "../document-model/plugin-protocol";
+} from "@/modules/shared/plugin-protocol";
 import type { CommandRunner } from "@/modules/platform/command-runner";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
-import { flowletHashes, flowletView, flowletsOn, forgetBundle } from "@/modules/flowlets/flowlets";
+import { flowletHashes, flowletView, flowletsOn, forgetBundle, requireFlowletRow, runningVersion } from "@/modules/flowlets/flowlets";
+import { editableFlowlets, myDrafts } from "@/modules/flowlets/flowlet-drafts";
+import { flowletOrigin } from "@/modules/flowlets/flowlet-signature";
 
 const uuid = z.uuid();
 type PluginRow = {
@@ -56,6 +58,7 @@ type PluginRow = {
   kind?: string;
   active_version?: string | null;
   blocked?: number;
+  marketplace?: string | null;
 };
 const isBundle = (row: PluginRow) => row.kind === "bundle";
 export type PluginFetcher = (url: string) => Promise<{ url: string; status: number; body: string }>;
@@ -143,6 +146,8 @@ export async function anyPluginView(row: PluginRow, withSettings = true) {
     hash: flowlet.hash,
     dataSources: flowlet.dataSources,
     consent: flowlet.consent,
+    publisher: flowlet.publisher,
+    marketplace: flowletOrigin(row.marketplace),
     sdk: flowlet.sdk,
   };
 }
@@ -250,7 +255,11 @@ export async function registerPlugin(user: Identity, input: Parameters<typeof re
         })
         .where(eq(pluginsTable.id, existing.id));
     else {
-      const [registered] = await orm.select({ n: count() }).from(pluginsTable).where(eq(pluginsTable.workspace_id, b.workspaceId));
+      // As PLUGIN_COUNT of modules/flowlets/flowlets.ts: a Flowlet that is only a draft does not count.
+      const [registered] = await orm
+        .select({ n: count() })
+        .from(pluginsTable)
+        .where(and(eq(pluginsTable.workspace_id, b.workspaceId), or(ne(pluginsTable.kind, "bundle"), isNotNull(pluginsTable.active_version))));
       if ((registered?.n || 0) >= 50)
         throw new HttpError(409, "Höchstens 50 Block-Erweiterungen je Arbeitsbereich.");
       await orm.insert(pluginsTable).values({
@@ -283,7 +292,7 @@ export async function listPlugins(user: Identity, workspaceId: string) {
   return {
     plugins: await views(rows),
     canManage: role === "owner" && !user.apiScope,
-    flowlets: { on: await flowletsOn(), canCreate: await canCreateFlowlets(user, workspaceId) },
+    flowlets: { on: await flowletsOn(), canCreate: await canCreateFlowlets(user, workspaceId), drafts: await myDrafts(user, workspaceId) },
   };
 }
 export async function pluginsForPage(user: Identity, pageId: string) {
@@ -294,8 +303,34 @@ export async function pluginsForPage(user: Identity, pageId: string) {
   // Flowlets switched off for the instance or blocked by an administrator
   // (#1318): not rendered either.
   const bundles = await flowletsOn();
+  const rows = (await workspacePlugins(page.workspace_id, true)).filter((row) => !isBundle(row) || (bundles && !row.blocked));
+  // "Edit" at a Flowlet's block (modules/flowlets/flowlet-drafts.ts).
+  const editable = await editableFlowlets(user, page.workspace_id);
   return {
-    plugins: await views((await workspacePlugins(page.workspace_id, true)).filter((row) => !isBundle(row) || (bundles && !row.blocked))),
+    plugins: (await views(rows)).map((view) => (view.kind === "bundle" ? { ...view, canEdit: editable(rows.find((r) => r.id === view.id)?.created_by ?? null) } : view)),
+  };
+}
+// The version a block is pinned to (`data-plugin-version`), as the page's
+// list has the active one; null when it is gone, not approved or no longer
+// has the block (modules/flowlets/flowlets.ts runningVersion).
+export async function pinnedFlowlet(user: Identity, input: { pluginId?: unknown; pageId?: unknown; version?: unknown }) {
+  const page = await requirePage(user, uuid.parse(input.pageId));
+  const row = await requirePlugin(input.pluginId);
+  if (!isBundle(row) || row.workspace_id !== page.workspace_id || !row.enabled || row.blocked || !(await flowletsOn())) throw new HttpError(404, "Flowlet nicht gefunden.");
+  const flowlet = await requireFlowletRow(row.id);
+  const version = await runningVersion(flowlet, input.version);
+  return { plugin: version ? await anyPluginView({ ...row, active_version: version.hash }) : null };
+}
+
+// The Flowlets a start page widget may show (#1496): the same as a page of
+// the workspace offers (pluginsForPage) – enabled, not blocked, Flowlets and
+// "Marketplace & Erweiterungen" on – for every member, and only Flowlets
+// (block extensions of protocol v1 stay in documents).
+export async function pluginsForHome(user: Identity, workspaceId: string) {
+  await requireMember(user, uuid.parse(workspaceId));
+  if ((await moduleOff("marketplace")) || !(await flowletsOn())) return { plugins: [] };
+  return {
+    plugins: await views((await workspacePlugins(workspaceId, true)).filter((row) => isBundle(row) && !row.blocked)),
   };
 }
 

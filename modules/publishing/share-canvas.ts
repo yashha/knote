@@ -44,8 +44,9 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { liveKey, loadLive, saveLive } from "@/modules/document-model/shared-live";
 import { limitLiveChanges, limitShareRequests } from "./shared-content";
 import { GUEST_LIVE_MB, takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
-import { boardChanged, missingFor, whiteboardData, whiteboardItems, whiteboardSummary } from "@/modules/whiteboards/whiteboard";
-import { mapLinkPictures as mapLinks, mapPreviewPictures as mapPictures, previewPictures, sharedArray, whiteboardItemTypes } from "@/modules/whiteboards/whiteboard-model";
+import { boardChanged, missingFor, whiteboardData, whiteboardItems, whiteboardSnapshotItems, whiteboardSummary } from "@/modules/whiteboards/whiteboard";
+import { mapLinkPictures as mapLinks, mapPreviewPictures as mapPictures, previewPictures, sharedArray, whiteboardItemTypes, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
+import { boardFlowletLabel, isBoardFlowlet } from "@/modules/shared/flowlet-surfaces";
 import { ITEM_ID, parseElementLink, safeHref } from "@/modules/whiteboards/whiteboard-links";
 import { parseTimeline } from "@/modules/whiteboards/whiteboard-diagram-model";
 import { moveCursor, watchBoard } from "@/modules/whiteboards/whiteboard-presence";
@@ -85,11 +86,11 @@ const guestAuthor = (token: string) => `guest:${createHash("sha256").update(`sha
 
 // ---- Whiteboards ----
 
-type CanvasValue = string | number | boolean | null | undefined | bigint | Uint8Array | CanvasValue[] | Props;
-type Props = { [key: string]: CanvasValue };
+export type CanvasValue = string | number | boolean | null | undefined | bigint | Uint8Array | CanvasValue[] | Props;
+export type Props = { [key: string]: CanvasValue };
 type BoardEvent = { type?: string; userId?: z.JSONType; cursors?: BoardEvent[]; others?: z.JSONType; from?: z.JSONType };
-const isText = (value: CanvasValue): value is string => Object(value) !== value && z.util.getParsedType(value) === "string";
-const isCanvasObject = (value: ReturnType<typeof mapPictures>): value is Props => z.util.isObject(value) || Array.isArray(value);
+export const isText = (value: CanvasValue): value is string => Object(value) !== value && z.util.getParsedType(value) === "string";
+export const isCanvasObject = (value: ReturnType<typeof mapPictures>): value is Props => z.util.isObject(value) || Array.isArray(value);
 const MAX_PROJECTION = 8_000_000;
 const MAX_ITEMS = 5000;
 const MAX_VALUE = 200_000;
@@ -99,11 +100,12 @@ const KEY = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 const UNCOVERED_TYPES = new Set(["frame", "connector", "comment"]);
 const OUTLINE = ["type", "x", "y", "w", "h", "z", "rotation", "covered", "locked", "groups", "rackId", "u"];
 const OUTLINE_KEYS = new Set(OUTLINE);
-// Never shown to guests.
-const HIDDEN = new Set(["rowId", "author", "votes"]);
+// Never shown to guests (a relation graph names records of the workspace;
+// a Flowlet's state and data sources, #1318).
+const HIDDEN = new Set(["rowId", "author", "votes", "relationGraph", "flowletBindings", "flowletData"]);
 // Shown, but guests do not change them: what an element is and what it
 // points to inside the workspace, votes, stamps, covering (facilitation).
-const READ_ONLY = new Set(["type", "pageId", "rowId", "author", "votes", "stamps", "covered"]);
+const READ_ONLY = new Set(["type", "pageId", "rowId", "author", "votes", "stamps", "covered", "relationGraph", "flowlet", "flowletBindings", "flowletData"]);
 // What guests may add: everything but cards (pages and records of the
 // workspace are picked from lists guests do not have).
 const GUEST_TYPES = new Set<string>(whiteboardItemTypes.filter((t) => t !== "card"));
@@ -177,7 +179,12 @@ const ownPicture = (ctx: BoardContext) => (value: string) => {
   const own = new RegExp(`^/api/share/${ctx.token.replace(/[^\w-]/g, "")}/files/([\\w-]+)$`).exec(value);
   return own && ctx.files.get(own[1]) ? `/api/files/${own[1]}` : undefined;
 };
+type BoardElement = Omit<WhiteboardItem, "id"> & Props;
+const isPlainItem = (item: WhiteboardItem): item is WhiteboardItem & Props => isCanvasObject(item);
 // An element as the link shows it (null: not shown at all).
+// A board's own element stays one: its properties are left out or replaced by the same kind.
+export function projectItem(raw: BoardElement, ctx: BoardContext): BoardElement;
+export function projectItem(raw: Props, ctx: BoardContext): Props;
 export function projectItem(raw: Props, ctx: BoardContext) {
   const out: Props = {};
   if (raw.covered && !UNCOVERED_TYPES.has(String(raw.type))) {
@@ -194,6 +201,9 @@ export function projectItem(raw: Props, ctx: BoardContext) {
     } else if (key === "link") {
       const link = guestLink(value, ctx.shared);
       if (link) out.link = link;
+    } else if (key === "flowlet") {
+      // Without an account nothing of a Flowlet runs: only its name.
+      if (isBoardFlowlet(raw)) out.flowlet = { label: boardFlowletLabel(raw) };
     } else if (key === "preview" || key === "links") {
       const mapped = key === "preview" ? mapPictures(value, shownPicture(ctx)) : mapLinks(value, shownPicture(ctx));
       out[key] = isCanvasObject(mapped) ? mapped : value;
@@ -219,6 +229,30 @@ export function projectItem(raw: Props, ctx: BoardContext) {
     } else out[key] = value;
   }
   return out;
+}
+// A shared or published board as the still picture visitors get
+// (modules/publishing/ui/public-page.tsx): every element as the link's live
+// projection shows it – covered notes as their outline, no authors, votes
+// or records, pages only of the link, pictures only through the link.
+export async function publicBoardItems(token: string, page: Page, shared: Set<string>): Promise<WhiteboardItem[]> {
+  const items = (await whiteboardSnapshotItems(page)).filter(isPlainItem);
+  const ctx = await boardContext(token, page, shared, new Map<string, Props>(items.map((item) => [item.id, item])));
+  return items.map((item) => ({ ...projectItem(item, ctx), id: item.id }));
+}
+
+// A board's elements as the visitors of a link or publication see them
+// (copying a publication, #1414, modules/publishing/publication-copy.ts): `shared` are the
+// pages of the link. Reads only; a board never opened has none.
+export async function guestBoardItems(token: string, page: Page, shared: Set<string>) {
+  const [row] = await orm.select({ state: whiteboardsTable.state }).from(whiteboardsTable).where(eq(whiteboardsTable.page_id, page.id)).limit(1);
+  if (!row) return new Map<string, Props>();
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdate(doc, row.state);
+    return projectAll(doc, await boardContext(token, page, shared, plainItems(doc)));
+  } finally {
+    doc.destroy();
+  }
 }
 function projectAll(real: Y.Doc, ctx: BoardContext) {
   const out = new Map<string, Props>();

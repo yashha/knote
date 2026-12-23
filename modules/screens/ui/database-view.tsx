@@ -46,6 +46,8 @@ import { headerSelection, toggleShown } from "@/modules/documents/table-selectio
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useClockVersion } from "@/modules/ui/use-clock";
 import { confirmAsk, confirmDanger } from "@/modules/ui/ui/confirm-dialog";
+import { FlowletSelect, newPlacement, useSurfaceBlocks, type SurfaceBlock } from "@/modules/flowlets/ui/flowlet-picker";
+import { guessProperties } from "@/modules/shared/flowlet-fields";
 import { Select } from "@/modules/ui/ui/select";
 import { RowAccess, rowAccessSummary } from "@/modules/databases/ui/row-access";
 import TicketThread from "@/modules/forms/ui/ticket-thread";
@@ -73,6 +75,7 @@ import { tagByName, useTagOptions } from "@/modules/document-model/ui/tag-option
 import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { tagLabel } from "@/modules/shared/tag-paths";
 import { isTagField } from "@/modules/shared/tag-field";
+import { convertsToOptions, optionsFromValues, plainValue } from "@/modules/database-model/select-conversion";
 import { cleanOptions, hasOwnSettings, mergesOf, optionRenames, type OptionRename } from "@/modules/databases/option-renames";
 import { OPTION_COLORS, carryColors, choiceChipClass, colorOptions, columnTint, hasOwnOptions, legacyOptionColor, optionColor, type OptionColor } from "@/modules/database-model/option-colors";
 import { foldOption } from "@/modules/database-model/option-search";
@@ -320,6 +323,7 @@ import {
   File as FileIcon,
   CalendarPlus,
   Hash,
+  EnvelopeSimple,
 } from "@phosphor-icons/react";
 import { RecordSubPages } from "@/modules/databases/ui/record-sub-pages";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
@@ -353,23 +357,30 @@ import {
 } from "@/modules/database-model/field-format";
 import { DraftInput } from "@/modules/databases/ui/draft-input";
 import dynamic from "@/modules/ui/ui/lazy-view";
-import { RecordActivity } from "@/modules/databases/ui/record-activity";
+import { RecordActivity } from "@/modules/screens/ui/record-activity";
+import { recordAddresses } from "@/modules/database-model/record-mail";
 import { RecordCommentBox } from "@/modules/comments/ui/record-comment-box";
 import { usePageCommentsPlace } from "@/modules/ui/page-layout-prefs-client";
 import { PageComment } from "@/modules/comments/ui/page-comment";
 import { loadView } from "@/modules/ui/ui/view-fallback";
+import { mailAvailable, mailClient } from "@/modules/mail/mail-known";
 import { RecordSkeleton, rememberViewType, ViewSkeleton } from "@/modules/ui/ui/skeleton";
 import { showToast, showUndo, toastSerial, undoShownSince } from "@/modules/ui/ui/toast";
 import { colorLabel } from "@/modules/document-model/ui/color-label";
 import { FieldTypeIcon } from "@/modules/databases/ui/field-type-icon";
+// The meeting room of a dated record (#1472).
+const RecordRoom = dynamic(() => loadView(() => import("@/modules/rooms/ui/record-room").then((m) => ({ default: m.RecordRoom })), { quiet: true }), { ssr: false });
 // The views besides table, board, gallery and list load when a database
 // shows one; their placeholder has the view's shape.
 const DatabaseSprints = dynamic(() => loadView(() => import("@/modules/databases/ui/database-sprints").then((m) => ({ default: m.DatabaseSprints }))), {
   ssr: false,
   loading: () => <ViewSkeleton type="sprint" />,
 });
+// "Mail" on a record with e-mail properties (CRM, #1439): loaded with the first such record.
+const RecordMail = dynamic(() => import("@/modules/mail/ui/record-mail").then((m) => ({ default: m.RecordMail })), { ssr: false, loading: () => null });
 const DatabaseStudy = dynamic(() => loadView(() => import("@/modules/study/ui/database-study")), { ssr: false, loading: () => <ViewSkeleton type="study" /> });
 const DatabaseFeed = dynamic(() => loadView(() => import("@/modules/screens/ui/database-feed")), { ssr: false, loading: () => <ViewSkeleton type="feed" /> });
+const FlowletHost = dynamic(() => loadView(() => import("@/modules/flowlets/ui/flowlet-host").then((m) => ({ default: m.FlowletHost }))), { ssr: false });
 const DatabaseChecklist = dynamic(() => loadView(() => import("./database-checklist")), { ssr: false, loading: () => <ViewSkeleton type="checklist" /> });
 const DatabaseCalendar = dynamic(() => loadView(() => import("./database-calendar")), { ssr: false, loading: () => <ViewSkeleton type="calendar" /> });
 const DatabaseTimeline = dynamic(() => loadView(() => import("@/modules/databases/ui/database-timeline")), { ssr: false, loading: () => <ViewSkeleton type="timeline" /> });
@@ -386,6 +397,10 @@ const ItemQrDialog = dynamic(() => loadView(() => import("@/modules/documents/ui
 // "Titel mit KI vorschlagen" for a record (#805), below its title.
 const AiTitleSuggest = dynamic(() => loadView(() => import("@/modules/ai/ui/ai-title-suggest").then((m) => ({ default: m.AiTitleSuggest }))), { ssr: false });
 const QrLabelsDialog = dynamic(() => loadView(() => import("@/modules/databases/ui/qr-labels")), { ssr: false });
+// "An diese Ansicht senden …" (#1441): serial mail from the mail client.
+const SerialMailDialog = dynamic(() => loadView(() => import("@/modules/mail/ui/serial-mail-dialog")), { ssr: false });
+// "Links prüfen …" (#1176): whether the links of a URL property still work.
+const LinkCheckDialog = dynamic(() => loadView(() => import("@/modules/databases/ui/link-check")), { ssr: false });
 // The database's PDF templates (#1206), loaded when opened.
 const PdfTemplateEditor = dynamic(() => loadView(() => import("@/modules/import-export/ui/pdf-template-editor").then((m) => ({ default: m.PdfTemplateEditor }))), { ssr: false });
 import { cellText, computedCells, createQueryCache, queryRows } from "@/modules/database-model/database";
@@ -423,6 +438,7 @@ import type { ApplyMode } from "@/modules/database-model/record-placeholders";
 import { windowSpec } from "@/modules/database-model/ui/page-rows";
 import { downloadExport, downloadPdf } from "@/modules/import-export/ui/export-download";
 import { requestPrint } from "@/modules/import-export/ui/print-dialog";
+import { VirtualRows, VIRTUAL_MIN, holdRow, revealRow, rowBeside, virtualDrawn, virtualKeys } from "@/modules/ui/ui/virtual-rows";
 import { exportName } from "@/modules/shared/export-name";
 import { PDF_MAX_RECORDS } from "@/modules/shared/print-options";
 // What the server answers for the file's unique keys (rows.import.match).
@@ -463,6 +479,8 @@ const fieldNames = {
   sprint: ["Sprint", "Sprint"],
   aliases: ["Aliasse (andere Namen)", "Aliases (other names)"],
   sla: ["SLA (Ampel)", "SLA (traffic light)"],
+  last_contact: ["Letzter Kontakt", "Last contact"],
+  next_step: ["Nächster Schritt", "Next step"],
 } satisfies Record<FieldType, [string, string]>;
 type RowCommand = Parameters<CommandRunner>[1];
 type CellValue = Row["cells"][string];
@@ -498,7 +516,10 @@ function rowBoxes(root: HTMLElement) {
   let rects: Map<HTMLElement, Box> | null = null;
   let origin = { left: 0, top: 0 };
   let moved = false;
+  // A long table draws other rows as it scrolls (#1417): measured anew.
+  let drawn = virtualDrawn();
   const measure = () => {
+    drawn = virtualDrawn();
     const next = new Map<HTMLElement, Box>();
     for (const el of root.querySelectorAll<HTMLElement>("[data-row-id]")) {
       const r = el.getBoundingClientRect();
@@ -524,9 +545,9 @@ function rowBoxes(root: HTMLElement) {
   return {
     measure,
     /** All records' boxes. */
-    all: () => (rects ? current(rects) : measure()),
+    all: () => (rects && drawn === virtualDrawn() ? current(rects) : measure()),
     /** One record's box (read from the layout while the boxes are out of date). */
-    of: (el: HTMLElement): Box => (rects && current(rects).get(el)) || el.getBoundingClientRect(),
+    of: (el: HTMLElement): Box => (rects && drawn === virtualDrawn() && current(rects).get(el)) || el.getBoundingClientRect(),
     /** Something scrolled (a scroll event's target). */
     scrolled(target: EventTarget | null) {
       if (target === document || (target instanceof Node && target !== root && target.contains(root))) moved = true;
@@ -558,6 +579,7 @@ const viewTypeNames = {
   sprint: ["Sprints", "Sprints"],
   study: ["Lernen", "Study"],
   checklist: ["Checkliste", "Checklist"],
+  flowlet: ["Flowlet", "Flowlet"],
 } satisfies Record<View["type"], [string, string]>;
 // i18n-table: 1 – [German, English] pairs
 const viewTypeHints = {
@@ -573,11 +595,14 @@ const viewTypeHints = {
   sprint: ["Backlog und Sprintplanung", "Backlog and sprint planning"],
   study: ["Karten mit Wiederholung in Abständen lernen", "Learn cards with spaced repetition"],
   checklist: ["Zum Abhaken, z. B. Einkauf oder Packliste", "To tick off, e.g. shopping or packing"],
+  flowlet: ["Ein installiertes Flowlet zeigt die Einträge", "An installed Flowlet shows the records"],
 } satisfies Record<View["type"], [string, string]>;
 const gallerySources = ["none", "document", "record", "auto"] as const;
 const computedTypes = [
   "id",
   "progress",
+  "last_contact",
+  "next_step",
   "time",
   "formula",
   "rollup",
@@ -617,7 +642,7 @@ function commandError(error: Parameters<typeof reportError>[0]) {
   return z.util.isObject(error) && isCellText(error.message) ? error.message : String(error);
 }
 
-function isWindowSummary(value: NonNullable<ReturnType<typeof useRowWindow>["summaries"]>[string]): value is ColumnSummary {
+function isWindowSummary(value: NonNullable<ReturnType<typeof useRowWindow>["summaries"]>[string] | undefined): value is ColumnSummary {
   return z.util.isObject(value) && columnCalculations.some((name) => name === value.calculation)
     && isCellNumber(value.errors) && (value.overflow === true || value.overflow === false);
 }
@@ -1033,6 +1058,8 @@ function DatabaseViewBody({
   // selection), or the view's when none are given (#448).
   const [recordQr, setRecordQr] = useState<{ id: string; title: string } | null>(null);
   const [qrLabels, setQrLabels] = useState<{ rowIds: string[] | null } | null>(null);
+  const [serialMail, setSerialMail] = useState(false);
+  const [linkDialog, setLinkDialog] = useState(false);
   const [pdfTemplates, setPdfTemplates] = useState(false);
   // "Vorlage anwenden" on an existing record (modules/databases/ui/apply-template.tsx);
   // a template opened for editing (its draft record and the template).
@@ -1043,6 +1070,10 @@ function DatabaseViewBody({
     [bulkField, setBulkField] = useState(""),
     [bulkValue, setBulkValue] = useState<CellValue>(undefined),
     [bulkBusy, setBulkBusy] = useState(false);
+  // Flowlets made for database views (#1318), once they can be chosen.
+  const [addViewMenu, setAddViewMenu] = useState(false);
+  const flowletBlocks = useSurfaceBlocks(page.id, "database", newView || addViewMenu || !!viewSection || !!settingsPage);
+  const [newFlowlet, setNewFlowlet] = useState<SurfaceBlock | undefined>();
   // AI in this database: may the person use it here, the queue, fresh cells.
   // From the props or, e.g. for linked databases, from the workspace's AI context.
   const contextAi = useAi().status;
@@ -1168,6 +1199,8 @@ function DatabaseViewBody({
   const cardPositions = useRef(new Map<string, { x: number; y: number }>()),
     cardWidth = useRef(0),
     cardView = useRef(""),
+    // virtualDrawn() at the last census: a long table drew other rows since.
+    cardDrawn = useRef(0),
     lastMove = useRef(0),
     lastMovedId = useRef<string | null>(null);
   const [orderStatus, setOrderStatus] = useState("");
@@ -1714,7 +1747,7 @@ function DatabaseViewBody({
     viewId: view.id,
     query: appliedQuery,
     searchIn: searchField,
-    all: !["table", "list"].includes(view.type) || !!groupingField(fields, view),
+    all: !["table", "list", "flowlet"].includes(view.type) || !!groupingField(fields, view),
     // A changed filter, sort or order loads the view's new result from the
     // server, never filters the window it has (#1169).
     spec: viewSpec,
@@ -1725,6 +1758,7 @@ function DatabaseViewBody({
     rowId,
     onRows,
     page: pageSize ? { offset: pageIndex * pageSize, size: pageSize } : null,
+    footer: view.type === "table",
   });
   // Drawn in steps of ROW_STEP; a window is drawn whole (the next one
   // loads on scrolling), a page too.
@@ -1748,6 +1782,29 @@ function DatabaseViewBody({
   );
   // How many records the view shows: all of them, also beyond the window.
   const shownCount = paging.window && paging.total !== null ? paging.total : shown.length;
+  // A long table draws only the rows near the visible part (#1417,
+  // modules/ui/ui/virtual-rows.tsx); shorter ones and the other views draw in
+  // steps. Decided when the view, its filters or the search change: a record
+  // coming in meanwhile must not draw the table anew under an open editor.
+  const long = view.type === "table" && !phoneCards && (pageSize ? Math.min(pageSize, shownCount) : shownCount) >= VIRTUAL_MIN;
+  const longFor = JSON.stringify([view.id, view.type, view.groupBy, view.subGroupBy, view.filters, view.pageSize, phoneCards, appliedQuery, personalApplied]);
+  const [longNow, setLongNow] = useState({ key: "", long: false });
+  let virtual = longNow.long;
+  // Stored while rendering (no effect): what was decided for this view.
+  if (longNow.key !== longFor) {
+    virtual = long;
+    const key = shownCount ? longFor : "";
+    if (longNow.key !== key || longNow.long !== long) setLongNow({ key, long });
+  }
+  // Far more at once (an import, a search cleared whose result arrives later).
+  else if (long && !virtual && !editingCell && shownCount >= VIRTUAL_MIN + ROW_STEP) {
+    virtual = true;
+    setLongNow({ key: longFor, long: true });
+  }
+  // A window of a large database: the records it has not loaded yet,
+  // loaded as the drawn rows near them.
+  const unloaded = paging.window && !pageSize ? Math.max(0, shownCount - data.rows.length) : 0;
+  const loadUntil = paging.loadMore;
   // The page shown (#1173): kept inside the pages there are (records went
   // away); a window holds exactly its page, else it is cut from the rest.
   const pageNow = pageSize ? clampPage(pageIndex, shownCount, pageSize) : 0;
@@ -1790,11 +1847,13 @@ function DatabaseViewBody({
     const target = e.target;
     if ((target instanceof Element && target.closest("input, textarea, select, [contenteditable=true], [role=listbox], [role=menu], .modal")) || document.querySelector('[aria-modal="true"]')) return;
     const root = boardRef.current;
-    const ids = [...(root?.querySelectorAll<HTMLElement>("[data-row-id]") || [])].map((el) => el.dataset.rowId || "");
+    // A long table draws only a part of its rows (#1417).
+    const ids = virtualKeys(root) ?? [...(root?.querySelectorAll<HTMLElement>("[data-row-id]") || [])].map((el) => el.dataset.rowId || "");
     const next = neighbourRecord(ids, dockedId, e.key === "ArrowDown" ? 1 : -1);
     if (!next) return;
     e.preventDefault();
     setRowId(next);
+    revealRow(root, next);
     root?.querySelector(`[data-row-id="${CSS.escape(next)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
   // The database as it is now, for "Undo" after it changed (#242).
@@ -2422,7 +2481,7 @@ function DatabaseViewBody({
   const openViewMenu = (id: string, at: { x: number; y: number }) => viewEditable && setViewMenu({ ...at, id, sheet: phoneLayout });
   const pressTab = useLongPress(openViewMenu);
   // A new view of a type, shown at once (the "+" beside the tabs, the phone's sheet).
-  const addView = async (type: View["type"], name: string) => {
+  const addView = async (type: View["type"], name: string, flowlet?: SurfaceBlock) => {
     const vid = crypto.randomUUID();
     const r = await updateSchema(fields, [
       ...data.database.views,
@@ -2436,12 +2495,13 @@ function DatabaseViewBody({
         ...(type === "timeline" && { timeline: NEW_TIMELINE }),
         // New galleries show the cover, else the first image (#982).
         ...(type === "gallery" && { gallery: newGallery }),
+        ...(type === "flowlet" && !!flowlet && { flowlet: viewPlacement(flowlet, vid) }),
       },
     ]);
     if (r) setViewId(vid);
     return !!r;
   };
-  const offeredViewTypes = () => Object.keys(viewIcons).filter(isViewType).filter((type) => moduleShownIn(hiddenModules, VIEW_MODULE[type]) && (type !== "checklist" || !!checklistRuleNow));
+  const offeredViewTypes = () => Object.keys(viewIcons).filter(isViewType).filter((type) => moduleShownIn(hiddenModules, VIEW_MODULE[type]) && (type !== "checklist" || !!checklistRuleNow) && (type !== "flowlet" || (!!flowletBlocks?.length && data.sourceVersion === undefined)));
   const [phoneSheet, setPhoneSheet] = useState<PhoneSheet>(null);
   // The sheet's body spends the seed when it goes (the sheet closed, the
   // phone turned past the breakpoint): no later sheet takes it again.
@@ -2510,6 +2570,7 @@ function DatabaseViewBody({
     setPendingStep(null);
     setRowId(id, undefined, undefined, undefined, true);
     // The view behind (a side peek beside it) shows where it is.
+    revealRow(boardRef.current, id);
     boardRef.current?.querySelector(`[data-row-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   const stepNext = stepPosition?.next
@@ -2941,6 +3002,18 @@ function DatabaseViewBody({
   // that becomes the ticket number, with the preview of its values.
   const [takeover, setTakeover] = useState<TakeoverChoice>({ keep: true, keepOld: true });
   const storedField = fields.find((f) => f.id === fieldDraft.id);
+  // A text property that becomes a select or multi-select (#1410): its
+  // values (of the records loaded here; saving adds the others) fill the
+  // options, so they show before saving.
+  const optionsOfValues = (type: FieldType, f: Field): string[] | undefined => {
+    if (!storedField || (f.options || []).some((o) => o.trim()) || !convertsToOptions(storedField, { type, tagOptions: f.tagOptions })) return undefined;
+    const values = data.rows.flatMap((r) => {
+      const v = plainValue(r.cells[storedField.id], storedField, fields);
+      return v === null ? [] : [v];
+    });
+    const { options } = optionsFromValues(values, type === "multiselect");
+    return options.length ? options : undefined;
+  };
   const converting =
     newField && editable && allowFieldChanges && !!storedField && fieldDraft.type === "id" && ["text", "number"].includes(storedField.type) && fields[0]?.id !== storedField.id;
   const takeoverAnswer = useTicketPreview(page.id, converting ? { fieldId: storedField!.id } : null);
@@ -3106,6 +3179,13 @@ function DatabaseViewBody({
     const rest = views.filter((v) => v.id !== id);
     if (await updateSchema(fields, rest)) if (viewId === id) setViewId(rest[Math.max(0, views.indexOf(gone) - 1)].id);
   }
+  // A Flowlet for a view (#1318): the view is its first data source, and
+  // properties of the same name are mapped already.
+  const viewPlacement = (chosen: SurfaceBlock, id: string) => {
+    const key = chosen.block.dataSources?.[0],
+      source = key && chosen.plugin.dataSources?.[key];
+    return newPlacement(chosen, source ? JSON.stringify({ [key]: { database: page.id, view: id, properties: guessProperties(source, fields) } }) : "");
+  };
   async function updateView(patch: Partial<View>) {
     return updateSchema(
       fields,
@@ -3324,6 +3404,7 @@ function DatabaseViewBody({
     const tick = dropTicker();
     const clear = () => {
       rowDragging.current = false;
+      holdRow(null);
       window.removeEventListener("scroll", rescroll, true);
       setDropHint(null);
       setZoneHint(null);
@@ -3340,6 +3421,7 @@ function DatabaseViewBody({
         if (busyNowRef.current?.order !== false) return false;
         setKeyLift(null);
         rowDragging.current = true;
+        holdRow(row.id);
         boxes?.measure();
         window.addEventListener("scroll", rescroll, { capture: true, passive: true });
       },
@@ -3451,6 +3533,9 @@ function DatabaseViewBody({
       next = new Map<string, { x: number; y: number }>(),
       previous = cardView.current === view.id ? cardPositions.current : new Map<string, { x: number; y: number }>();
     cardView.current = view.id;
+    // Rows a long table drew on scrolling (#1417) are not new records.
+    const scrolledIn = cardDrawn.current !== virtualDrawn();
+    cardDrawn.current = virtualDrawn();
     const fresh: HTMLElement[] = [];
     for (const el of items) {
       const id = el.dataset.rowId!,
@@ -3470,6 +3555,8 @@ function DatabaseViewBody({
         if (previous.size) fresh.push(el);
         continue;
       }
+      // Its place may have shifted with the heights measured on the way.
+      if (scrolledIn && !own) continue;
       const dx = before.x - at.x,
         dy = before.y - at.y;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
@@ -3480,7 +3567,7 @@ function DatabaseViewBody({
     }
     // Records that came in (a filter loosened, someone else added one)
     // fade in; not a whole page of them.
-    if (fresh.length <= 20) for (const el of fresh) appear(el);
+    if (fresh.length <= 20 && !scrolledIn) for (const el of fresh) appear(el);
     cardPositions.current = next;
   }, [layout]);
   // A card on a plain board: the board opens a gap where it would land
@@ -3687,6 +3774,7 @@ function DatabaseViewBody({
     })?.finally(() => {
       // The handle was disabled while saving: the focus comes back to it.
       setTimeout(() => {
+        revealRow(boardRef.current, row.id);
         boardRef.current
           ?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(row.id)}"] .row-order-handle`)
           ?.focus();
@@ -3698,7 +3786,7 @@ function DatabaseViewBody({
     if (!viewEditable) return null;
     const siblings =
       groupKey !== undefined
-        ? allGroups.find((g) => g.key === groupKey)?.rows || []
+        ? rowsOfGroup(groupKey) || []
         : shown;
     const index = siblings.findIndex((r) => r.id === row.id);
     return (
@@ -3979,6 +4067,20 @@ function DatabaseViewBody({
   const optionPicker = (f: Field) => ({
     create: optionsEditable && hasOwnOptions(f) ? (name: string) => createOption(f.id, name) : undefined,
   });
+  // "+ Create …" in a relation's picker (#1517): the record is made with
+  // row.create in the related database, as its own "+ New" does (defaults,
+  // the default record template, automations), and stays closed. Straight to
+  // `mutate`, not through the record's queue (modules/databases/row-queue.ts): nobody edits
+  // it yet, and a refused attempt may be tried again with the same id.
+  const relationCreate = (f: Field) => {
+    const target = f.type === "relation" ? f.relationPage : undefined;
+    if (!target || !data.relatedCreate?.includes(target)) return undefined;
+    return {
+      database: target === page.id ? page.title : pages.find((p) => p.id === target)?.title || "",
+      create: async (rowId: string, title: string) =>
+        !!(await mutate({ action: "row.create", pageId: target, rowId, cells: { title }, timeZone: browserZone() })),
+    };
+  };
   // "+ Add a property" in an open record: the types of the table header's
   // dialog; one chosen creates the property at once (a type that needs
   // settings opens that dialog with name and type filled in) and the value
@@ -4238,6 +4340,15 @@ function DatabaseViewBody({
         </span>
       );
     }
+    // CRM (#1440, modules/shared/record-contact.ts): dates the server fills in.
+    if ((f.type === "last_contact" || f.type === "next_step") && isCellText(v) && v) {
+      return (
+        <span className="date-cell inline-flex items-center gap-fixed-5 [font-size:var(--text-sm)]">
+          <CalendarBlank size={14} />
+          <span className="date-cell-text">{formatFieldDate(v, f)}</span>
+        </span>
+      );
+    }
     if (f.type === "date" && v) {
       return (
         <span className="date-cell inline-flex items-center gap-fixed-5 [font-size:var(--text-sm)]">
@@ -4483,6 +4594,7 @@ function DatabaseViewBody({
             formatted={isFormattedText(f, fields)}
             multiline
             optionPicker={optionPicker(f)}
+            relationCreate={relationCreate(f)}
             onChange={(next) => {
               const result = updateCell(r, f, next);
               if (closes) done();
@@ -5103,12 +5215,43 @@ function DatabaseViewBody({
       </span>
     ));
   }
+  // The rows of a long table (a group's, or all of them), drawn near the
+  // visible part only (#1417). Kept drawn: the open record and the row of
+  // the edited cell or lifted handle. `more`: a window of a large database
+  // stands for more records than it has loaded.
+  // Screen readers get each row's place in the whole table (aria-rowindex,
+  // counted while the table renders: the header, then the rows and the
+  // groups' own rows in their order).
+  const tableRows = { last: 1 };
+  function virtualRows(rows: Row[], render: (r: Row, at?: number) => ReactNode, key?: string, more = 0) {
+    const from = tableRows.last + 1;
+    tableRows.last += rows.length + more;
+    const colSpan = Math.max(1, visibleFields.length + (editable ? 2 : 0));
+    return (
+      <VirtualRows
+        key={key}
+        first={Math.max(0, 40 - from)}
+        keys={rows.map((r) => r.id)}
+        total={rows.length + more}
+        render={(i) => render(rows[i], from + i)}
+        notPrinted={(n) => (
+          <tr key="not-printed">
+            <td colSpan={colSpan}>{t(`${n} weitere Einträge sind nicht mitgedruckt.`, `${n} more records are not printed.`)}</td>
+          </tr>
+        )}
+        colSpan={colSpan}
+        keep={[selected?.id, editingCell?.rowId, keyLift?.rowId]}
+        onNeed={more ? loadUntil : undefined}
+      />
+    );
+  }
   function nestedRows(
     group: DatabaseGroup,
-    render: (r: Row, key: string, renameGroup?: string) => ReactNode,
+    render: (r: Row, key: string, renameGroup?: string, at?: number) => ReactNode,
     table: boolean,
   ) {
     const list = subgroups.get(group.key);
+    if (!list && virtual) return virtualRows(group.rows, (r, at) => render(r, group.key, undefined, at));
     if (!list) {
       const limit = groupLimits[group.key] ?? ROW_STEP;
       return (
@@ -5130,6 +5273,7 @@ function DatabaseViewBody({
     return list.map((sg) => {
       const key = nestedKey(group.key, sg.key),
         header = subgroupHeader(group, sg);
+      tableRows.last++;
       return (
         <Fragment key={key}>
           {table ? (
@@ -5154,14 +5298,14 @@ function DatabaseViewBody({
   function deepRows(
     rows: Row[],
     path: DatabaseGroup[],
-    render: (r: Row, key: string, renameGroup?: string) => ReactNode,
+    render: (r: Row, key: string, renameGroup?: string, at?: number) => ReactNode,
     table: boolean,
     key: string,
   ): ReactNode {
     const field = deeperFields[path.length - 2];
     if (!field) {
       const renameGroup = pathCollapseKey(path.map((group) => group.key));
-      return rows.map((r) => render(r, key, renameGroup));
+      return virtual ? virtualRows(rows, (r, at) => render(r, key, renameGroup, at), key) : rows.map((r) => render(r, key, renameGroup));
     }
     return databaseGroups(rows, field, related, members)
       .filter((g) => g.rows.length)
@@ -5169,6 +5313,7 @@ function DatabaseViewBody({
         const keys = [...path.map((p) => p.key), g.key],
           closed = collapsed(pathCollapseKey(keys)),
           header = deepHeader([...path, g], closed);
+        tableRows.last++;
         return (
           <Fragment key={JSON.stringify(keys)}>
             {table ? (
@@ -5286,6 +5431,40 @@ function DatabaseViewBody({
             </button>
             {!closed && deepCards(g.rows, [...path, g], key)}
           </section>
+        );
+      });
+  }
+  // A gallery section's cards, a step at a time; below a sub-group the levels
+  // 3 to 5 with their headers, as in tables and lists. `key` is the group
+  // (and sub-group) moves address.
+  function galleryCards(rows: Row[], path: DatabaseGroup[], key: string, newCard?: ReactNode): ReactNode {
+    const field = path.length > 1 ? deeperFields[path.length - 2] : undefined;
+    if (!field) {
+      const pathKey = path.length > 2 ? pathCollapseKey(path.map((p) => p.key)) : key;
+      const limit = groupLimits[pathKey] ?? ROW_STEP;
+      return (
+        <div className={`gallery gallery-size-${galleryConfig.size}${galleryCovers ? "" : " gallery-plain"}`}>
+          {rows.slice(0, limit).map((r) => card(r, key, pathKey))}
+          {rows.length > limit && (
+            <MoreRows
+              remaining={rows.length - limit}
+              onMore={() => setGroupLimits((current) => ({ ...current, [pathKey]: limit + ROW_STEP }))}
+            />
+          )}
+          {newCard}
+        </div>
+      );
+    }
+    return databaseGroups(rows, field, related, members)
+      .filter((g) => g.rows.length)
+      .map((g) => {
+        const below = [...path, g],
+          closed = collapsed(pathCollapseKey(below.map((p) => p.key)));
+        return (
+          <Fragment key={g.key}>
+            {deepHeader(below, closed)}
+            {!closed && galleryCards(g.rows, below, key)}
+          </Fragment>
         );
       });
   }
@@ -5454,8 +5633,13 @@ function DatabaseViewBody({
       return;
     }
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.altKey) {
-      const rows = [...(boardRef.current?.querySelectorAll<HTMLElement>("tr[data-row-id]") || [])];
-      const next = rows[rows.indexOf(e.currentTarget) + (e.key === "ArrowDown" ? 1 : -1)];
+      const by = e.key === "ArrowDown" ? 1 : -1;
+      // A long table draws only a part of its rows (#1417).
+      let next = rowBeside(boardRef.current, e.currentTarget, by);
+      if (next === undefined) {
+        const rows = [...(boardRef.current?.querySelectorAll<HTMLElement>("tr[data-row-id]") || [])];
+        next = rows[rows.indexOf(e.currentTarget) + by];
+      }
       if (!next) return;
       e.preventDefault();
       const column = cell ? [...e.currentTarget.querySelectorAll<HTMLElement>("td[data-keyboard-cell]")].indexOf(cell) : -1;
@@ -5488,11 +5672,12 @@ function DatabaseViewBody({
       </Modal>
     );
   }
-  function tableRow(r: Row, groupKey?: string, tree?: { depth: number; children: number }) {
+  function tableRow(r: Row, groupKey?: string, tree?: { depth: number; children: number }, at?: number) {
     const title = cellText(r.cells[fields[0].id]) || t("Ohne Titel", "Untitled");
     return (
       <tr
         key={r.id}
+        aria-rowindex={at}
         tabIndex={-1}
         className={`${selection.has(r.id) ? "row-selected" : ""}${recordMenu?.rowIds.includes(r.id) ? " row-menu-target" : ""} ${dropClass(r, groupKey)}`}
         data-row-id={r.id}
@@ -5615,6 +5800,7 @@ function DatabaseViewBody({
                   editing
                   formatted={isFormattedText(f, fields)}
                   optionPicker={optionPicker(f)}
+                  relationCreate={relationCreate(f)}
                   onCancel={() => {
                     const cell = document.activeElement?.closest<HTMLElement>("td[data-keyboard-cell]");
                     closeCell(r.id, f.id, groupKey);
@@ -5890,6 +6076,7 @@ function DatabaseViewBody({
         related={related}
         onChange={onChange}
         optionPicker={optionPicker(f)}
+        relationCreate={relationCreate(f)}
         upload={uploadFile}
         files={data.files}
         formatted={isFormattedText(f, fields)}
@@ -6124,6 +6311,8 @@ function DatabaseViewBody({
   // The toolbar's actions on the right (AI summary, export, import, new,
   // tools); on phones with cards in the tools row.
   function toolbarRightItems(phone = false) {
+    // One mail per record of the view (#1441, modules/mail/ui/serial-mail-dialog.tsx).
+    const mayMailView = editable && data.sourceVersion === undefined && !!mailClient()?.boot.serial && fields.some((f) => f.type === "email");
     return (
       <>
           {aiSummarize !== "hidden" && (
@@ -6144,6 +6333,12 @@ function DatabaseViewBody({
             </button>
           )}
           {(phone || !editable) && exportMenu(false)}
+          {phone && mayMailView && (
+            <button aria-label={t("An diese Ansicht senden …", "Send to this view …")} title={t("An diese Ansicht senden … – eine Mail je Datensatz", "Send to this view … – one mail per record")} onClick={() => setSerialMail(true)}>
+              <EnvelopeSimple size={17} />
+            </button>
+          )}
+
           {recordLayout.card === "contact" && (
             <ContactsMenu
               pageId={page.id}
@@ -6187,16 +6382,32 @@ function DatabaseViewBody({
                   phone ? undefined : (
                     <>
                       {exportMenu(true)}
+                      {mayMailView && (
+                        <Dropdown.Item className="dropdown-item" onSelect={() => setSerialMail(true)}>
+                          <EnvelopeSimple />
+                          <span>{t("An diese Ansicht senden …", "Send to this view …")}</span>
+                        </Dropdown.Item>
+                      )}
                       <DatabaseImportSub onTable={() => importRef.current?.click()} onFiles={onFilesPick ? onFilesPick : undefined} inputRef={importFilesRef} />
                     </>
                   )
                 }
                 onTemplates={() => setManageTemplates(true)}
+                // Not in an embedded view: the source database has it. A
+                // bookmarks database writes into its own properties; any
+                // other with a URL property opens the dialog.
                 onCheckLinks={
-                  data.sourceVersion === undefined && hasBookmarkLinks(fields) && !linkCheck.running
-                    ? () => linkCheck.start(shown.map((r) => r.id)).catch(reportError)
-                    : undefined
+                  data.sourceVersion !== undefined
+                    ? undefined
+                    : hasBookmarkLinks(fields)
+                      ? linkCheck.running
+                        ? undefined
+                        : () => linkCheck.start(shown.map((r) => r.id)).catch(reportError)
+                      : editable && fields.some((f) => f.type === "url")
+                        ? () => setLinkDialog(true)
+                        : undefined
                 }
+                checkLinksDialog={!hasBookmarkLinks(fields)}
                 templates={data.rowTemplates}
                 databases={pages.filter((p) => p.kind === "database" && !p.deleted_at && p.workspace_id === page.workspace_id).map((p) => ({ id: p.id, title: p.title, space_id: p.space_id, parent_id: p.parent_id }))}
               />
@@ -6295,6 +6506,19 @@ function DatabaseViewBody({
               {canSetDefault && (
                 <SettingsToggle label={t("Standardansicht – öffnet sich zuerst", "Default view – opens first")} checked={!!view.default} onChange={() => setDefaultView(view.id).catch(reportError)} />
               )}
+            </SettingsGroup>
+          )}
+          {view.type === "flowlet" && (
+            <SettingsGroup title="Flowlet">
+              <SettingsRow label={t("Flowlet", "Flowlet")}>
+                <FlowletSelect
+                  aria-label={t("Flowlet", "Flowlet")}
+                  disabled={!viewEditable}
+                  blocks={flowletBlocks || []}
+                  value={view.flowlet}
+                  onChange={(chosen) => updateView({ flowlet: viewPlacement(chosen, view.id) })}
+                />
+              </SettingsRow>
             </SettingsGroup>
           )}
           {view.type === "study" && (
@@ -6670,7 +6894,7 @@ function DatabaseViewBody({
               )}
             </SettingsGroup>
           )}
-          {subField && ["table", "list", "board"].includes(view.type) && (
+          {subField && ["table", "list", "board", "gallery"].includes(view.type) && (
             <SettingsGroup title={t("Weitere Gruppenebenen", "Further group levels")}>
               {Array.from({ length: Math.min(3, deeperFields.length + 1) }, (_, i) => {
                 const used = new Set([groupField!.id, subField.id, ...deeperFields.slice(0, i).map((f) => f.id)]);
@@ -6824,7 +7048,7 @@ function DatabaseViewBody({
         >
           <SettingsGroup title={t("Eigenschaften und Spalten", "Properties and columns")} className="property-order-list">
             {orderedFields.map((f, index) => (
-              <div className="sd-row inline property-order" key={f.id}>
+              <div className="sd-row property-order" key={f.id}>
                 <label className="checkbox-label property-order-name">
                   <input
                     type="checkbox"
@@ -6938,6 +7162,7 @@ function DatabaseViewBody({
       // What a new view of that type starts with (addView).
       ...(type === "timeline" && !view.timeline && { timeline: NEW_TIMELINE }),
       ...(type === "gallery" && !view.gallery && { gallery: newGallery }),
+      ...(type === "flowlet" && !view.flowlet && !!flowletBlocks?.[0] && { flowlet: viewPlacement(flowletBlocks[0], view.id) }),
     }).catch(reportError);
   }
   async function copyViewLink() {
@@ -7109,7 +7334,7 @@ function DatabaseViewBody({
         onAddView={
           viewEditable
             ? () => {
-                const type = moduleShownIn(hiddenModules, VIEW_MODULE[viewType]) ? viewType : "table";
+                const type = viewType !== "flowlet" && moduleShownIn(hiddenModules, VIEW_MODULE[viewType]) ? viewType : "table";
                 setViewType(type);
                 setViewName(t(...viewTypeNames[type]));
                 setNewView(true);
@@ -7414,7 +7639,7 @@ function DatabaseViewBody({
           // A popover at the "+": an optional name, then one click adds a
           // view of that type, named as typed or after the type (a
           // double-click on its tab renames it).
-          <Dropdown.Root onOpenChange={(open) => open && setAddViewName("")}>
+          <Dropdown.Root onOpenChange={(open) => { setAddViewMenu(open); if (open) setAddViewName(""); }}>
             <Dropdown.Trigger asChild>
               <button className="icon-button" title={t("Ansicht hinzufügen", "Add view")} aria-label={t("Ansicht hinzufügen", "Add view")}>
                 <Plus />
@@ -7454,7 +7679,7 @@ function DatabaseViewBody({
                     const Icon = viewIcons[type];
                     return (
                       <Dropdown.Item key={type} className="view-add-item" title={t(...viewTypeHints[type])} onSelect={() => {
-                        addView(type, addViewName.trim() || t(...viewTypeNames[type])).catch(reportError);
+                        addView(type, addViewName.trim() || t(...viewTypeNames[type]), flowletBlocks?.[0]).catch(reportError);
                       }}>
                         <Icon size={20} aria-hidden />
                         <span>{t(...viewTypeNames[type])}</span>
@@ -7783,6 +8008,9 @@ function DatabaseViewBody({
           <table
             ref={tableRef}
             {...tableAccessibility}
+            // Rows are missing from the page (#1417): how many there are
+            // (-1: not said, with the groups' rows between them).
+            aria-rowcount={virtual ? (grouped ? -1 : 1 + (treeParent ? onPage(treeOrder(shown, treeParent, treeCollapsed)) : shown).length + unloaded) : undefined}
             className={`data-table border-collapse text-left configurable-table table-fixed${editable ? " with-selection" : ""}${wrapCells ? " wrap-cells" : ""}${view.zebra ? " zebra-rows" : ""}${view.tableStyle === "minimal" ? " table-minimal" : ""}`}
             style={{
               // The selection column is wider on touch screens
@@ -7980,7 +8208,7 @@ function DatabaseViewBody({
               </tr>
             </thead>
             {grouped ? (
-              groups.map((g) => (
+              groups.map((g) => ++tableRows.last && (
                 <tbody key={g.key} aria-label={t(`Gruppe ${g.label}`, `Group ${g.label}`)}>
                   <tr className="database-group-row">
                     <th
@@ -7993,17 +8221,27 @@ function DatabaseViewBody({
                     </th>
                   </tr>
                   {!collapsed(g.key) &&
-                    nestedRows(g, (r, key) => tableRow(r, key), true)}
+                    nestedRows(g, (r, key, _renameGroup, at) => tableRow(r, key, undefined, at), true)}
                 </tbody>
               ))
             ) : (
               <tbody>
-                {treeParent
+                {virtual
+                  ? (() => {
+                      const tree = new Map((treeParent ? onPage(treeOrder(shown, treeParent, treeCollapsed)) : []).map((x) => [x.row.id, x]));
+                      return virtualRows(
+                        treeParent ? [...tree.values()].map((x) => x.row) : onPage(shown),
+                        (r, at) => tableRow(r, undefined, tree.get(r.id), at),
+                        undefined,
+                        unloaded,
+                      );
+                    })()
+                  : treeParent
                   ? onPage(treeOrder(shown, treeParent, treeCollapsed))
                       .slice(0, rowLimit)
                       .map((x) => tableRow(x.row, undefined, { depth: x.depth, children: x.children }))
                   : onPage(shown).slice(0, rowLimit).map((r) => tableRow(r))}
-                {shown.length > rowLimit && (
+                {!virtual && shown.length > rowLimit && (
                   <MoreRows
                     table
                     auto
@@ -8012,7 +8250,7 @@ function DatabaseViewBody({
                     onMore={() => setRowLimit((l) => l + ROW_STEP)}
                   />
                 )}
-                {paging.window && !pageSize && shownCount > data.rows.length && (
+                {!virtual && paging.window && !pageSize && shownCount > data.rows.length && (
                   <MoreRows
                     table
                     auto
@@ -8374,6 +8612,39 @@ function DatabaseViewBody({
           onOpen={setRowId}
         />
       )}
+      {/* A Flowlet's frame over the view (#1318): it asks the server itself,
+          which applies the view's filter and sort, this reader's own filters
+          and the search. An embedded view has no view of the database to
+          bind to. */}
+      {view.type === "flowlet" &&
+        (view.flowlet && data.sourceVersion === undefined ? (
+          <FlowletHost
+            key={view.id}
+            pageId={page.id}
+            blockId={view.id}
+            placement={view.flowlet}
+            surface="database"
+            editable={editable && !page.locked}
+            view={{
+              databaseId: page.id,
+              viewId: view.id,
+              state: () => ({ ...(!!appliedQuery.trim() && { search: appliedQuery.slice(0, 200), ...(!!searchField && { searchIn: searchField }) }), ...(!!personalApplied && { filters: personalApplied }) }),
+            }}
+            revision={JSON.stringify([appliedQuery, searchField, personalApplied, view.filters, view.filterGroup, view.sorts])}
+            onSave={async (patch) => {
+              try {
+                await api("/api/command", { action: "database.flowlet", pageId: page.id, viewId: view.id, ...patch });
+                if (patch.bindings !== undefined) await onRefresh();
+              } catch (error) {
+                onError(commandError(error));
+              }
+            }}
+          />
+        ) : (
+          <p className="muted empty-state text-center items-center" role="note">
+            {data.sourceVersion === undefined ? t("Wähle in den Einstellungen der Ansicht ein Flowlet.", "Choose a Flowlet in the view's settings.") : t("Flowlet-Ansichten gibt es nur in der Datenbank selbst.", "Flowlet views exist only in the database itself.")}
+          </p>
+        ))}
       {view.type === "checklist" && (
         <DatabaseChecklist
           key={view.id}
@@ -8436,6 +8707,7 @@ function DatabaseViewBody({
                         formatted={isFormattedText(f, fields)}
                         multiline
                         optionPicker={optionPicker(f)}
+                        relationCreate={relationCreate(f)}
                       />
                     ),
                   document: (
@@ -8472,26 +8744,20 @@ function DatabaseViewBody({
           // Grouped (#gallery sections): a header with the group's chip, its
           // count, "…" and "+", then its cards and a "+ New" card.
           <div className="gallery-groups">
-            {groups.map((g) => {
-              const limit = groupLimits[g.key] ?? ROW_STEP;
-              return (
-                <section key={g.key} className="gallery-group" aria-label={t(`Gruppe ${g.label}`, `Group ${g.label}`)}>
-                  {groupHeader(g, true)}
-                  {!collapsed(g.key) && (
-                    <div className={`gallery gallery-size-${galleryConfig.size}${galleryCovers ? "" : " gallery-plain"}`}>
-                      {g.rows.slice(0, limit).map((r) => card(r, g.key))}
-                      {g.rows.length > limit && (
-                        <MoreRows
-                          remaining={g.rows.length - limit}
-                          onMore={() => setGroupLimits((current) => ({ ...current, [g.key]: limit + ROW_STEP }))}
-                        />
-                      )}
-                      {editable && (canGroupEdit || g.value === null) && galleryNewCard(g)}
-                    </div>
-                  )}
-                </section>
-              );
-            })}
+            {groups.map((g) => (
+              <section key={g.key} className="gallery-group" aria-label={t(`Gruppe ${g.label}`, `Group ${g.label}`)}>
+                {groupHeader(g, true)}
+                {!collapsed(g.key) &&
+                  (subField
+                    ? (subgroups.get(g.key) || []).map((sg) => (
+                        <Fragment key={sg.key}>
+                          {subgroupHeader(g, sg)}
+                          {!subCollapsed(g.key, sg.key) && galleryCards(sg.rows, [g, sg], nestedKey(g.key, sg.key))}
+                        </Fragment>
+                      ))
+                    : galleryCards(g.rows, [g], g.key, editable && (canGroupEdit || g.value === null) && galleryNewCard(g)))}
+              </section>
+            ))}
           </div>
         ) : (
           <div className={`gallery gallery-size-${galleryConfig.size}${galleryCovers ? "" : " gallery-plain"}`}>
@@ -8653,7 +8919,7 @@ function DatabaseViewBody({
           {paging.failed ? t("Die Einträge konnten nicht geladen werden. Lade die Seite neu.", "The records could not be loaded. Reload the page.") : t("Einträge werden geladen …", "Loading records …")}
         </p>
       )}
-      {paging.ready && shown.length === 0 && view.type !== "form" && view.type !== "chart" && view.type !== "study" && !(view.type === "checklist" && (editable || !checklistRuleNow)) && (
+      {paging.ready && shown.length === 0 && view.type !== "form" && view.type !== "chart" && view.type !== "study" && view.type !== "flowlet" && !(view.type === "checklist" && (editable || !checklistRuleNow)) && (
         // The view's one empty state (#717): the timeline and the feed show
         // no notice of their own. The funnel only while a search or filter
         // hides records, with the way back of the phone's cards (clear the
@@ -8908,6 +9174,7 @@ function DatabaseViewBody({
                   value={bulkValue}
                   members={members}
                   related={related}
+                  relationCreate={relationCreate(fields.find((f) => f.id === bulkField)!)}
                   onChange={setBulkValue}
                   upload={editable ? uploadFile : undefined}
                   files={data.files}
@@ -9256,27 +9523,31 @@ function DatabaseViewBody({
               disabled={
                 !editable || !allowFieldChanges || schemaBusy || !!relationPair
               }
-              onChange={(e) =>
+              onChange={({ target: { value: chosen } }) =>
                 setFieldDraft((f) =>
-                  e.target.value === "@ai"
+                  chosen === "@ai"
                     ? { ...f, type: AI_OUTPUT_TYPES.includes(f.type) ? f.type : "text", parent: undefined, ai: { prompt: f.ai?.prompt || "" } }
-                    : e.target.value === "@parent"
+                    : chosen === "@parent"
                     ? { ...f, type: "relation", parent: true, relationPage: page.id, ai: undefined }
-                    : !isFieldType(e.target.value)
+                    : !isFieldType(chosen)
                     ? f
                     : {
                         ...f,
-                        type: e.target.value,
+                        type: chosen,
                         parent: undefined,
                         ai: undefined,
+                        ...(() => {
+                          const options = optionsOfValues(chosen, f);
+                          return options ? { options } : {};
+                        })(),
                         // Another type starts without a default (#411).
-                        defaultValue: e.target.value === f.type ? f.defaultValue : undefined,
+                        defaultValue: chosen === f.type ? f.defaultValue : undefined,
                         // "Link" is a format of formulas only (#1047).
                         // So is "Datum" (#1385).
-                        ...((f.format === LINK_FORMAT || f.format === FORMULA_DATE_FORMAT) && e.target.value !== "formula" && { format: undefined }),
+                        ...((f.format === LINK_FORMAT || f.format === FORMULA_DATE_FORMAT) && chosen !== "formula" && { format: undefined }),
                         // "Als Symbol" belongs to the type it was chosen for (#1079).
                         linkDisplay: undefined,
-                        ...(e.target.value === "id" && !f.prefix && { prefix: suggestedPrefix(page.title) }),
+                        ...(chosen === "id" && !f.prefix && { prefix: suggestedPrefix(page.title) }),
                       },
                 )
               }
@@ -9400,10 +9671,15 @@ function DatabaseViewBody({
                 }}
               />
               <small id="option-rename-hint" className="muted">
-                {t(
-                  "Eine umbenannte Option nimmt ihre Einträge mit. Der Name einer anderen Option an ihrer Stelle führt beide zusammen.",
-                  "A renamed option takes its records along. Writing another option's name in its place merges the two.",
-                )}
+                {storedField && convertsToOptions(storedField, fieldDraft)
+                  ? t(
+                      "Die bisherigen Werte der Einträge werden zu Optionen (höchstens 1000); beim Speichern kommen die Werte aller Einträge dazu.",
+                      "The records' current values become options (at most 1,000); saving adds the values of all records.",
+                    )
+                  : t(
+                      "Eine umbenannte Option nimmt ihre Einträge mit. Der Name einer anderen Option an ihrer Stelle führt beide zusammen.",
+                      "A renamed option takes its records along. Writing another option's name in its place merges the two.",
+                    )}
               </small>
             </label>
           )}
@@ -10075,7 +10351,7 @@ function DatabaseViewBody({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await addView(viewType, viewName)) setNewView(false);
+            if (await addView(viewType, viewName, newFlowlet)) setNewView(false);
           }}
         >
           <fieldset className="view-type-picker m-[0_0_theme(--spacing-fixed-14)] p-[0] [border:0]">
@@ -10094,6 +10370,7 @@ function DatabaseViewBody({
                         // The name follows the type until it is typed in.
                         if (!viewName || Object.values(viewTypeNames).some(([de, en]) => viewName === t(de, en))) setViewName(t(...viewTypeNames[type]));
                         setViewType(type);
+                        if (type === "flowlet") setNewFlowlet(flowletBlocks?.[0]);
                       }}
                     />
                     <Icon size={20} aria-hidden />
@@ -10104,6 +10381,12 @@ function DatabaseViewBody({
               })}
             </div>
           </fieldset>
+          {viewType === "flowlet" && (
+            <label>
+              Flowlet
+              <FlowletSelect blocks={flowletBlocks || []} value={newFlowlet && newPlacement(newFlowlet)} onChange={setNewFlowlet} />
+            </label>
+          )}
           <label>
             {t("Name", "Name")}
             <input required value={viewName} placeholder={t(...viewTypeNames[viewType])} onChange={(e) => setViewName(e.target.value)} />
@@ -10112,7 +10395,7 @@ function DatabaseViewBody({
             <button type="button" className="button" onClick={() => setNewView(false)}>
               {t("Abbrechen", "Cancel")}
             </button>
-            <button className="button primary">{t("Ansicht erstellen", "Create view")}</button>
+            <button className="button primary" disabled={viewType === "flowlet" && !newFlowlet}>{t("Ansicht erstellen", "Create view")}</button>
           </div>
         </form>
       </Modal>
@@ -10202,12 +10485,19 @@ function DatabaseViewBody({
         // the record, on a record opened as a page above its content with
         // "Seitenkommentare: über dem Text" (#1282, modules/shared/page-layout-prefs.ts).
         const commentsFirst = commentsAbove && recordMode === "full";
+        // The record's e-mail addresses (#1439, modules/database-model/record-mail.ts): "Mail"
+        // shows for people with the mail client; attached mails show for
+        // everyone in the History tab (#1440).
+        const recordMailAddresses = selected ? recordAddresses(fields, selected.cells) : [];
+        const recordMailShown = !!selected && !selectedCreating && recordMailAddresses.length > 0 && mailAvailable();
         const recordComments = selected && commentsShown && (
           <RecordActivity
             pageId={page.id}
             rowId={selected.id}
             refreshKey={selected.version}
             comments={data.comments.filter((c) => c.row_id === selected.id)}
+            addresses={mailAvailable() ? recordMailAddresses : []}
+            editable={selectedEditable}
             renderComment={(c, time) => <PageComment key={c.id} comment={c} pageId={page.id} userId={userId} act={act} time={time} />}
             composer={
               /* Formatted, with attachments and page mentions (#450);
@@ -10399,6 +10689,7 @@ function DatabaseViewBody({
                     related={related}
                     links
                     optionPicker={optionPicker(fields[0])}
+                    relationCreate={relationCreate(fields[0])}
                     onChange={(v) => updateCell(selected, fields[0], v)}
                     keepRequired
                     upload={uploadFile}
@@ -10511,6 +10802,10 @@ function DatabaseViewBody({
                       )}
                       {f.id === firstDateId && dateExtras?.repeat && (
                         <RecordRepeat row={selected} fields={fields} editable={!!rowEditable(selected)} act={act} autoOpen={openExtra === "repeat"} />
+                      )}
+                      {/* A meeting room for a dated record (#1472). */}
+                      {f.id === firstDateId && !selectedCreating && (
+                        <RecordRoom key={`room-${selected.id}`} workspaceId={page.workspace_id} pageId={page.id} row={selected} fields={fields} views={data.database.views} view={view} editable={!!rowEditable(selected)} />
                       )}
                     </Fragment>
                     )}
@@ -10641,6 +10936,9 @@ function DatabaseViewBody({
                       editable={selectedEditable}
                       onError={onError}
                     />
+                    {recordMailShown && (
+                      <RecordMail key={`mail-${selected.id}`} pageId={page.id} rowId={selected.id} refreshKey={selected.version} addresses={recordMailAddresses} editable={selectedEditable} />
+                    )}
                   </>
                 )}
                 {!commentsFirst && recordComments}
@@ -10965,6 +11263,23 @@ function DatabaseViewBody({
           databaseId={page.id}
           records={viewOrder().slice(0, 50).map((r) => ({ id: r.id, title: cellText(r.cells[fields[0]?.id || "title"]) }))}
           onClose={() => setPdfTemplates(false)}
+        />
+      )}
+      {serialMail && (
+        <SerialMailDialog pageId={page.id} viewId={view.id} viewName={view.name} query={appliedQuery} onClose={() => setSerialMail(false)} onChanged={() => onRefresh()} />
+      )}
+      {linkDialog && (
+        <LinkCheckDialog
+          pageId={page.id}
+          view={{ id: view.id, name: view.name }}
+          query={appliedQuery}
+          searchIn={searchField}
+          fields={fields}
+          readOnly={data.readOnlyFields || []}
+          canAddFields={allowFieldChanges}
+          rows={data.rowsPaged ? null : shown}
+          act={act}
+          onClose={() => setLinkDialog(false)}
         />
       )}
       {qrLabels && (

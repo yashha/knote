@@ -1,10 +1,10 @@
 // Protocol "flowplan-plugin/2" (#1318): the messages between a Flowlet's
 // sandboxed frame and the page around it (modules/flowlets/ui/flowlet-block.ts,
 // the SDK in modules/flowlets/flowlet-sdk.ts). Block extensions on another address keep
-// "flowplan-plugin/1" (modules/document-model/plugin-protocol.ts). Client-safe.
+// "flowplan-plugin/1" (modules/shared/plugin-protocol.ts). Client-safe.
 import { z } from "zod";
-import { MAX_BLOCK_TEXT, NONCE_PATTERN, byteLength, MAX_BLOCK_DATA } from "@/modules/document-model/plugin-protocol";
-import { FLOWLET_PROTOCOL, recordQuerySchema, recordValuesSchema } from "./flowlet-manifest";
+import { MAX_BLOCK_TEXT, NONCE_PATTERN, byteLength, MAX_BLOCK_DATA } from "@/modules/shared/plugin-protocol";
+import { FLOWLET_PROTOCOL, recordQuerySchema, recordValuesSchema } from "@/modules/shared/flowlet-manifest";
 
 const envelope = { protocol: z.literal(FLOWLET_PROTOCOL), nonce: z.string().regex(NONCE_PATTERN) };
 const request = { ...envelope, id: z.string().min(1).max(64) };
@@ -29,9 +29,17 @@ export const flowletMessageSchema = z.discriminatedUnion("type", [
   z.object({ ...request, type: z.literal("records.unsubscribe"), subscription: z.string().max(64) }).strict(),
   z.object({ ...request, type: z.literal("records.update"), source, recordId: z.uuid(), values: recordValuesSchema }).strict(),
   z.object({ ...request, type: z.literal("records.create"), source, values: recordValuesSchema }).strict(),
+  // An event of the manifest, for workflows (modules/flowlets/flowlet-actions.ts).
+  z.object({ ...request, type: z.literal("event.emit"), event: source, values: recordValuesSchema.default({}) }).strict(),
   z.object({ ...request, type: z.literal("page.open"), pageId: z.uuid().optional(), source: source.optional(), recordId: z.uuid().optional() }).strict(),
   z.object({ ...request, type: z.literal("url.open"), url: z.string().max(2000) }).strict(),
+  // To the others who have the same block open (grant "live"); they get
+  // "live.message" { from: { id }, data }.
+  z.object({ ...request, type: z.literal("live.send"), data: z.unknown() }).strict(),
   z.object({ ...request, type: z.literal("toast"), text: z.string().min(1).max(200), tone: z.enum(["info", "error"]).default("info") }).strict(),
+  // The answer to the host's "snapshot.request": the still picture
+  // (modules/document-model/flowlet-snapshot.ts checks the tree), null for none.
+  z.object({ ...request, type: z.literal("snapshot.set"), snapshot: z.unknown() }).strict(),
 ]);
 export type FlowletMessage = z.infer<typeof flowletMessageSchema>;
 export function parseFlowletMessage(raw: Parameters<typeof flowletMessageSchema.safeParse>[0], nonce: string): FlowletMessage | null {
@@ -63,6 +71,12 @@ export function flowletPermissionError(message: FlowletMessage, frame: FlowletFr
       return (frame.readOnly ? "read-only" : null) ?? needs("records.update") ?? (frame.bound.includes(message.source) ? null : "not-bound");
     case "records.create":
       return (frame.readOnly ? "read-only" : null) ?? needs("records.create") ?? (frame.bound.includes(message.source) ? null : "not-bound");
+    case "live.send":
+      return needs("live");
+    case "snapshot.set":
+      return (frame.readOnly ? "read-only" : null) ?? needs("snapshot");
+    case "event.emit":
+      return (frame.readOnly ? "read-only" : null) ?? needs("workflow.trigger");
     case "page.open":
       return message.pageId || (message.source && message.recordId && frame.bound.includes(message.source)) ? null : "not-bound";
     default:

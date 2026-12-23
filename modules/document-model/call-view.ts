@@ -17,14 +17,26 @@ export type RecordingStatus = "consent" | "recording" | "stopping" | "processing
 export type CallExtrasView = {
   // People a moderator made co-moderators of this call.
   coModerators: string[];
-  // Live captions switched on (null: off) and whether they could be.
-  captions: CaptionsState | null;
-  captionsAvailable: boolean;
   polls: PollView[];
   pageShare: PageShareView | null;
-};
+  // "Send to a display" (#1518): this call can go to one.
+  displays: boolean;
+  // Live captions switched on (null: off), whether they could be, and how.
+} & CaptionView;
 
 export type CaptionsState = { by: string; at: number };
+
+// What the call's view says about captions (modules/calls/captions-state.ts).
+// An encrypted call says it in `captionInfo.encrypted` only: a tab from
+// before device captions knows `captions` alone and would answer with its
+// microphone's sound, which must never leave an encrypted space.
+export type CaptionInfo = {
+  // The server's own recognition can take a speaker's sound here.
+  server: boolean;
+  encrypted: { spaceId: string | null; captions: CaptionsState | null; available: boolean } | null;
+};
+
+export type CaptionView = { captions: CaptionsState | null; captionsAvailable: boolean; captionInfo: CaptionInfo };
 
 export type PollOptionView = { text: string; votes: number; voters?: string[] };
 
@@ -62,11 +74,14 @@ export type PageShareRole = (typeof PAGE_SHARE_ROLES)[number];
 // `screenAudio`: the shared screen sends its sound too.
 // `pointers`: the sharer lets the others point and draw on the shared
 // screen ("Andere dürfen zeigen", off unless switched on).
-export type CallMedia = { mic: boolean; cam: boolean; screen: boolean; screenAudio?: boolean; blur?: boolean; pointers?: boolean; camStream?: string; screenStream?: string };
+export type CallMedia = { mic: boolean; cam: boolean; screen: boolean; screenAudio?: boolean; blur?: boolean; pointers?: boolean; speech?: boolean; camStream?: string; screenStream?: string };
 
 // A device a person added beside their main one: `peer` is the id the
 // others' browsers address it by (signalling, LiveKit "<account>:<peer>").
 export type DeviceView = { peer: string; media: CallMedia; hand: number | null; joinedAt: number };
+
+// Sent to a display (#1518): the entry's id and who sent it.
+export type SentBy = { id: string; by: string | null };
 
 export type Participant = {
   id: string;
@@ -83,6 +98,11 @@ export type Participant = {
   moderator: boolean;
   // A guest without an account (#953, modules/calls/extras.ts).
   guest?: boolean;
+  // A meeting room (#1475) or a person's own display (#1518): `guest` as
+  // well – no account, never moderates.
+  kind?: "room" | "display";
+  // Sent there by somebody in the call (#1518): they and the moderators end it.
+  sent?: SentBy;
   // The devices they added beside the main one (absent: just the one).
   devices?: DeviceView[];
 };

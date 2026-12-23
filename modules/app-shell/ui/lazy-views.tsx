@@ -5,24 +5,36 @@ import { loadedCatalog } from "@/modules/templates/template-catalog-client";
 import dynamic from "@/modules/ui/ui/lazy-view";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { ListSkeleton } from "@/modules/ui/ui/skeleton";
+import { DocumentLoading } from "@/modules/documents/ui/document-preview";
 import { loadChatNav, loadSidebarCalendar, loadSidebarMail, loadSidebarTasks } from "./sidebar-tab-preload";
-function Loading({ what }: { what: "document" | "whiteboard" }) {
+function Loading({ what }: { what: "whiteboard" }) {
   return <PageBodyLoading variant={what} />;
 }
 // Share each import between preloadOfflineViews and the lazy view so
 // a page created offline can use the already cached chunk (#370).
 export const loadEditor = () => import("@/modules/screens/ui/editor");
+// The editor's code while the start page is idle
+// (shell-data/use-preload-opening.ts): how long after the start page is
+// shown, and the performance mark set when it begins.
+export const EDITOR_IDLE_DELAY_MS = 2000;
+export const EDITOR_IDLE_MARK = "flowplan:editor-idle-preload";
 export const loadDatabaseView = () => import("@/modules/screens/ui/database-view");
 export const loadWhiteboard = () => import("@/modules/whiteboards/ui/whiteboard");
 export const loadNotebookView = () => import("@/modules/notebooks/ui/notebook-view");
+// The theme's style element (modules/appearance/ui-theme-css.ts and the font
+// list) in a chunk of its own: loaded only when a theme other than K-Note's
+// is active.
+export const UiThemeStyle = dynamic(() => import("@/modules/appearance/ui/ui-theme-style").then((m) => m.UiThemeStyle));
 // The template catalog loads on demand (modules/templates/template-catalog-client.ts):
 // the gallery and the template flows await it; code that runs after a
 // template was chosen reads it with catalogNow().
 export const CATALOG_LOCALE = LOCALE_TAG === "de-DE" ? "de" : "en";
 export const catalogNow = () => loadedCatalog(CATALOG_LOCALE) ?? {};
+// While it loads, the document's stored text shows in its place
+// (modules/documents/ui/document-preview.tsx), else the editor's shape.
 export const DocumentEditor = dynamic(() => loadView(loadEditor), {
   ssr: false,
-  loading: () => <Loading what="document" />,
+  loading: () => <DocumentLoading fallback={(editable) => <PageBodyLoading variant="document" editable={editable} />} />,
 });
 // Databases with their views, toolbar, tools and records: loaded with the
 // first database (started together with the page's data, below, and on
@@ -46,6 +58,17 @@ export const ImportWizard = dynamic(() => loadView(() => import("@/modules/impor
 export const StudyAnkiImport = dynamic(() => loadView(() => import("@/modules/study/ui/anki-import").then((m) => ({ default: m.StudyAnkiImport }))), { ssr: false });
 // The page's QR code (#448): loaded when opened.
 export const ItemQrDialog = dynamic(() => loadView(() => import("@/modules/documents/ui/item-qr")), { ssr: false });
+// Journals (modules/journal/ui/journal-view.tsx, journal-day-bar.tsx, modules/page-locks/ui/journal-lock-screen.tsx):
+// the overview, the bar above a day and the PIN lock, loaded when a journal opens.
+export const JournalView = dynamic(() => loadView(() => import("@/modules/journal/ui/journal-view").then((m) => ({ default: m.JournalView }))), { ssr: false, loading: () => <ListSkeleton rows={4} /> });
+export const JournalDayBar = dynamic(() => import("@/modules/journal/ui/journal-day-bar").then((m) => m.JournalDayBar), { ssr: false });
+export const JournalLockScreen = dynamic(() => import("@/modules/page-locks/ui/journal-lock-screen").then((m) => m.JournalLockScreen), { ssr: false });
+// The notifications (#inbox): loaded when they are opened.
+export const Inbox = dynamic(() => loadView(() => import("@/modules/notifications/ui/inbox").then((m) => ({ default: m.Inbox }))), { ssr: false, loading: () => <ListSkeleton rows={6} /> });
+// The shortcut overlay and the command palette: loaded with their first
+// opening (by shortcut too: they open as soon as their code is there).
+export const KeyboardShortcuts = dynamic(() => import("./keyboard-shortcuts").then((m) => m.KeyboardShortcuts), { ssr: false });
+export const CommandPalette = dynamic(() => import("./command-palette").then((m) => m.CommandPalette), { ssr: false });
 // "Eingang sortieren" (#940): loaded when opened.
 export const InboxSort = dynamic(() => loadView(() => import("@/modules/capture/ui/inbox-sort")), { ssr: false });
 // "Erinnern …" of a page or record (#810), loaded when opened.
@@ -129,6 +152,8 @@ export const DroppedFilesToRecords = dynamic(() => import("@/modules/databases/u
 // Opened by an action: the presentation (KaTeX and the read-only document
 // renderer), the Ask panel, the AI summary, the space manager.
 export const Presentation = dynamic(() => loadView(() => import("@/modules/documents/ui/presentation").then((m) => ({ default: m.Presentation }))), { ssr: false });
+// "Show on a display" (#1479): the choice of the display, then its remote.
+export const PresentHost = dynamic(() => loadView(() => import("@/modules/displays/ui/present-host").then((m) => ({ default: m.PresentHost })), { quiet: true }), { ssr: false });
 export const AskPanel = dynamic(() => loadView(() => import("@/modules/ai/ui/ai-ask").then((m) => ({ default: m.AskPanel }))), { ssr: false });
 // The cover dialog with its existing images (#396): loaded when opened.
 export const CoverPicker = dynamic(() => loadView(() => import("@/modules/documents/ui/cover-picker").then((m) => ({ default: m.CoverPicker }))), { ssr: false });

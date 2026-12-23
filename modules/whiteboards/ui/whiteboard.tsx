@@ -127,7 +127,7 @@ import {
   type PageRef,
   type RowCard,
 } from "./render";
-import { connectorLabelBox } from "@/modules/whiteboards/whiteboard-geometry";
+import { actualSizeView, connectorLabelBox } from "@/modules/whiteboards/whiteboard-geometry";
 import {
   fillColors,
   shapeKinds,
@@ -222,6 +222,7 @@ import {
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { primePlaceholder, type PlaceholderInfo } from "@/modules/files/ui/image-placeholder";
 // Diagrams: shape library, Mermaid/PlantUML import, prototypes, timelines.
+import { setActiveFlowlet } from "./flowlet-item";
 import { BoardContext, type BoardApi, type DiagramPanel } from "./board-context";
 import { DIAGRAM_FILE, DiagramPanels, DiagramStyleControls, copyMermaid, dropDiagramFile, pasteDiagram } from "./diagram-panels";
 import { LIBRARY_DRAG_TYPE, dropLibraryShape, insertLibraryShape } from "./shape-library";
@@ -264,6 +265,8 @@ import { setWhiteboardCanvasLocal, useDarkCanvas, useDarkTheme, whiteboardCanvas
 import { NEW_TEXT_FIT, fitProps, fontSizes, hasTextFit, shownFontSize, textFitOf } from "@/modules/whiteboards/whiteboard-text-fit";
 import { textMeasure } from "./text-fit-measure";
 import { boardFontClass, textArea } from "@/modules/whiteboards/whiteboard-text-style";
+import { isUndoSink } from "@/modules/ui/system-undo";
+import { useSystemUndo } from "./system-undo";
 
 const EmojiPicker = dynamic(() => loadView(() => import("@/modules/ui/ui/emoji-picker")), {
   ssr: false,
@@ -471,6 +474,9 @@ function remoteDoc(state: string) {
   return d;
 }
 
+// Whether an event belongs to a text field on the board. The field of the
+// system's undo gestures is the board itself (#1465).
+const inTextField = (target: EventTarget) => !isUndoSink(target) && !!targetElement(target)?.closest("input, textarea, select, [contenteditable=true]");
 function copyBoardItems(selected: WhiteboardItem[]): BoardCopy | null {
   clipboard = selected.map((i) => ({ ...i }));
   clipboardCopy = null;
@@ -740,6 +746,8 @@ export default function Whiteboard({
     };
   const setTool = (next: Tool) => {
     setActiveTool(next);
+    // A tool in hand is for the board, not for a Flowlet's frame (#1318).
+    if (next !== "select") setActiveFlowlet(null);
     if (next === "pen" || next === "eraser" || next === "laser") setLastDraw(next);
   };
   const figureMenuOpen = editable && tool === "shape" && menuFor === "shape";
@@ -832,6 +840,12 @@ export default function Whiteboard({
     editRef.current = id;
     setEditing(id);
   }
+  // The system's undo and redo gestures on iPhone and iPad (#1465).
+  const systemUndo = useSystemUndo(undo, {
+    container,
+    busy: () => !!editRef.current || !!cellEdit,
+    editable,
+  });
   // Apple Pencil double-tap and squeeze (from the iPad app, modules/notebooks/stylus.ts):
   // what the iPad's settings ask for – eraser, previous tool or the colours.
   const [toolHistory, setToolHistory] = useState({ current: tool, previous: tool });
@@ -1306,6 +1320,11 @@ export default function Whiteboard({
       return { zoom, x: wx - sx / zoom, y: wy - sy / zoom };
     });
   }, [stopFollowingRef]);
+  function resetZoom() {
+    stopFollowingRef.current?.();
+    const rect = svg.current?.getBoundingClientRect();
+    if (rect) moveCamera(actualSizeView(viewRef.current ?? view, rect, read()));
+  }
   // Page cards with their document (#549): the wheel scrolls inside one
   // that is selected or that the pointer rests on (modules/whiteboards/whiteboard-page-cards.ts).
   const lastWheelPan = useRef(0);
@@ -3045,9 +3064,7 @@ export default function Whiteboard({
     if (
       e.nativeEvent.isComposing ||
       (editing && editingItem) ||
-      targetElement(e.target)?.closest(
-        "input, textarea, select, [contenteditable=true]",
-      )
+      inTextField(e.target)
     )
       return;
     if (presenting !== null) {
@@ -3302,7 +3319,7 @@ export default function Whiteboard({
   const boardAi = useBoardAi({
     pageId, editable: editable && !guest, selection, read, itemsMap, change, addItem, setProps, undo, visibleRect, center, setSelection, onOpenPage,
     fit: (list) => fitToContent(list),
-    flush: flushBoard,
+    flush: flushBoard, svg: () => svg.current, lightCopy, board: () => boardApi,
   });
   // Attachments of deleted comment pins and messages (#455).
   useCommentFileCleanup({ items: allItems, pageId, userId, enabled: editable && !guest, flush: flushBoard });
@@ -3338,7 +3355,7 @@ export default function Whiteboard({
     }
   }
   function onCopy(e: React.ClipboardEvent) {
-    if (presenting !== null || editing || targetElement(e.target)?.closest("input, textarea, select, [contenteditable=true]")) return;
+    if (presenting !== null || editing || inTextField(e.target)) return;
     const copied = copyBoardItems(mind.forCopy(selected));
     if (!copied) return;
     e.preventDefault();
@@ -3348,7 +3365,7 @@ export default function Whiteboard({
   function onPaste(e: React.ClipboardEvent) {
     // Pasting into a field of a side panel (rack name, notes …) is the
     // field's own business – as for keys in onKeyDown (#187).
-    if (!editable || editing || targetElement(e.target)?.closest("input, textarea, select, [contenteditable=true]")) return;
+    if (!editable || editing || inTextField(e.target)) return;
     // The board's own copy, unless something else was copied since.
     if (
       clipboard.length &&
@@ -3601,11 +3618,13 @@ export default function Whiteboard({
       />
     );
   }
+  const quiet = (id: string, props: Partial<WhiteboardItem>) => doc.transact(() => setProps(id, props), "quiet");
   const boardApi: BoardApi = {
     pageId,
     editable,
     guest: !!guest,
     zoom: view.zoom,
+    selecting: tool === "select",
     dock: layout.dock,
     items,
     byId,
@@ -3617,6 +3636,7 @@ export default function Whiteboard({
     select: (ids) => setSelection(new Set(ids)),
     transact: change,
     setProps,
+    quiet,
     add: (item) => addItem(item),
     remove: (ids) => change(() => ids.forEach((id) => itemsMap.delete(id))),
     stopCapturing: () => undo.stopCapturing(),
@@ -4026,6 +4046,7 @@ export default function Whiteboard({
           {extras.styleButtons}
           {facilitation.selectionTools}
           <span className="wb-sep" />
+          {boardAi.pictureButton(selected)}
           {boardAi.recordsButton(selected)}
           <button
             aria-label={t("Nach vorne", "Bring forward")}
@@ -4380,7 +4401,7 @@ export default function Whiteboard({
     : [];
   // Guests (#280): nothing that uploads, searches foreign images, links
   // pages of the workspace, embeds files, uses templates or AI.
-  const GUEST_HIDDEN = new Set(["image", "media", "card", "relations", "new-page", "import", "embed", "templates", "tool-stamp"]);
+  const GUEST_HIDDEN = new Set(["image", "media", "card", "relations", "new-page", "import", "embed", "flowlet", "templates", "tool-stamp"]);
   const panelFor = guest
     ? panelSections.filter((s) => s.key !== "ai").map((s) => ({ ...s, items: s.items.filter((i) => !GUEST_HIDDEN.has(i.key)) }))
     : panelSections;
@@ -4583,7 +4604,7 @@ export default function Whiteboard({
       <button
         aria-label={t("Zoom zurücksetzen", "Reset zoom")}
         className={ZOOM_RESET}
-        onClick={() => setView((v) => ({ ...v, zoom: 1 }))}
+          onClick={resetZoom}
       >
         {Math.round(view.zoom * 100)} %
       </button>
@@ -4790,7 +4811,7 @@ export default function Whiteboard({
       onContextMenu={(e) => mind.onContextMenu(e)}
       onKeyDownCapture={(e) => {
         const target = e.target;
-        if (!e.repeat && !(target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))) undo.stopCapturing();
+        if (!e.repeat && (isUndoSink(target) || !(target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))))) undo.stopCapturing();
       }}
       onKeyDown={onKeyDown}
       onKeyUp={(e) => {
@@ -4845,6 +4866,7 @@ export default function Whiteboard({
         addImage(file, toWorld(e.clientX, e.clientY)).catch(reportError);
       }}
     >
+      {systemUndo.element}
       <svg
         ref={bindCanvas}
         className={panning ? "wb-canvas wb-panning" : "wb-canvas"}

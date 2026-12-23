@@ -435,8 +435,9 @@ export const addDays = (date: string, days: number) => Temporal.PlainDate.from(d
 // Moved to modules/database-model/calendar-event-text.ts (#844); still exported from here.
 export { htmlToText, normalizeText };
 export const minute = (instant: Temporal.Instant) => `${instant.round({ smallestUnit: "minute", roundingMode: "floor" }).toString().slice(0, 16)}Z`;
-// The link back to the record at the end of a description.
-const FOOTER = /\s*— Flowplan: \S+\s*$/;
+// The link back to the record at the end of a description ("Flowplan" in
+// events written before the app was called K-Note).
+const FOOTER = /\s*— (?:K-Note|Flowplan): \S+\s*$/;
 export const stripFooter = (text: string) => normalizeText(text.replace(FOOTER, ""));
 const textToHtml = (text: string) =>
   normalizeText(text)
@@ -534,7 +535,7 @@ export const googleShow = (item: Pick<GoogleEvent, "transparency" | "eventType">
 // Google descriptions are HTML when edited in its web UI; our pushes are plain
 // text that may contain "<u8>" or "<anna@example.org>". Only the tags Google
 // writes mark a description as HTML.
-const HTML_TAG = /<\/?(?:br|p|div|a|b|i|u|strong|em|ul|ol|li|span|h[1-6])(?:\s[^>]*)?\/?>/i;
+const HTML_TAG = /<\/?(?:br|p|div|a|b|i|u|strong|em|ul|ol|li|span|h[1-6])(?:\s[^<>]*)?\/?>/i;
 export function fromGoogle(item: GoogleEvent): RemoteEvent {
   const base = { id: String(item.id), updated: item.updated || new Date(0).toISOString() };
   if (item.status === "cancelled" || !item.start)
@@ -579,7 +580,7 @@ function toGoogle(event: EventContent, zone: string, rowId: string, link: string
     extendedProperties: { private: { flowplanRow: rowId } },
   };
 }
-const describe = (text: string, link: string) => `${normalizeText(text)}${text.trim() ? "\n\n" : ""}— Flowplan: ${link}`;
+const describe = (text: string, link: string) => `${normalizeText(text)}${text.trim() ? "\n\n" : ""}— K-Note: ${link}`;
 const GOOGLE = "https://www.googleapis.com/calendar/v3";
 const googleEvents = (calendarId: string) => `${GOOGLE}/calendars/${encodeURIComponent(calendarId)}/events`;
 const google: Adapter = {
@@ -789,7 +790,7 @@ export const caldavAllowedHosts = () =>
     .split(",")
     .map((h) => h.trim().toLowerCase())
     .filter(Boolean);
-async function checkDavUrl(url: URL) {
+export async function checkDavUrl(url: URL) {
   if (url.username || url.password || url.hash) throw new HttpError(400, "Zugangsdaten gehören nicht in die Server-Adresse.");
   // Checked for every request, also the targets of discovery's redirects.
   const allowed = caldavAllowedHosts();
@@ -804,7 +805,7 @@ async function checkDavUrl(url: URL) {
 }
 // The requests of one connection: Basic auth, only to `origins` (null while
 // discovering), 429 and 5xx retried like the APIs, answers at most 8 MB.
-function davSend(credentials: { username: string; password: string }, origins: string[] | null) {
+export function davSend(credentials: { username: string; password: string }, origins: string[] | null) {
   const authorization = `Basic ${Buffer.from(`${credentials.username}:${credentials.password}`, "utf8").toString("base64")}`;
   return async (r: DavRequest) => {
     const url = new URL(r.url);
@@ -851,7 +852,7 @@ async function withDav<T>(conn: ConnectionRow, fn: (client: CalDavClient, secret
     throw await davError(error, conn.id);
   }
 }
-async function davError(cause: unknown, connectionId: string | null) {
+export async function davError(cause: unknown, connectionId: string | null) {
   if (cause instanceof DavAuthError) {
     if (connectionId) await orm.update(calendarConnectionsTable).set({ last_error: CALDAV_REJECTED }).where(eq(calendarConnectionsTable.id, connectionId));
     return new HttpError(409, CALDAV_REJECTED);
@@ -1221,7 +1222,7 @@ export async function connectCalDav(user: Identity, input: Parameters<typeof con
   // The account's addresses, for ORGANIZER (#1035): none when the server
   // names none or refuses to.
   const addresses = await client.addresses(principal).then(davAddresses, () => []);
-  if (!calendars.length) throw new HttpError(400, "Dieses Konto hat keinen Kalender, in den Flowplan schreiben darf.");
+  if (!calendars.length) throw new HttpError(400, "Dieses Konto hat keinen Kalender, in den K-Note schreiben darf.");
   // "anna@cloud.example.org", or "anna@icloud.com (caldav.icloud.com)".
   const account = (b.username.includes("@") ? `${b.username} (${start.host})` : `${b.username}@${start.host}`).slice(0, 300);
   const [existing] = await orm

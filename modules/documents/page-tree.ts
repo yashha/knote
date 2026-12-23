@@ -8,6 +8,8 @@ import { mapFileCell } from "@/modules/database-model/file-cells";
 import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { remapViewReferences } from "@/modules/database-model/view-references";
 import { remapLinkedAttributes } from "@/modules/databases/linked-view-references";
+import { remapFlowletBindings } from "@/modules/document-model/flowlet-copy";
+import { movedViews } from "@/modules/shared/flowlet-surfaces";
 import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -29,7 +31,7 @@ import { keepProtection } from "@/modules/page-locks/protected-pages";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { createPage } from "@/modules/workspaces/page-create";
 import { hiddenRecordPageIds } from "@/modules/databases/record-pages";
-import { htmlState, cleanHtml } from "../document-model/document-server";
+import { cleanHtml, storedDocument } from "../document-model/document-server";
 import { relationPairs, insertRelationPair } from "@/modules/database-model/relation-sync";
 import { copyDashboard, dashboardTiles } from "@/modules/document-model/dashboard-tiles";
 import { copyNotebook } from "@/modules/notebooks/notebook";
@@ -37,7 +39,7 @@ import { copyPageInk, copyRecordInk } from "@/modules/notebooks/page-ink-store";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { copyPageMeta } from "./page-properties-server";
 import { readableTemplateCells } from "@/modules/record-access/template-cells";
-import type { Identity, Page, Field, Row } from "@/modules/shared/types";
+import type { Identity, Page, Field, Row, View } from "@/modules/shared/types";
 import { flatMapAsync, forEachAsync } from "@/modules/shared/each-async";
 import { localUpload, publishUpload } from "@/modules/platform/storage";
 import { registerDuplicatePages } from "@/modules/workspaces/duplicate-pages";
@@ -235,6 +237,7 @@ export async function duplicatePages(
           return fields ? { fields, rows: sourceRows.get(source) || [] } : undefined;
         },
       );
+      remapFlowletBindings(attribs, pageIds);
       for (const key of ["href", "src"])
         if (attribs[key]) attribs[key] = rewrite(attribs[key]);
       return { tagName, attribs };
@@ -300,8 +303,8 @@ export async function duplicatePages(
         await copyNotebook(p.id, target, fileIds, owner.id);
       } else if (p.kind === "document" || p.kind === "journal") {
         const [source] = await documentHtml().execute({ pageId: p.id });
-        const html = rewriteHtml(source?.html || "");
-        await setDocument().execute({ html, state: htmlState(html), pageId: target });
+        const stored = storedDocument(rewriteHtml(source?.html || ""));
+        await setDocument().execute({ html: stored.html, state: stored.state, pageId: target });
         // Drawing blocks keep their ids: the copy gets their ink.
         await copyPageInk(p.id, target, undefined, owner.id, fileIds);
       } else {
@@ -326,7 +329,7 @@ export async function duplicatePages(
           ),
           views: JSON.stringify(
             remapViewReferences(
-              JSON.parse(source.views),
+              movedViews<View>(JSON.parse(source.views), pageIds),
               JSON.parse(source.fields),
               rowIds,
               sourceRows.get(p.id) || [],

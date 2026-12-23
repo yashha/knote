@@ -1,19 +1,17 @@
 import { z } from "zod";
 import { FindInPage } from "../find-in-page";
 import { AppPromo } from "@/modules/mobile/ui/app-promo";
-import { KeyboardShortcuts } from "../keyboard-shortcuts";
 import { setKeymapOverrides, type KeymapOverrides } from "@/modules/ui/keymap";
-import { CommandPalette } from "../command-palette";
 import { MarketplaceReceiver } from "@/modules/editor-kit/ui/marketplace";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { subspaceHash } from "@/modules/workspaces/subspace-tree";
 import { PrintDialogHost } from "@/modules/import-export/ui/print-dialog";
-import { meetingHash } from "@/modules/calls/meeting-rules";
+import { meetingHash } from "@/modules/shared/meeting-rules";
 import { SIDE_DOCK_ROOT } from "@/modules/ui/side-panel";
 import { WhatsNew } from "@/modules/admin/ui/whats-new";
 // Calls (#952): the call screen's place.
 import { CallHost } from "@/modules/calls/ui/call-host";
-import { SpacePublishDialog, SpaceExportDialog, SubspaceCreate, ContentManager, Onboarding, SetupLinkDialog, OfflineOfferPrompt, AskPanel, SpaceManager, ChatNewDialogs, MeetingWizard, CalendarWizard } from "../lazy-views";
+import { CommandPalette, KeyboardShortcuts, SpacePublishDialog, SpaceExportDialog, SubspaceCreate, ContentManager, Onboarding, SetupLinkDialog, OfflineOfferPrompt, AskPanel, SpaceManager, ChatNewDialogs, MeetingWizard, CalendarWizard } from "../lazy-views";
 import { runWorkspaceAction, refreshFailed } from "../background-tasks";
 import { BulkMoveDialog } from "../page-selection/bulk-move-dialog";
 import type { ShellModel } from "../shell-model";
@@ -37,11 +35,11 @@ export function WorkspaceDialogs({ shell }: { shell: ShellModel }) {
   const { openPage } = pageOpening;
   const { bulkIntoDatabase, bulkPages, bulkSearch, bulkTargets, submitBulkMove } = pageSelection;
   const { mayEdit } = pageView;
-  const { palette } = paletteHandle;
+  const { attachPalette, paletteMounted } = paletteHandle;
   const { connectingCalendar, newChat, newSubspace, planning, setCollectionDraft, setConnectingCalendar, setNewChat, setNewSubspace, setPlanning } = places;
   const { chooseTheme, theme, uiAi } = prefs;
   const { bulkAsRecords, bulkBusy, bulkDialog, bulkTarget, selectedPages, setBulkAsRecords, setBulkDialog, setBulkTarget } = selection;
-  const { setShortcuts, shortcuts } = shortcutState;
+  const { setShortcuts, shortcutsMounted, shortcuts } = shortcutState;
   const { askMounted, openAsk } = sidePanels;
   const { calendarTargets, chatCtx, meetingCtx } = sidebarPlaces;
   const { chatShown, meetingsShown } = sidebarTabState;
@@ -153,7 +151,7 @@ export function WorkspaceDialogs({ shell }: { shell: ShellModel }) {
         onSeen={() => api("/api/command", { action: "profile.updateNotes", seen: true })}
       />
       <FindInPage open={find.open} focusKey={find.key} onClose={() => setFind((f) => ({ ...f, open: false }))} />
-      <KeyboardShortcuts
+      {shortcutsMounted && <KeyboardShortcuts
         open={shortcuts}
         onClose={() => setShortcuts(false)}
         ai={!!uiAi?.features.write.ok}
@@ -163,7 +161,7 @@ export function WorkspaceDialogs({ shell }: { shell: ShellModel }) {
           setBoot((b) => ({ ...b, shortcuts: result.bindings }));
           setKeymapOverrides(result.bindings);
         }}
-      />
+      />}
       {spacePublish && <SpacePublishDialog spaceId={spacePublish} onClose={() => setSpacePublish(null)} onError={notifyError} />}
       {spaceExport && (
         <SpaceExportDialog spaces={boot.spaces} initial={spaceExport} onClose={() => setSpaceExport(null)} />
@@ -247,8 +245,8 @@ export function WorkspaceDialogs({ shell }: { shell: ShellModel }) {
           </button>
         </div>
       </Modal>
-      <CommandPalette
-        handle={palette}
+      {paletteMounted && <CommandPalette
+        handle={attachPalette}
         workspaceId={boot.workspace.id}
         chatSearch={chatShown}
         onOpenChat={(hash, mode) => {
@@ -276,7 +274,7 @@ export function WorkspaceDialogs({ shell }: { shell: ShellModel }) {
           setCollectionDraft((d) => d && { ...d, name });
         }}
         onOpened={onPaletteOpened}
-      />
+      />}
       {/* Mounted with the first opening and kept: a closed panel keeps its
           conversation (and a running answer) for the next time. */}
       {canAsk && (askMounted || !!ask) && (

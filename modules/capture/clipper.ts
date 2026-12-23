@@ -25,8 +25,9 @@ import { blockedRequest } from "@/modules/auth/security-events";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { createPage } from "@/modules/workspaces/seed";
-import { escaped, cleanHtml, htmlState } from "@/modules/document-model/document-server";
+import { escaped, cleanHtml, storedDocument } from "@/modules/document-model/document-server";
 import { captureRecord, writableCapturePage } from "./capture";
+import { shallowHtml } from "@/modules/shared/html-nesting";
 import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { addBookmarks, bookmarksDatabase } from "./web-clip";
 import { addPageTags } from "@/modules/documents/page-properties-server";
@@ -114,7 +115,7 @@ const setFields = async (pageId: string, fields: Field[]) =>
   await orm.update(databasesTable).set({ fields: JSON.stringify(fields) }).where(eq(databasesTable.page_id, pageId));
 const setCells = async (rowId: string, cells: Row["cells"]) => await orm.update(rowsTable).set({ cells: JSON.stringify(cells) }).where(eq(rowsTable.id, rowId));
 const setDocument = async (pageId: string, html: string) =>
-  await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, pageId));
+  await orm.update(documentsTable).set(storedDocument(html)).where(eq(documentsTable.page_id, pageId));
 
 // ---- Sanitising ----
 
@@ -134,7 +135,7 @@ export function clipHtml(html: string, baseUrl: string) {
   return clipContent(html, baseUrl).html;
 }
 export function clipContent(html: string, baseUrl: string) {
-  const doc = parseDocument(html.slice(0, MAX_CLIP_SOURCE), { decodeEntities: true });
+  const doc = parseDocument(shallowHtml(html.slice(0, MAX_CLIP_SOURCE)), { decodeEntities: true });
   const absolute = (value: string, schemes: RegExp) => {
     try {
       const url = new URL(value.trim(), baseUrl);
@@ -191,7 +192,7 @@ export function clipContent(html: string, baseUrl: string) {
     for (const name of Object.keys(attribs)) if (/^(style|class|id|on.*|data-.*|srcset|width|height)$/i.test(name)) delete attribs[name];
   }
   const clean = cleanHtml(DomUtils.getOuterHTML(doc.children))
-    .replace(/<img(?![^>]*\ssrc=)[^>]*>/g, "")
+    .replace(/<img(?![^<>]*\ssrc=)[^<>]*>/g, "")
     .trim();
   if (clean.length <= MAX_CLIP_HTML) return { html: clean, truncated: false };
   return { html: truncateHtml(clean, MAX_CLIP_HTML), truncated: true };

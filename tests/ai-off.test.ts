@@ -52,7 +52,7 @@ test("no AI feature is usable while the AI is switched off – by the person, th
     scope: "all",
     userProviders: true,
     excludedPages: [],
-    features: { write: ok, summarize: ok, ask: ok, actions: ok, titles: ok, links: ok, database: ok, dashboards: ok, flashcards: ok, workflows: ok, assistant: ok, whiteboard: ok, handwriting: ok },
+    features: { write: ok, summarize: ok, ask: ok, actions: ok, titles: ok, links: ok, database: ok, dashboards: ok, flashcards: ok, workflows: ok, assistant: ok, whiteboard: ok, handwriting: ok, images: ok, flowlets: ok },
     device: { mode: "prefer", features: { write: true }, excludedPages: [] },
   };
   const device: DeviceAvailability = { available: true, languages: ["de", "en"] };
@@ -74,6 +74,9 @@ const GATE = /aiUsable\(|useAiAvailability\(|useAiRoute\(|useAi\(\)|moduleShown\
 const OPENED_BY = new Map(Object.entries({
   "modules/ai/ui/ai-actions.tsx": "modules/ai/ui/ai-writer.tsx",
   "modules/ai/ui/ai-database.tsx": "modules/screens/ui/database-view.tsx",
+  // Also from the lasso's bar (ink-selection-bar.tsx) and the board's
+  // (whiteboard/ai-panel.tsx), each with its own gate.
+  "modules/editor-kit/ui/ai-picture.tsx": "modules/screens/ui/editor.tsx",
   "modules/ai/ui/ai-plan.tsx": "modules/ai/ui/ai-ask.tsx",
   "modules/ai/ui/ai-quota-bars.tsx": "modules/settings/ui/user/usage.tsx",
   "modules/admin/ui/ai-quota.tsx": "modules/settings/ui/user/usage.tsx",
@@ -117,7 +120,7 @@ test("every AI entry point asks the switch", () => {
 });
 
 test("the settings' panels leave the AI's parts out", () => {
-  assert.match(read("modules/settings/ui/settings.tsx"), /aiShown \? USER : settingsWithoutAi\(USER\)/);
+  assert.match(read("modules/settings/ui/settings.tsx"), /aiShown \? own : settingsWithoutAi\(own\)/);
   for (const file of [
     "modules/settings/ui/user/usage.tsx",
     "modules/settings/ui/previews.tsx",

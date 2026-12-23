@@ -84,7 +84,10 @@ import type { Bootstrap } from "@/modules/shared/types";
 import { personalLookSchema, type LookChoice, type PersonalLook } from "@/modules/appearance/workspace-theme";
 import { pendingPatch, type PendingPatch } from "@/modules/shared/pending-patch";
 import { AccentPicker, BackgroundPicker, SWATCHES } from "./look-pickers";
+import dynamic from "@/modules/ui/ui/lazy-view";
 
+// Themes (docs/specs/themes.md): loaded when its tab opens.
+const ThemesSection = dynamic(() => import("./themes"), { ssr: false });
 const savedLook = z.object({ personalLook: personalLookSchema.nullish() });
 const toolbarState = z.object({ toolbarLayout: parsedJson.optional(), standard: parsedJson.optional(), custom: z.boolean().optional() }).nullish();
 
@@ -398,11 +401,13 @@ export default function AppearanceSection() {
     <SettingsTabs
       def={SECTION_TABS.appearance}
       label={t("Bereiche von Darstellung & Sprache", "Parts of appearance & language")}
-      names={{ display: t("Darstellung", "Appearance"), navigation: t("Seitenleiste & Öffnen", "Sidebar & opening"), editing: t("Editor", "Editor") }}
+      names={{ display: t("Darstellung", "Appearance"), navigation: t("Seitenleiste & Öffnen", "Sidebar & opening"), "theme-gallery": t("Themes", "Themes"), editing: t("Editor", "Editor") }}
       merge
     >
       {(tab) =>
-        tab === "navigation" ? (
+        tab === "theme-gallery" ? (
+          <ThemesSection />
+        ) : tab === "navigation" ? (
           <>
             <SidebarToolsSettings />
             <SettingGroup id="start" title={t("Beim Öffnen", "On opening")}>
@@ -931,8 +936,8 @@ export default function AppearanceSection() {
                   anchor="nextcloud-embeds"
                   label={t("Nextcloud-Einbettungen immer laden", "Always load Nextcloud embeds")}
                   description={t(
-                    "Eingebettete Nextcloud-Freigaben laden sofort statt erst nach einem Klick. Dabei ruft Flowplan die Datei vom Nextcloud-Server ab. Freigaben mit Passwort, veröffentlichte Seiten, Exporte und Druck laden nie von selbst. Gilt auf allen Geräten.",
-                    "Embedded Nextcloud shares load right away instead of after a click. Flowplan then fetches the file from the Nextcloud server. Shares with a password, published pages, exports and print never load on their own. Applies on all devices.",
+                    "Eingebettete Nextcloud-Freigaben laden sofort statt erst nach einem Klick. Dabei ruft K-Note die Datei vom Nextcloud-Server ab. Freigaben mit Passwort, veröffentlichte Seiten, Exporte und Druck laden nie von selbst. Gilt auf allen Geräten.",
+                    "Embedded Nextcloud shares load right away instead of after a click. K-Note then fetches the file from the Nextcloud server. Shares with a password, published pages, exports and print never load on their own. Applies on all devices.",
                   )}
                 >
                   <SaveState status={nextcloudStatus} />

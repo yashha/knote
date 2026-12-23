@@ -12,7 +12,7 @@ Flowplan runs in the browser, can be installed as an app and keeps working witho
 
 Flowplan saves documents in the browser first (IndexedDB) and syncs them with the server once it can be reached. If the connection drops, keep writing; other people's changes are merged when you reconnect.
 
-Without a connection, a small yellow icon sits at the right of the top bar. A tap explains that you see the last saved state; <kbd>Esc</kbd> or a tap outside closes it. Screen readers hear the change. {since=0.9.7} A drop of a few seconds (a tunnel) shows nothing. {since=0.15.1}
+Without a connection, a small yellow icon sits at the right of the top bar. A tap explains that you see the last saved state; <kbd>Esc</kbd> or a tap outside closes it. Screen readers hear the change. {since=0.9.7} A drop of a few seconds (a tunnel) shows nothing. {since=0.16.0}
 
 **While the server restarts** (an update, maintenance) the reverse proxy answers instead of Flowplan – Traefik for example with “404 page not found”. Flowplan stays on the page you are on and keeps what you type; it is sent as soon as the server is back. Reloading the page in that time opens the stored copy if [offline use](#turn-on-offline-use) is on on this device. {since=0.9.7}
 
@@ -37,11 +37,11 @@ The copy holds the whole app – not only the parts you already opened online. T
 
 #### The copy stays current
 
-While Flowplan is open, it keeps the copy up to date on its own: at start, when the connection comes back, when you bring the app back to the foreground, and every 6 hours. It only loads what changed since the last update – usually two small requests.
+While Flowplan is open, it keeps the copy up to date on its own: at start, when the connection comes back, when you bring the app back to the foreground, and every 6 hours. It only loads what changed.
 
 - **New pages** are added; **changed** pages, records and documents are loaded again.
 - **Deleted pages** and pages you may no longer read (including a journal behind a PIN) leave the copy together with their records and files.
-- During a longer update, **Updating offline copy …** shows briefly in the bottom left corner.
+- Only with too little free storage, or a copy older than 7 days after a failed update, the bottom of the sidebar shows **Offline copy not up to date**. {since=0.16.0}
 - When the sign-in has expired, Flowplan does not update – the existing copy stays as it is.
 
 **Settings → Offline & devices** shows the state, for example “Offline copy updated 2 h ago · 312 pages · 85 MB”. **Update now** loads every page again. During a sync it shows the progress instead (“Creating the offline copy … 2 of 3”) and stays visible at the top; the settings that depend on the copy are greyed out until it is done. {since=0.12.3}
@@ -51,11 +51,11 @@ While Flowplan is open, it keeps the copy up to date on its own: at start, when 
 Without a connection, Flowplan also shows the date of the copy when it is older than 7 days (“Offline copy from Oct 12”).
 
 > [!NOTE]
-> Installed as an app (Chrome, Edge, Android), Flowplan also updates the copy in the background while the app is closed, when the browser allows it (Periodic Background Sync). The browser decides whether and how often – usually only for apps used often. Records and files never opened are loaded only by the open app.
+> Installed as an app (Chrome, Edge, Android), Flowplan also updates the copy in the background while the app is closed, when the browser allows it (Periodic Background Sync). The browser decides whether and how often. Records and files never opened are loaded only by the open app.
 
 ### Database records offline
 
-Changes to records without a connection appear in the views right away and are collected on the device. As soon as the connection is back, they go to the server one after another. If the server is briefly unreachable while they are sent – say, during a restart behind the proxy (answers 502, 503, 504, 429 or 408) –, the changes stay queued and go out on the next attempt instead of being discarded. If someone changed the same record in the meantime, Flowplan merges the changes field by field; if the same field was changed on both sides or the record was deleted, you decide in the conflict dialog.
+Changes to records without a connection appear in the views right away and are collected on the device. As soon as the connection is back, they go to the server one after another. If the server is briefly unreachable while they are sent (say, during a restart), the changes stay queued and go out on the next attempt instead of being discarded. If someone changed the same record in the meantime, Flowplan merges the changes field by field; if the same field was changed on both sides or the record was deleted, you decide in the conflict dialog.
 
 > [!NOTE]
 > A database's schema – properties and views – can only be changed with a connection.
@@ -118,17 +118,17 @@ In your capture inbox, **Sort** shows one item at a time with a suggested destin
 
 ### Bookmarks
 
-Bookmarks land in the **Bookmarks** database of the chosen space, created on first use with link, website, folder, note, date and "read" and the views All, Cards and Unread. The record holds the article text. **Choose bookmarks file** imports the HTML file that Chrome, Edge, Firefox and Safari create when exporting bookmarks – including folders and dates; links that already exist are skipped.
+Bookmarks land in the **Bookmarks** database of the chosen space, created on first use with link, website, folder, note, date and "read" and the views All, Cards and Unread. The record holds the article text. **Choose bookmarks file** imports the HTML file that Chrome, Edge, Firefox and Safari create when exporting bookmarks – including folders and dates; links that already exist are skipped; [Check links](/archive-and-upkeep#check-links) finds dead ones.
 
 [**Check links**](/browser-extension#finding-broken-links). {since=0.15.0}
 
 ## Light and dark
 
-Flowplan follows your device's light or dark mode by itself – also when it changes while Flowplan is open. Under **Settings → Appearance & language → Theme** you pick **Light** or **Dark** instead of **Follow device**. {since=0.15.1} The choice applies per device. Sign-in, public pages and forms, the website and this documentation follow the device as well, the apps also with their own screens and widgets.
+Flowplan follows your device's light or dark mode by itself – also when it changes while Flowplan is open. Under **Settings → Appearance & language → Theme** you pick **Light** or **Dark** instead of **Follow device**. {since=0.16.0} The choice applies per device. Sign-in, public pages and forms, the website and this documentation follow the device as well, the apps also with their own screens and widgets.
 
 **Animations** sets how much moves in Flowplan. *Normal*: menus and dialogs fade in briefly and grow slightly from where they open, side panels and sheets slide in from the edge; opening a page only cross-fades the content area, and the title is in its place at once. *Reduced*: only a short fade, nothing slides or grows. *Off*: nothing moves. Toggles, drag and drop and side panels work the same at every level. If "Reduce motion" is on in your device's settings, animations always stay off. The setting belongs to your account and applies on all devices, including the desktop app and phones. {since=0.9.6}
 
-Under **Editor**, **Always show block handles** shows the handle `⋮⋮` next to every block, not only at the one under the pointer or cursor (see [Working with blocks](/blocks)), and **Show line numbers by default** turns on line numbers for every code block without a setting of its own – both on this device only, like the appearance. **Formatting toolbar** shows or hides the fixed bar above the text; hidden, the text menu carries all formatting (see [Format text](/formatting#format-text)). **Show pages at full width** makes all pages and records opened as a page use the whole width of the window, as if each had [Full width](/pages-and-spaces#page-actions) on. Only your view changes. {since=0.9.6} **Text comments** shows open text comments on wide screens [in the margin beside the text](/collaboration#in-the-margin-beside-the-text) or below the document. {since=0.11.0} **Page comments** puts a page's comments [on the right or above the text](/collaboration#page-comments). {since=0.15.1} These choices apply to your account on all devices.
+Under **Editor**, **Always show block handles** shows the handle `⋮⋮` next to every block, not only at the one under the pointer or cursor (see [Working with blocks](/blocks)), and **Show line numbers by default** turns on line numbers for every code block without a setting of its own – both on this device only, like the appearance. **Formatting toolbar** shows or hides the fixed bar above the text; hidden, the text menu carries all formatting (see [Format text](/formatting#format-text)). **Show pages at full width** makes all pages and records opened as a page use the whole width of the window, as if each had [Full width](/pages-and-spaces#page-actions) on. Only your view changes. {since=0.9.6} **Text comments** shows open text comments on wide screens [in the margin beside the text](/collaboration#in-the-margin-beside-the-text) or below the document. {since=0.11.0} **Page comments** puts a page's comments [on the right or above the text](/collaboration#page-comments). {since=0.16.0} These choices apply to your account on all devices.
 
 Below pages and records appear **Related pages**, **Linked from** and **Unlinked mentions**; **Settings → Appearance & language → Related pages and backlinks** turns each off (not shown, not loaded). Per account, on all devices; otherwise the workspace's default (**Settings → Workspace → General**) applies. {since=0.14.1}
 

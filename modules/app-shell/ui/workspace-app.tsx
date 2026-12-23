@@ -39,8 +39,12 @@ import { OtherDeviceCall } from "@/modules/calls/ui/other-device-call";
 import {
   CenterPage,
   DesktopIdentity,
+  PresentHost,
   Presentation,
+  UiThemeStyle,
 } from "./lazy-views";
+import { FlowletEditorHost } from "@/modules/flowlets/ui/flowlet-editor-host";
+import { showOnDisplay } from "@/modules/ui/ui/show-on-display";
 import type { WorkspaceAppProps } from "./workspace-app-props";
 import { useDocListPlace } from "./use-doc-list-place";
 import { usePageSelection } from "./page-selection/use-page-selection";
@@ -207,10 +211,10 @@ export default function WorkspaceApp(props: WorkspaceAppProps) {
   const addressNav = useAddressNavigation({ core, dialogs, env, frames, navigation, newPageDraft, newPageFlow, pageOpening, paletteHandle, places, prefs, props, shortcutState, sidebarTabState });
   const { switching } = addressNav;
   const offlineSetup = useOfflineSetup({ core });
-  const { offlineNotice, appOfflineNotice, identityRail } = offlineSetup;
+  const { offlineCopy, appOfflineNotice, identityRail } = offlineSetup;
   useLiveSignals({ core, taskDay });
   const pageView = useOpenPageView({ core, env, frames, paletteHandle, prefs, shortcutState });
-  const { toggleReading, splitShown, tabBars } = pageView;
+  const { presentDisplays, toggleReading, splitShown, tabBars } = pageView;
   toggleReadingRef.current = toggleReading;
   const sidePanels = useSidePanels({ dialogs, frames, paletteHandle, prefs });
   const { askRef, dock } = sidePanels;
@@ -290,7 +294,7 @@ export default function WorkspaceApp(props: WorkspaceAppProps) {
     <TagOptionsContext.Provider value={tagOptions}>
     <DatabaseLabelsContext.Provider value={databaseLabels}>
     <StepDescribeProvider value={describePlace}>
-    {identityRail && <DesktopIdentity workspace={boot.workspace} accent={shownLook?.theme?.accent} />}
+    {identityRail && <DesktopIdentity workspace={boot.workspace} accent={boot.uiTheme?.theme ? boot.uiTheme.theme.tokens.colors.light.accent : shownLook?.theme?.accent} />}
     <div
       ref={e2eBuild ? countWorkspaceRender : shellRef}
       data-motion={motionAttribute(motion)}
@@ -312,8 +316,10 @@ export default function WorkspaceApp(props: WorkspaceAppProps) {
     >
       {!signedOut && <ActivityPing userId={boot.user.id} workspaceId={boot.workspace.id} />}
       {/* The workspace's look (#196), unless this person chose Flowplan's own or their own colours (#796). */}
-      <WorkspaceThemeStyle look={shownLook} />
-      <WorkspaceFavicon theme={shownLook?.theme} icon={boot.branding?.icons} />
+      {/* A theme (docs/specs/themes.md) brings its own colours and typefaces instead. */}
+      <WorkspaceThemeStyle look={boot.uiTheme?.theme ? null : shownLook} />
+      {boot.uiTheme?.theme && <UiThemeStyle theme={boot.uiTheme.theme} fonts={boot.uiTheme.fonts} />}
+      <WorkspaceFavicon theme={boot.uiTheme?.theme ? { accent: boot.uiTheme.theme.tokens.colors.light.accent } : shownLook?.theme} icon={boot.branding?.icons} />
       {/* The tab's title: what is open (#1083). */}
       <DocumentTitle title={browserTabTitle} />
       {/* This person's typeface (#512), over the look's interface font. */}
@@ -412,7 +418,7 @@ export default function WorkspaceApp(props: WorkspaceAppProps) {
         <LimitsNotice boot={boot} />
         {/* Marked for deletion, address unconfirmed (#436). */}
         {boot.pendingDeletion && <UnconfirmedDeletionNotice due={boot.pendingDeletion.due} />}
-        {offlineNotice}
+        {offlineCopy.note}
         {appOfflineNotice}
         {signedOut && (
           <div className="offline-banner [font-size:var(--text-md)] signed-out-banner" role="alert">
@@ -509,10 +515,21 @@ export default function WorkspaceApp(props: WorkspaceAppProps) {
         onClose={() => setOpenAsMenu(null)}
       />
     )}
+    {presentDisplays && <PresentHost available />}
     {presenting && (
       <Presentation
         html={presenting.html}
         title={presenting.title}
+        // The full screen ends: the display shows the page instead.
+        onShow={
+          presentDisplays && !data?.encrypted
+            ? (index) => {
+                const shown = dataRef.current?.page.id;
+                setPresenting(null);
+                if (shown) showOnDisplay({ pageId: shown, index });
+              }
+            : undefined
+        }
         onClose={() => {
           setPresenting(null);
           // Back to the document the presentation came from.
@@ -523,6 +540,7 @@ export default function WorkspaceApp(props: WorkspaceAppProps) {
     </StepDescribeProvider>
     </DatabaseLabelsContext.Provider>
     </TagOptionsContext.Provider>
+    <FlowletEditorHost />
     </AiProvider>
     </WorkspaceQueryScope>
   );

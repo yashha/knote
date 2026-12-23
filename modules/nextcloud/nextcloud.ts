@@ -41,7 +41,7 @@ import { pinnedLookup } from "@/modules/platform/safe-fetch";
 import { privateAddress } from "@/modules/platform/ip-address";
 import { securityEvent } from "@/modules/auth/security-events";
 import { instanceSettings } from "@/modules/instance/instance-settings";
-import { nextcloudShareOf, nextcloudViewOf, type NextcloudShare, type NextcloudView } from "./nextcloud-links";
+import { nextcloudShareOf, nextcloudViewOf, type NextcloudShare, type NextcloudView } from "@/modules/shared/nextcloud-links";
 import type { Identity } from "@/modules/shared/types";
 
 const MB = 1024 * 1024;
@@ -51,8 +51,8 @@ const CACHE_BYTES = 256 * MB;
 const CACHE_ENTRIES = 64;
 const MINUTES_10 = 10 * 60_000;
 
-import { nextcloudAllowPrivate } from "./nextcloud-servers";
-export { checkedNextcloudServers, nextcloudAllowPrivate } from "./nextcloud-servers";
+import { nextcloudAllowPrivate } from "@/modules/instance/nextcloud-servers";
+export { checkedNextcloudServers, nextcloudAllowPrivate } from "@/modules/instance/nextcloud-servers";
 
 // What went wrong, for the card: `code` picks its message.
 export type NextcloudCode = "off" | "password" | "wrong-password" | "no-download" | "missing" | "folder" | "too-large" | "failed" | "expired";
@@ -262,7 +262,7 @@ export async function fetchShareFile(share: NextcloudShare, password: string, de
   const found = await ask("PROPFIND", { depth: "0", "content-type": "application/xml; charset=utf-8", accept: "application/xml" }, PROPFIND, 256 * 1024);
   if (found.status !== 207) answerFailure(found.status, !!password);
   const info = davInfo(found.data.toString("utf8"));
-  if (info.folder) throw new NextcloudError(415, "folder", ct("Das ist ein Ordner. Flowplan zeigt einzelne Dateien; verlinke eine Datei daraus.", "This is a folder. Flowplan shows single files; link a file inside it."));
+  if (info.folder) throw new NextcloudError(415, "folder", ct("Das ist ein Ordner. K-Note zeigt einzelne Dateien; verlinke eine Datei daraus.", "This is a folder. K-Note shows single files; link a file inside it."));
   if (info.size !== null && info.size > max) throw tooLarge(max);
   const got = await ask("GET", { accept: "*/*" }, "", max);
   if (got.status !== 200) answerFailure(got.status, !!password);

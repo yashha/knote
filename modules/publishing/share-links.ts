@@ -7,7 +7,7 @@ import { changes, orm } from "@/modules/platform/orm";
 import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pages";
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { requirePage } from "@/modules/workspaces/permissions";
+import { requirePageSharer } from "@/modules/workspaces/permissions";
 import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
@@ -29,7 +29,7 @@ export type ShareLink = {
   expires_at: number | null;
 };
 export async function listShareLinks(user: Identity, pageId: string): Promise<ShareLink[]> {
-  await requirePage(user, pageId, true);
+  await requirePageSharer(user, pageId);
   const l = shareLinksTable;
   const links = await orm
     .select({
@@ -47,13 +47,24 @@ export async function listShareLinks(user: Identity, pageId: string): Promise<Sh
     .orderBy(asc(l.created_at), asc(l.token));
   return links.map((link) => ({ ...link, password: !!link.password }));
 }
+// The links in a page's own data: none for people who may not share it – a
+// reader, a read-only API token, an editing right that only a call gives.
+// They still open the page.
+export async function shareLinksFor(user: Identity, pageId: string): Promise<ShareLink[]> {
+  try {
+    return await listShareLinks(user, pageId);
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 403) return [];
+    throw e;
+  }
+}
 // Called inside the command transaction; the explicit page set never grows implicitly.
 export async function manageShareLink(
   user: Identity,
   input: Parameters<CommandRunner>[1],
 ) {
   const pageId = z.string().uuid().parse(input.pageId);
-  const root = await requirePage(user, pageId, true);
+  const root = await requirePageSharer(user, pageId);
   // A journal behind a PIN is shared only by someone who has entered it.
   await requireUnlocked(user, root);
   if (input.action !== "share.revoke" && root.kind === "workflow") throw new HttpError(409, "Workflow-Seiten lassen sich nicht veröffentlichen oder per Link teilen.");
@@ -95,7 +106,7 @@ export async function manageShareLink(
       .from(s)
       .innerJoin(pagesTable, eq(pagesTable.id, s.page_id))
       .where(and(eq(s.token, token), isNull(pagesTable.deleted_at)))) {
-      await requirePage(user, page.id, true);
+      await requirePageSharer(user, page.id);
       if (locked.has(page.id)) throw new HttpError(423, "Dieses Journal ist gesperrt.");
     }
     await orm.update(shareLinksTable).set({ role }).where(theLink);
@@ -132,7 +143,7 @@ export async function manageShareLink(
   if (belowPrivate.size) pages.splice(0, pages.length, ...pages.filter((p) => !belowPrivate.has(p.id)));
   const locked = await lockedPageIds(user, root.workspace_id);
   for (const page of pages) {
-    await requirePage(user, page.id, true);
+    await requirePageSharer(user, page.id);
     if (locked.has(page.id)) throw new HttpError(423, "Dieses Journal ist gesperrt.");
   }
   // Who may share publicly (#819, modules/publishing/public-sharing.ts).

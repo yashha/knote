@@ -54,6 +54,29 @@ test("addresses become a network and a keyed hash, never stored themselves", asy
   assert.ok(!JSON.stringify(row).includes("maria@"));
 });
 
+test("what is typed as the account and is none never shows in the log or the limits", async () => {
+  await reset();
+  const { loginKey, passwordLogin } = await import("../modules/auth/local-auth");
+  const { ldapPasswordLogin } = await import("../modules/auth/ldap-auth");
+  assert.ok(ldapPasswordLogin);
+  const known = id();
+  await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", known, known, "Vera", "vera@example.test");
+  assert.equal(await loginKey("email", " Vera@Example.test "), "email:vera@example.test");
+  // Passwords in the wrong field: with and without the look of an address.
+  for (const typed of ["Tr0ub4dor&3", "geheim@Horse.battery"]) {
+    assert.match(await loginKey("email", typed), /^email:#[0-9a-f]+$/i);
+    assert.equal(await loginKey("ldap", typed), await loginKey("ldap", typed.toUpperCase()));
+    await assert.rejects(passwordLogin({ email: typed, password: "x" }, "203.0.113.90", "en"), /is wrong/);
+  }
+  await assert.rejects(passwordLogin({ email: "vera@example.test", password: "x" }, "203.0.113.90", "en"), /is wrong/);
+  await settle();
+  const rows = await all<{ subject: string; subject_key: string }>("SELECT * FROM security_events WHERE kind='login.failure' ORDER BY id");
+  assert.deepEqual(rows.map((r) => r.subject), ["***", "***", "ve***@example.test"]);
+  assert.equal(new Set(rows.map((r) => r.subject_key)).size, 3, "still told apart, for the detection");
+  const stored = JSON.stringify([rows, await all("SELECT * FROM login_failures")]).toLowerCase();
+  for (const part of ["tr0ub", "geheim", "horse", "battery"]) assert.ok(!stored.includes(part), part);
+});
+
 test("an event inside a rolled-back transaction stays", async () => {
   await reset();
   await run("BEGIN");
@@ -279,6 +302,20 @@ test("dangerous HTML is recognised", () => {
   assert.equal(events.dangerousHtml("<script>alert(1)</script>"), true);
   assert.equal(events.dangerousHtml('<a href="javascript:alert(1)">x</a>'), true);
   assert.equal(events.dangerousHtml("<p>Mit onboarding=gut</p>"), false);
+  assert.equal(events.dangerousHtml('<img alt="<" onerror=alert(1)>'), true);
+  assert.equal(events.dangerousHtml('<a href= " javascript:alert(1)">x</a>'), true);
+  assert.equal(events.dangerousHtml("<iframe srcdoc='x'>"), true);
+});
+
+test("the dangerous HTML check stays fast at the largest accepted input", () => {
+  const size = 2_000_000;
+  for (const input of ["<".repeat(size), "<a ".repeat(size / 3), "< o".repeat(size / 3), "src=" + " ".repeat(size), "<b onx".repeat(size / 6)]) {
+    const started = performance.now();
+    assert.equal(events.dangerousHtml(input), false);
+    const ms = performance.now() - started;
+    assert.ok(ms < 1000, `${JSON.stringify(input.slice(0, 6))}… took ${Math.round(ms)} ms`);
+  }
+  assert.equal(events.dangerousHtml("<".repeat(size - 40) + "<img src=x onerror=y>"), true);
 });
 
 test("blocks: an address or network is refused at sign-in, the own one cannot be blocked", async () => {
@@ -300,6 +337,37 @@ test("blocks: an address or network is refused at sign-in, the own one cannot be
   const id = (await securityOverview()).blocks.find((b) => b.kind === "network")!.id;
   await securityAction(admin, { action: "block.remove", id }, headersFrom("198.51.100.1"));
   assert.equal(await events.blockedAddress("2001:db8:5:1::7"), false);
+});
+
+test("an incident and its address row say what is blocked, with the block to lift", async () => {
+  await reset();
+  const admin = await person("Blocker");
+  for (let i = 0; i < SECURITY_THRESHOLDS.stuffingAccounts; i++) await failed(["ip:192.0.2.60", `email:tried${i}@example.test`]);
+  await settle();
+  const before = (await securityOverview()).incidents.items.find((i) => i.rule === "credential_stuffing");
+  assert.ok(before?.address);
+  assert.deepEqual(before.blocked, { address: null, network: null });
+  // "Adresse sperren" on the card: the incident's short key, 24 hours.
+  const now = Date.now();
+  const after = await securityAction(admin, { action: "block.add", kind: "address", value: before.address, hours: 24, reason: "" }, headersFrom("198.51.100.1"), now);
+  const incident = after.incidents.items.find((i) => i.id === before.id)!;
+  assert.ok(incident.blocked.address);
+  assert.equal(incident.blocked.address.until, now + 24 * 3_600_000);
+  assert.equal(incident.blocked.address.id, after.blocks[0].id);
+  assert.equal(incident.blocked.network, null);
+  assert.equal(await events.blockedAddress("192.0.2.60"), true);
+  const row = after.addresses.find((r) => r.address === before.address)!;
+  assert.equal(row.blocked.address?.id, incident.blocked.address.id);
+  // The network too; the incident's own page says the same.
+  await securityAction(admin, { action: "block.add", kind: "network", value: before.network, hours: 24, reason: "" }, headersFrom("198.51.100.1"));
+  const detail = (await securityIncident(before.id)).incident;
+  assert.ok(detail.blocked.address && detail.blocked.network);
+  // "Sperre aufheben" lifts it again.
+  const lifted = await securityAction(admin, { action: "block.remove", id: detail.blocked.address.id }, headersFrom("198.51.100.1"));
+  const again = lifted.incidents.items.find((i) => i.id === before.id)!;
+  assert.equal(again.blocked.address, null);
+  assert.ok(again.blocked.network);
+  assert.equal(await events.blockedAddress("192.0.2.61"), true);
 });
 
 test("the overview sums up; incidents are resolved; the export holds no addresses", async () => {

@@ -1,9 +1,9 @@
 import { connectDesktop, installHistory, installMouseButtons } from "@/modules/settings-kit/history-nav";
 import { addBackCloser, installAppBack } from "@/modules/settings-kit/app-back";
 import { firstRun, installAppShortcuts } from "@/modules/mobile/app-shortcuts";
-import { desktopApp, inDesktopApp, nativeApp } from "@/modules/ui/native-app";
+import { desktopApp, inDesktopApp, nativeApp, nativeSignedIn } from "@/modules/ui/native-app";
 import { holdViewTransitions } from "@/modules/app-shell/view-transition";
-import { actionLabel } from "../keyboard-shortcuts";
+import { actionLabel } from "../shortcut-labels";
 import { TABLET_UP_MEDIA } from "@/modules/ui/phone-media";
 import { useSubscription } from "@/modules/ui/ui/effects";
 import type { ShellEnvironment } from "../use-shell-environment";
@@ -16,7 +16,11 @@ export function useAppChrome({ env, frames, shortcutState }: { env: ShellEnviron
   const { shortcutRef } = shortcutState;
   // "Back" in the apps (swipe from the edge, Android's back): closes what is
   // open, then goes up and to the place before (modules/settings-kit/app-back.ts).
-  useSubscription(() => (nativeApp() ? installAppBack() : () => {}), []);
+  // The page after a sign-in tells the app once that it is there.
+  useSubscription(() => {
+    nativeSignedIn();
+    return nativeApp() ? installAppBack() : () => {};
+  }, []);
   // Back and forward (#125, modules/settings-kit/history-nav.ts): the
   // shortcuts follow the tab's history; the desktop app's menu, swipe and
   // mouse buttons come through its bridge. Once per command, also when the

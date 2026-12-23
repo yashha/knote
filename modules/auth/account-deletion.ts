@@ -191,6 +191,11 @@ const PERSONAL = [
   "device_calendar_links",
   "app_devices",
   "app_unlock_keys",
+  // The Apple Watch (#1471): tokens, pins, action log, voice notes in flight.
+  "watch_tokens",
+  "watch_pins",
+  "watch_action_log",
+  "watch_audio",
   "idempotency_keys",
   "push_tests",
   "background_jobs",
@@ -429,6 +434,8 @@ async function removeAccount(userId: string, removed: { id: string }[], successo
       await orm.delete(sp).where(eq(sp.id, space.id));
     }
   }
+  // The watch's waiting voice notes are files too (#1471).
+  await hooks.removeWatchAudio(userId);
   // Kept raw: a list of table names.
   for (const table of PERSONAL)
     try {
@@ -441,6 +448,8 @@ async function removeAccount(userId: string, removed: { id: string }[], successo
   // Mailboxes this person shared (modules/mail/mail-shares.ts): the sharing ends.
   // Raw: the table has no schema file.
   await run("DELETE FROM mail_shares WHERE owner_id=?", userId);
+  // Their drafts of Flowlets (modules/flowlets/flowlet-drafts.ts); published versions stay.
+  await hooks.deleteFlowletDrafts(userId);
   await orm.delete(grantsTable).where(eq(grantsTable.user_id, userId));
   // Open requests for someone (#528): nobody asks any more.
   await orm.delete(accessRequestsTable).where(eq(accessRequestsTable.requested_by, userId));
@@ -458,6 +467,8 @@ async function removeAccount(userId: string, removed: { id: string }[], successo
   await orm.update(rowStatusLogTable).set({ user_id: null }).where(eq(rowStatusLogTable.user_id, userId));
   // The records' activity keeps the changes, without the person (#1091).
   await run("UPDATE row_activity SET user_id=NULL WHERE user_id=?", userId);
+  // So do their calls, meetings, notes and attached mails (#1440).
+  await run("UPDATE record_entries SET user_id=NULL WHERE user_id=?", userId);
   // Share links keep working for those who have them; who created one is
   // no reason to keep the account as a shell.
   await orm.update(shareLinksTable).set({ created_by: null }).where(eq(shareLinksTable.created_by, userId));

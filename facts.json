@@ -1,11 +1,11 @@
 {
-  "views": 12,
-  "fieldTypes": 25,
+  "views": 13,
+  "fieldTypes": 27,
   "questionTypes": 19,
   "languages": 11,
   "calloutTypes": 5,
   "exportFormats": 2,
-  "templates": 32,
+  "templates": 33,
   "templateCategories": 6,
   "names": {
     "views": [
@@ -20,7 +20,8 @@
       "feed",
       "sprint",
       "study",
-      "checklist"
+      "checklist",
+      "flowlet"
     ],
     "fieldTypes": [
       "text",
@@ -47,7 +48,9 @@
       "time",
       "sprint",
       "aliases",
-      "sla"
+      "sla",
+      "last_contact",
+      "next_step"
     ],
     "questionTypes": [
       "short",

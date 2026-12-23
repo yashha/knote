@@ -31,6 +31,8 @@ import { clientPublicBase } from "@/modules/publishing/public-pages";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { HiddenFeatureHint } from "@/modules/feature-modules/ui/hidden-feature-hint";
+import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
+import { offerSnapshots } from "@/modules/flowlets/ui/flowlet-snapshot-offer";
 
 type Tab = "share" | "web";
 export type SharePublication = {
@@ -191,16 +193,19 @@ function SharePanel({
       onError(t("Der Link konnte nicht kopiert werden. Bitte erlaube den Zugriff auf die Zwischenablage.", "The link could not be copied. Please allow access to the clipboard."));
     }
   };
-  const publish = async (patch: PublishOptions) => {
+  // `again`: only the switch goes along (togglePublished).
+  const publish = async ({ again = false, ...patch }: PublishOptions & { again?: boolean }) => {
     const includeChildren = patch.includeChildren ?? !!publication?.includeChildren;
     if (!editable || !pageId || (!published && (!mayShare || !publishing))) return;
     const signal = begin();
     if (!signal) return;
     try {
-      await act({
+      const done = await act({
         action: "page.publish",
         pageId,
-        ...(patch.enabled
+        ...(again
+          ? { enabled: true }
+          : patch.enabled
           ? {
               enabled: true,
               includeChildren,
@@ -217,11 +222,28 @@ function SharePanel({
             }
           : { enabled: false }),
       });
+      // Its Flowlets show visitors a still picture, once someone took it (#1318).
+      if (again && done !== null) offerSnapshots(pageId).catch(console.error);
     } catch (cause) {
       if (!signal.aborted) onError(publishingError(cause, page?.public_token ?? ""));
     } finally {
       finish(signal);
     }
+  };
+  // "Im Web veröffentlichen" (#1413): off asks first – every link already
+  // sent stops working; on again brings back the same address and settings
+  // (kept by the server, modules/publishing/publication.ts parkPublication), so nothing
+  // but the switch goes along.
+  const togglePublished = async () => {
+    if (!published) return publish({ enabled: true, again: true });
+    const ok = await confirmDanger(
+      t(
+        "Nicht mehr im Web veröffentlichen? Jeder bereits verschickte Link funktioniert dann nicht mehr. Schaltest du es wieder ein, gilt dieselbe Adresse mit denselben Einstellungen.",
+        "Stop publishing on the web? Every link you already sent stops working. If you switch it on again, the same address with the same settings comes back.",
+      ),
+      t("Nicht mehr veröffentlichen", "Stop publishing"),
+    );
+    if (ok) await publish({ enabled: false });
   };
   const [now] = useState(() => Date.now());
   const expiresAt = publication?.expiresAt ?? null;
@@ -343,7 +365,7 @@ function SharePanel({
                 aria-labelledby={`${id}-publish`}
                 aria-describedby={`${id}-publish-note`}
                 disabled={busy || !editable || spaceSite || (!published && (!mayShare || !publishing))}
-                onClick={() => publish({ enabled: !published })}
+                onClick={() => togglePublished()}
               >
                 <span />
               </button>

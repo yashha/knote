@@ -6,6 +6,7 @@ import { templateCategoryIds, type TemplateCategory } from "@/modules/platform/t
 import { quotaCheckpoint } from "@/modules/instance/workspace-quota";
 import { applyAppearance } from "@/modules/document-model/page-covers";
 import { remapViewReferences } from "@/modules/database-model/view-references";
+import { templateFlowlets } from "@/modules/document-model/flowlet-copy";
 import { instantiateTemplateFiles } from "./template-files";
 import {
   applyPortableMeta,
@@ -49,7 +50,7 @@ import { templatesTable } from "@/modules/platform/db-schema/templates";
 import { twoWayRelationsTable } from "@/modules/platform/db-schema/two-way-relations";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
+import { cleanHtml, storedDocument } from "@/modules/document-model/document-server";
 import { savedDatabaseTemplateSchema } from "@/modules/databases/saved-database-template";
 import { TEMPLATE_UNCARRIED_TYPES } from "@/modules/database-model/record-placeholders";
 import { databaseSnapshot } from "@/modules/databases/database-snapshot";
@@ -223,11 +224,11 @@ export async function applyPageTemplate(
   await quota();
   const scope = { workspaceId: page.workspace_id, spaceId: page.space_id };
   const resolved = await resolveTemplatePayload(instantiated, await templateDependencies(template, scope), plan, scope);
-  const payload = resolved.payload;
+  const payload = templateFlowlets(resolved.payload, page.id);
   let snapshotId: string | undefined;
   if (page.kind === "document") {
     const source = savedDocumentTemplateSchema.parse(JSON.parse(payload));
-    const html = cleanHtml(source.html);
+    const stored = storedDocument(source.html);
     if (backup) {
       snapshotId = id();
       // Raw: INSERT … SELECT with bound values (the builder's insert().select() needs every column of snapshots).
@@ -239,7 +240,7 @@ export async function applyPageTemplate(
         page.id,
       );
     }
-    await orm.update(documentsTable).set({ html, state: htmlState(html), generation: id() }).where(eq(documentsTable.page_id, page.id));
+    await orm.update(documentsTable).set({ ...stored, generation: id() }).where(eq(documentsTable.page_id, page.id));
   } else if (page.kind === "notebook") {
     // Paper and handwriting of the sheets; imported PDF pages become plain
     // paper of their size (the PDFs are not part of templates).

@@ -18,7 +18,7 @@ A page made of tiles: metrics, charts and views of your databases, tasks due, yo
 
 A dashboard holds up to 48 tiles. Without a title of its own a tile is named after its source – “Projects · Board” for a view, the database's or journal's name for charts and the streak, otherwise the tile's type.
 
-## Create with AI {since=0.15.1}
+## Create with AI {since=0.16.0}
 
 **Create with AI** (on an empty dashboard next to **Add the first tile**, otherwise at the top next to **Edit**) proposes a whole dashboard from a description – for example: *“Service desk: open tickets by priority, hours per agent, new tickets this week.”*
 
@@ -41,6 +41,7 @@ A dashboard holds up to 48 tiles. Without a title of its own a tile is named aft
 | **My due tasks** | Your tasks from **My tasks** that are due today or overdue. |
 | **Recently changed** | The most recently changed pages and the number of unread notifications in the [inbox](/notifications#inbox). |
 | **Text** | Free text in Markdown – for headings, notes or links. |
+| **Flowlet** {since=0.16.0} | A block of an installed [Flowlet](/flowlets#on-dashboards-in-databases-and-on-whiteboards), offered where one is made for dashboards. |
 
 ## Sources and settings
 

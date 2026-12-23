@@ -16,6 +16,11 @@
 //                     whiteboard          payload/whiteboard.json (flowplan.whiteboard-template, modules/whiteboards/whiteboard-user-templates.ts)
 //                     appearance          payload/theme.json + payload/fonts/<id>.<ext> (flowplan.workspace-look)
 //                     link-rules          payload/link-rules.json (flowplan.link-rules)
+//                     theme               payload/theme.json (flowplan.theme, docs/specs/themes.md);
+//                                         the previews are pictures the publish dialog renders from it
+//                     flowlet             payload/flowlet.zip (the bundle, modules/flowlets/flowlet-bundle.ts); published ones
+//                                         carry the marketplace's signature in marketplace.flowlet, without
+//                                         which nothing is installed (modules/flowlets/flowlet-signature.ts)
 //   preview/1…4     optional pictures (WebP, PNG, JPEG, ≤ 1 MB each)
 //
 // The whole file is at most 25 MB. Building is permission-checked like the
@@ -48,8 +53,12 @@ import { BOARD_TEMPLATE_FORMAT, cleanTemplateItems, exportBoardTemplate, importB
 import { exportLook, FONT_LIMITS, importLook, sniffFont } from "@/modules/appearance/workspace-fonts";
 import { themeCustomFonts, workspaceThemeSchema } from "@/modules/appearance/workspace-theme";
 import { importLinkRules, workspaceLinkRules } from "@/modules/editor-kit/auto-link-rules";
+import { SWITCH_DEFAULTS, SWITCH_IDS, ThemeError, THEME_FORMAT, portableTheme, serializeTheme, switchesOf, themeName, validateTheme, type ThemeFile } from "@/modules/appearance/ui-theme";
+import { readTheme, saveTheme } from "@/modules/appearance/ui-themes-server";
 import { AUTO_LINK_LIMITS, autoLinkRuleSchema, ruleProblems } from "@/modules/editor-kit/auto-link";
-import { packageMinVersion, requireMarketplace } from "./marketplace-config";
+import { flowletForPackage, flowletPreview, installFlowlet } from "./flowlet-marketplace";
+import { readBundle, type Bundle } from "@/modules/flowlets/flowlet-bundle";
+import { FLOWLET_SINCE, THEME_SINCE, packageMinVersion, requireMarketplace } from "./marketplace-config";
 import { referenceGaps, workflowMeta, workflowMetaBytes, WORKFLOW_META_PATH } from "./marketplace-workflow-meta";
 import { packageFileName, packageTitle } from "@/modules/shared/marketplace-handover";
 import { STUDY_META_PATH, studyMetaBytes, templateStudyMeta } from "./marketplace-study-meta";
@@ -130,8 +139,9 @@ function checkPreviews(previews: Buffer[]) {
 
 export type PackageSource = { kind: MarketplaceKind; workspaceId: string; id?: string | null };
 // What the publish dialog shows before building: defaults and what stays here.
-export type PackageNote = { code: "images-dropped" | "references-cleared" | "fonts" | "secrets-never" | "people-cleared" | "study-never"; count?: number };
-type Payload = { kind: MarketplaceKind | PageTemplate["kind"]; title: string; category: string; path: string; entries: [string, Buffer][]; notes: PackageNote[] };
+export type PackageNote = { code: "images-dropped" | "references-cleared" | "fonts" | "secrets-never" | "people-cleared" | "study-never" | "theme-fonts" | "flowlet-source"; count?: number };
+type PayloadKind = MarketplaceKind | PageTemplate["kind"];
+type Payload = { kind: PayloadKind; title: string; category: string; path: string; entries: [string, Buffer][]; notes: PackageNote[] };
 
 // Guests never publish; each kind checks its own permission.
 async function payloadFor(user: Identity, source: PackageSource): Promise<Payload> {
@@ -226,6 +236,37 @@ async function payloadFor(user: Identity, source: PackageSource): Promise<Payloa
         notes: fonts.length ? [{ code: "fonts", count: fonts.length }] : [],
       };
     }
+    case "theme": {
+      // Who may change the theme may publish it (one's own, a workspace's:
+      // its owners, the instance's: administrators); never a built-in one.
+      const entry = await readTheme(user, z.string().max(64).parse(source.id), wid);
+      const role = await requireMember(user, wid);
+      const may = entry.scope === "user" ? entry.ownerId === user.id : entry.scope === "workspace" ? role === "owner" : entry.scope === "instance" ? !!user.isAdmin : false;
+      if (!may) throw fail("Nur wer das Theme bearbeiten darf, kann es veröffentlichen.", 403);
+      const theme = entry.theme!;
+      const portable = portableTheme(theme);
+      const dropped = Object.keys(theme.tokens.fonts ?? {}).length - Object.keys(portable.tokens.fonts ?? {}).length;
+      return {
+        kind: "theme",
+        title: themeName(theme, "en"),
+        category: "other",
+        path: "payload/theme.json",
+        entries: [["payload/theme.json", Buffer.from(serializeTheme(portable))]],
+        notes: dropped ? [{ code: "theme-fonts", count: dropped }] : [],
+      };
+    }
+    case "flowlet": {
+      // Whoever manages it (modules/marketplace/flowlet-marketplace.ts); its whole source goes public.
+      const flowlet = await flowletForPackage(user, wid, source.id);
+      return {
+        kind: "flowlet",
+        title: flowlet.name,
+        category: "other",
+        path,
+        entries: [[path, flowlet.zip]],
+        notes: [{ code: "flowlet-source", count: flowlet.files }],
+      };
+    }
     case "link-rules": {
       await requireMember(user, wid, "owner");
       const rules = await workspaceLinkRules(wid);
@@ -293,13 +334,16 @@ export function publicWorkflowExport(data: WorkflowExport, people: People): Publ
   return { data: { ...base, ...(isConfigText(base.title) && { title: cleaner.clean(base.title) }), graph, references }, cleared: cleaner.cleared() };
 }
 
+// A theme or a Flowlet needs an instance that knows the kind.
+const minVersionOf = (kind: PayloadKind) => (kind === "theme" ? packageMinVersion(undefined, THEME_SINCE) : kind === "flowlet" ? packageMinVersion(undefined, FLOWLET_SINCE) : packageMinVersion());
+
 export async function packageDraft(user: Identity, source: PackageSource) {
   const payload = await payloadFor(user, source);
   return {
     kind: payload.kind,
     title: payload.title,
     category: payload.category,
-    minVersion: packageMinVersion(),
+    minVersion: minVersionOf(payload.kind),
     notes: payload.notes,
     bytes: payload.entries.reduce((n, [, b]) => n + b.length, 0),
   };
@@ -324,7 +368,7 @@ export async function buildPackage(user: Identity, source: PackageSource, rawMet
     ...(Object.keys(description).length > 0 && { description }),
     category: meta.category,
     tags: [...new Set(meta.tags)],
-    minVersion: packageMinVersion(),
+    minVersion: minVersionOf(payload.kind),
     language: meta.language,
     payload: payload.path,
   };
@@ -346,7 +390,9 @@ export type ParsedPayload =
   | { kind: "workflow"; data: WorkflowExport; gaps: { id: string; kind: string; label: string; optional?: boolean }[]; gapNodes?: string[] }
   | { kind: "whiteboard"; name: string; items: unknown[]; dropped: number }
   | { kind: "appearance"; theme: z.infer<typeof workspaceThemeSchema>; fonts: LookFont[] }
-  | { kind: "link-rules"; rules: z.infer<typeof autoLinkRuleSchema>[]; invalid: number };
+  | { kind: "link-rules"; rules: z.infer<typeof autoLinkRuleSchema>[]; invalid: number }
+  | { kind: "theme"; theme: ThemeFile }
+  | { kind: "flowlet"; zip: Buffer; bundle: Bundle };
 export type ParsedPackage = { manifest: PackageManifest; payload: ParsedPayload; previews: { type: ImageType; bytes: Buffer }[]; size: number };
 
 const parseJson = (bytes: Buffer | undefined): z.JSONType => {
@@ -402,9 +448,9 @@ async function parsePayload(manifest: PackageManifest, bytes: Buffer, entries: M
       const inner = await readZip(bytes, { foreign: true, maxEntries: 202, budget });
       for (const name of inner.keys()) if (!safeName(name)) throw fail("Unzulässiger Dateipfad in der Vorlage.");
       const t = parseJson(inner.get("template.json"));
-      if (!z.util.isObject(t) || t.format !== TEMPLATE_FORMAT) throw fail("Der Inhalt ist keine Flowplan-Vorlage (flowplan-template-1).");
+      if (!z.util.isObject(t) || t.format !== TEMPLATE_FORMAT) throw fail("Der Inhalt ist keine K-Note-Vorlage (flowplan-template-1).");
       if (t.kind !== manifest.kind) throw fail("Die Art der Vorlage passt nicht zum Paket.");
-      if (!isConfigText(t.name) || !t.name.trim() || !isConfigText(t.payload)) throw fail("Keine gültige Flowplan-Vorlage.");
+      if (!isConfigText(t.name) || !t.name.trim() || !isConfigText(t.payload)) throw fail("Keine gültige K-Note-Vorlage.");
       let content: { database?: { fields?: unknown[]; views?: unknown[] }; rows?: unknown[]; html?: unknown } | null = null;
       try {
         content = JSON.parse(t.payload);
@@ -496,6 +542,22 @@ async function parsePayload(manifest: PackageManifest, bytes: Buffer, entries: M
       if (!rules.length) throw fail("Keine der Linkregeln ist gültig.");
       return { kind: "link-rules", rules, invalid };
     }
+    case "flowlet":
+      // The same checks as an upload; the signature is the install's (an
+      // unsigned submission can still be read, for the review).
+      return { kind: "flowlet", zip: bytes, bundle: await readBundle(bytes) };
+    case "theme": {
+      // The same strict check as a file import (modules/appearance/ui-theme.ts): known
+      // keys, colours, fonts from the list, ranges, 16 KB, readable text.
+      try {
+        const theme = validateTheme(bytes.toString("utf8"));
+        if (theme.format !== THEME_FORMAT) throw fail("Das Theme ist ungültig.");
+        return { kind: "theme", theme };
+      } catch (e) {
+        if (e instanceof ThemeError) throw fail(e.code === "contrast" ? "Der Text des Themes wäre nicht gut lesbar." : e.code === "too-large" ? "Das Theme ist größer als 16 KB." : "Das Theme ist ungültig.", e.code === "too-large" ? 413 : 400);
+        throw e;
+      }
+    }
   }
 }
 
@@ -564,6 +626,16 @@ export function packagePreview(pkg: ParsedPackage) {
         return { accent: p.theme.accent ?? null, background: p.theme.background ?? null, fonts: p.fonts.map((f) => f.name) };
       case "link-rules":
         return { rules: p.rules.map((r) => ({ name: r.name || "", pattern: r.pattern, template: r.template })), invalid: p.invalid };
+      case "flowlet":
+        return { name: p.bundle.manifest.name, files: p.bundle.files.size };
+      case "theme": {
+        const s = switchesOf(p.theme.switches);
+        return {
+          name: themeName(p.theme, "en"),
+          theme: { light: p.theme.tokens.colors.light, dark: p.theme.tokens.colors.dark, fonts: p.theme.tokens.fonts ?? {} },
+          switches: SWITCH_IDS.filter((k) => s[k] !== SWITCH_DEFAULTS[k]),
+        };
+      }
     }
   })();
   return {
@@ -584,6 +656,16 @@ export function packagePreview(pkg: ParsedPackage) {
   };
 }
 
+// For the dialog of one person. A Flowlet also says who published it, what
+// it asks for and what an install would do in each workspace; the author and
+// the address in template.json are not signed and are left out for it.
+export async function packagePreviewFor(user: Identity, pkg: ParsedPackage) {
+  const preview = packagePreview(pkg);
+  if (pkg.payload.kind !== "flowlet") return preview;
+  const flowlet = await flowletPreview(user, pkg.manifest, pkg.payload.bundle);
+  return { ...preview, author: flowlet.publisher, url: flowlet.url, flowlet };
+}
+
 // ---- Importing ----
 
 export const importTargetSchema = z.object({
@@ -597,7 +679,7 @@ export type ImportTarget = z.infer<typeof importTargetSchema>;
 // Through the kind's own import, which checks the permissions: templates
 // and whiteboard templates editors, a workflow (a paused draft, never
 // active) editors of the space, the look and link rules owners.
-type ImportResult = { templateId?: string; pageId?: string; unresolved?: number; gaps?: number; imported?: boolean; droppedFonts?: number; added?: number; dropped?: number };
+type ImportResult = { flowletId?: string; updated?: boolean; active?: boolean; themeId?: string; templateId?: string; pageId?: string; unresolved?: number; gaps?: number; imported?: boolean; droppedFonts?: number; added?: number; dropped?: number };
 export async function importPackage(user: Identity, pkg: ParsedPackage, rawTarget: Parameters<typeof importTargetSchema.parse>[0]): Promise<ImportResult & { kind: MarketplaceKind }> {
   const target = importTargetSchema.parse(rawTarget);
   const wid = target.workspaceId;
@@ -638,6 +720,19 @@ export async function importPackage(user: Identity, pkg: ParsedPackage, rawTarge
       await requireMember(user, wid, "owner");
       const imported = await importLinkRules(user, wid, p.rules);
       result = { added: imported.added, dropped: imported.dropped + p.invalid };
+      break;
+    }
+    // Installed, not applied: "Nur für mich" as one's own theme, else as
+    // the workspace's (owners); it is chosen under Settings → Themes.
+    case "theme": {
+      const saved = await saveTheme(user, { scope: target.private ? "user" : "workspace", workspaceId: wid, theme: p.theme });
+      result = { themeId: saved.id };
+      break;
+    }
+    // Only with the marketplace's signature; an update waits to be activated.
+    case "flowlet": {
+      const { flowletId, updated, active } = await installFlowlet(user, wid, pkg.manifest, p.zip);
+      result = { flowletId, updated, active };
       break;
     }
   }

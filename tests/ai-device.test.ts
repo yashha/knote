@@ -80,7 +80,9 @@ function status(patch: Partial<AiStatus> = {}): AiStatus {
       whiteboard: { ok: false, reason: "off" },
       workflows: { ok: false, reason: "off" },
       dashboards: { ok: false, reason: "off" },
+      flowlets: { ok: false, reason: "off" },
       handwriting: { ok: false, reason: "off" },
+      images: { ok: false, reason: "off" },
       flashcards: { ok: false, reason: "off" },
       assistant: { ok: false, reason: "off" },
     },
@@ -95,7 +97,7 @@ function status(patch: Partial<AiStatus> = {}): AiStatus {
 const withServer = (patch: Partial<AiStatus> = {}) =>
   status({
     enabled: true,
-    features: { write: { ok: true }, summarize: { ok: true }, titles: { ok: true }, links: { ok: true }, ask: { ok: true }, database: { ok: true }, actions: { ok: true }, whiteboard: { ok: true }, workflows: { ok: true }, dashboards: { ok: true }, handwriting: { ok: true }, flashcards: { ok: true }, assistant: { ok: true } },
+    features: { write: { ok: true }, summarize: { ok: true }, titles: { ok: true }, links: { ok: true }, ask: { ok: true }, database: { ok: true }, actions: { ok: true }, whiteboard: { ok: true }, workflows: { ok: true }, dashboards: { ok: true }, flowlets: { ok: true }, handwriting: { ok: true }, images: { ok: true }, flashcards: { ok: true }, assistant: { ok: true } },
     provider: { kind: "ollama", model: "m", host: "ollama", source: "instance", local: true },
     ...patch,
   });
@@ -346,7 +348,7 @@ test("summaries on the device: one guided step, long text in parts, the rest cut
 
 test("prompts for the small model: short, in the interface's language, within the context", () => {
   const de = deviceWritePrompt({ action: "improve", text: "Das ist ein Text mit Fehlern und er ist nicht gut.", locale: "de" });
-  assert.match(de.instructions, /^Du bist der Schreibassistent von Flowplan\. Korrigiere/);
+  assert.match(de.instructions, /^Du bist der Schreibassistent von K-Note\. Korrigiere/);
   assert.match(de.instructions, /Antworte auf Deutsch\.$/);
   assert.match(de.prompt, /^Text:\nDas ist ein Text/);
   assert.equal(de.temperature, 0.1);

@@ -25,6 +25,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { sealWorkflowCredential } from "@/modules/platform/sealed-values";
 import { workflowChatHooks } from "@/modules/notifications/webhooks";
 import { workflowPdfPort } from "./pdf-port";
+import { flowletPowers } from "@/modules/flowlets/flowlet-actions";
 import type { Identity, Page } from "@/modules/shared/types";
 import { afterStep, type RunRow } from "./engine";
 import { graphOf } from "./graph-store";
@@ -240,15 +241,15 @@ export async function decideApprovalOnDevice(
   now = Date.now(),
 ) {
   if (now - device.lastSeenAt > DEVICE_APPROVAL_IDLE_MS)
-    throw refuse(user, device, "idle", input.approvalId, 403, "Dieses Gerät war zu lange nicht aktiv. Bitte in Flowplan öffnen.");
+    throw refuse(user, device, "idle", input.approvalId, 403, "Dieses Gerät war zu lange nicht aktiv. Bitte in K-Note öffnen.");
   if (input.decision === "approved") {
     const given = input.confirmation ? Buffer.from(digestKey(input.confirmation)) : null;
     const stored = device.approvalKey ? Buffer.from(device.approvalKey) : null;
-    if (!stored) throw refuse(user, device, "no-key", input.approvalId, 403, "Freigeben auf diesem Gerät ist nicht eingerichtet. Bitte in Flowplan öffnen.");
+    if (!stored) throw refuse(user, device, "no-key", input.approvalId, 403, "Freigeben auf diesem Gerät ist nicht eingerichtet. Bitte in K-Note öffnen.");
     // Ten approvals per device and ten minutes, confirmed or not.
-    if (!allow(`device-approval:${device.id}`, 10, 600_000)) throw new HttpError(429, "Zu viele Versuche. Bitte später in Flowplan öffnen.");
+    if (!allow(`device-approval:${device.id}`, 10, 600_000)) throw new HttpError(429, "Zu viele Versuche. Bitte später in K-Note öffnen.");
     if (!given || given.length !== stored.length || !timingSafeEqual(given, stored))
-      throw refuse(user, device, "confirmation", input.approvalId, 403, "Die Bestätigung auf dem Gerät fehlt. Bitte in Flowplan öffnen.");
+      throw refuse(user, device, "confirmation", input.approvalId, 403, "Die Bestätigung auf dem Gerät fehlt. Bitte in K-Note öffnen.");
   }
   // The person themselves, not the device token's reading rights: the
   // checks above stand in for the signed-in session.
@@ -382,7 +383,10 @@ export async function workflowResources(user: Identity, pageId: string) {
   for (const j of await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND kind='journal' AND deleted_at IS NULL ORDER BY title", page.workspace_id))
     if (await pageRole(user, j)) journals.push({ id: j.id, title: j.title, locked: (await journalLocked(j.id)) });
   const { pdfTemplates, printPresets } = await workflowPdfPort().resources(user, page.workspace_id);
+  // Flowlets (#1318) with their declared actions and events.
+  const flowlets = await flowletPowers(user, page.workspace_id).catch(() => []);
   return {
+    flowlets,
     chatHooks: await workflowChatHooks(page.workspace_id),
     addresses: addresses.map((a) => ({ id: a.id, label: a.label, signed: !!a.secret, senders: storedSenders(a.senders) })),
     journals,

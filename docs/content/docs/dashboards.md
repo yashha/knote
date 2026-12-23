@@ -18,7 +18,7 @@ Eine Seite aus Kacheln: Kennzahlen, Diagramme und Ansichten deiner Datenbanken, 
 
 Ein Dashboard fasst bis zu 48 Kacheln. Ohne eigenen Titel heißt eine Kachel nach ihrer Quelle – „Projekte · Board“ bei einer Ansicht, der Name der Datenbank oder des Journals bei Diagramm und Serie, sonst nach ihrer Art.
 
-## Mit KI erstellen {since=0.15.1}
+## Mit KI erstellen {since=0.16.0}
 
 **Mit KI erstellen** (im leeren Dashboard neben **Erste Kachel hinzufügen**, sonst oben neben **Bearbeiten**) schlägt aus einer Beschreibung ein ganzes Dashboard vor – zum Beispiel: *„Service Desk: offene Tickets nach Priorität, Stunden pro Bearbeiter, neue Tickets diese Woche.“*
 
@@ -41,6 +41,7 @@ Ein Dashboard fasst bis zu 48 Kacheln. Ohne eigenen Titel heißt eine Kachel nac
 | **Meine fälligen Aufgaben** | Deine Aufgaben aus **Meine Aufgaben**, die heute fällig oder überfällig sind. |
 | **Zuletzt geändert** | Die zuletzt geänderten Seiten und die Zahl ungelesener Benachrichtigungen im [Posteingang](/notifications#posteingang). |
 | **Text** | Freier Text in Markdown – für Überschriften, Hinweise oder Links. |
+| **Flowlet** {since=0.16.0} | Ein Block eines installierten [Flowlets](/flowlets#auf-dashboards-in-datenbanken-und-auf-whiteboards), angeboten, wo eines für Dashboards gemacht ist. |
 
 ## Quellen und Einstellungen
 

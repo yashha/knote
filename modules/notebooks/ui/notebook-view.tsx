@@ -53,6 +53,7 @@ import { FileSrcContext, fileSrc } from "./ink/ink-picture";
 import { shareFileUrl, shareNotebookUrl, type ShareGuest } from "@/modules/ui/ui/share-guest";
 import { api, downloadBlob, Modal, needsConnection } from "@/modules/ui/ui/ui";
 import { InkLayer } from "./ink/ink-layer";
+import type { InkAiInsert } from "./ink/ai-convert";
 import { InkToolbar } from "./ink/ink-toolbar";
 import { useMenuPlacement } from "./ink/menu-placement";
 import { useInkEditor, useInkShortcuts } from "./ink/use-ink-editor";
@@ -85,7 +86,7 @@ import { stepZoom } from "@/modules/shared/pinch-zoom";
 import { usePinchZoom } from "./use-pinch-zoom";
 import { useNotebookAudio } from "./notebook-audio";
 import { NotebookInsertMenu, useNotebookInsert } from "./notebook-insert";
-import { browserImageLoader, savePictureAsSticker, saveSelectionAsSticker, uploadToPage } from "./notebook-media";
+import { browserImageLoader, preparePicture, savePictureAsSticker, saveSelectionAsSticker, uploadToPage } from "./notebook-media";
 import { PaperImageLayer } from "./custom-paper";
 import { NotebookOverview, type OverviewActions } from "./notebook-overview";
 import { BookmarkRibbon, SheetPicture } from "./sheet-thumb";
@@ -707,6 +708,24 @@ function NotebookSession({
     onClip: canEdit && !guest ? (clip, sheetId, at) => { insertClip(clip, sheetId, at).catch(reportFailure); } : undefined,
     refuse: guest ? t("Hochladen ist für Gäste nicht möglich.", "Uploading is not available to guests.") : undefined,
   });
+  // A diagram the AI made of a selection (#1536): drawn by Mermaid, then a
+  // picture on the sheet below the selection, like any inserted one.
+  const aiDiagram = (sheetId: string): InkAiInsert => ({
+    label: t("Als Bild aufs Blatt", "Put on the sheet as a picture"),
+    text: false,
+    run: async (answer, box) => {
+      if (answer.kind !== "diagram") return;
+      const [{ renderDiagram }, { diagramPng }] = await Promise.all([import("@/modules/editor-kit/mermaid-render"), import("@/modules/editor-kit/diagram-tools")]);
+      const png = await diagramPng(await renderDiagram(answer.source, "light"));
+      const bytes = Uint8Array.from(atob(png.slice(png.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+      // An upload that fails is said in the dialog, which keeps the answer.
+      const picture = await preparePicture(new File([bytes], `${t("Diagramm", "Diagram")}.png`, { type: "image/png" }));
+      const uploaded = await uploadToPage(pageId, picture.file);
+      const natural = { width: (picture.width || 800) * 0.75, height: (picture.height || 600) * 0.75 };
+      const placed = insert.place(sheetId, { file: uploaded.id }, natural, { x: box.x + box.w / 2, y: box.y + box.h + natural.height / 2 + 12 });
+      if (!placed) return t("Hier ist kein Platz für weitere Elemente.", "There is no room for more elements here.");
+    },
+  });
   // "Insert PDF": the dialog asks how – as sheets (where: after the
   // current sheet first) or as an attachment.
   const insertPdf = () => {
@@ -728,14 +747,13 @@ function NotebookSession({
           const uploaded = await uploadToPage(pageId, new File([clip.blob], clipFileName(clip.title, clip.page), { type: "image/png" }));
           const pdf = pdfFileId(clip.src);
           if (!insertRef.current || !activeRef.current?.canEdit || !sizesRef.current?.has(sheetId)) return false;
-          insertRef.current.place(
+          return insertRef.current.place(
             sheetId,
             { file: uploaded.id, ...(!!pdf && { source: { file: pdf, page: clip.page, title: clip.title } }) },
             clip.points,
             at,
             0.8,
           );
-          return true;
         } catch (e) {
           if (!(e instanceof Error && e.name === "AbortError")) activeRef.current?.onError(e instanceof Error && e.message || t("Das Bild konnte nicht hochgeladen werden. Versuche es noch einmal.", "The picture could not be uploaded. Try again."));
           return false;
@@ -1370,6 +1388,7 @@ function NotebookSession({
                     }
                     onConvert={canEdit && member && canRecognize ? () => { convert(sheet.id).catch(reportFailure); } : undefined}
                     aiPageId={canEdit && member ? pageId : undefined}
+                    aiInsert={canEdit && member ? aiDiagram(sheet.id) : undefined}
                     onOutline={canEdit && member ? (title, y) => outlineFromSelection(sheet.id, title, y) : undefined}
                     label={t(`Handschrift auf Blatt ${index + 1}`, `Handwriting on sheet ${index + 1}`)}
                   />

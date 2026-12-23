@@ -20,6 +20,7 @@ import { redactSecrets } from "@/modules/platform/redact";
 import { resolveAi } from "./resolve";
 import { takeAiSlot } from "@/modules/platform/concurrency";
 import { recordQuotaUsage, requireQuota } from "./quota";
+import { aiInstructionsFor, withInstructions } from "./instructions";
 
 export const AI_LIMITS = {
   maxMessages: 100,
@@ -29,7 +30,7 @@ export const AI_LIMITS = {
   // Parallel answers per person – across all instances in cluster mode
   // (modules/platform/concurrency.ts).
   concurrent: 3,
-  // Pictures in a prompt (modules/ai/handwriting.ts): per request, and the
+  // Pictures in a prompt (modules/ai/handwriting.ts, modules/ai/picture.ts): per request, and the
   // base64 characters of each.
   images: 2,
   imageChars: 4_000_000,
@@ -88,7 +89,11 @@ export async function requireAi(user: Identity, feature: AiFeature, options: AiR
 // The answer as it arrives. Every check happens before the first request.
 export async function* aiStream(user: Identity, feature: AiFeature, raw: AiRunInput, options: AiRunOptions = {}): AsyncGenerator<string> {
   const resolved = await requireAi(user, feature, options);
-  const input = inputSchema.parse(raw);
+  const parsed = inputSchema.parse(raw);
+  // Custom instructions (#1457, modules/ai/instructions.ts) after the feature's
+  // own system prompt: the administration's with the instance's provider
+  // only, the person's own with any.
+  const input = { ...parsed, system: withInstructions(parsed.system, await aiInstructionsFor(user.id, resolved.source)) };
   const size = (input.system?.length || 0) + input.messages.reduce((sum, m) => sum + m.content.length, 0);
   if (size > AI_LIMITS.maxPromptChars) throw new HttpError(413, "Der Text für die KI ist zu lang.");
   if (input.messages.reduce((n, m) => n + (m.images?.length || 0), 0) > AI_LIMITS.images) throw new HttpError(413, "Zu viele Bilder für die KI.");
@@ -139,7 +144,7 @@ export async function* aiStream(user: Identity, feature: AiFeature, raw: AiRunIn
       noteAiCall({ feature, tokensIn, tokensOut, answered, failure, ms: Date.now() - started, model: config.model, source: resolved.source, workspaceId, userId: user.id });
     }
     if (answered && resolved.source === "instance")
-      await recordQuotaUsage({ userId: user.id, kind: feature === "workflows" ? "workflow" : "person", model: config.model, tokensIn, tokensOut, after: !!quota?.model });
+      await recordQuotaUsage({ userId: user.id, kind: user.workflowRun ? "workflow" : "person", model: config.model, tokensIn, tokensOut, after: !!quota?.model });
     quota?.release();
     release();
   }

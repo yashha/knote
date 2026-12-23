@@ -15,6 +15,7 @@
 // The instance never contacts the marketplace: everything goes through
 // this browser.
 import { useCallback, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "@/modules/ui/ui/lazy-view";
 import { DownloadSimple, Storefront, X } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
@@ -49,6 +50,11 @@ import type { MarketplaceClientConfig } from "@/modules/shared/marketplace-clien
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { Bootstrap } from "@/modules/shared/types";
+import type { ThemeFile } from "@/modules/appearance/ui-theme";
+import type { PreviewLabels } from "@/modules/appearance/ui-theme-preview";
+import type { FlowletPreview } from "@/modules/flowlets/ui/flowlet-import";
+
+const FlowletImport = dynamic(() => import("@/modules/flowlets/ui/flowlet-import").then((m) => m.FlowletImport));
 
 // The dialogs' parts (unit U4+, Tailwind; they were modules/editor-kit/ui/marketplace.css).
 // A field's label above its input.
@@ -126,6 +132,8 @@ export const kindLabel = (kind: string, t: T) =>
     whiteboard: t("Whiteboard-Vorlage", "Whiteboard template"),
     appearance: t("Erscheinungsbild", "Appearance"),
     "link-rules": t("Automatische Links", "Automatic links"),
+    theme: t("Theme", "Theme"),
+    flowlet: "Flowlet",
   })[kind] ?? kind;
 const languages = (t: T) => [
   ["de", "Deutsch"],
@@ -153,7 +161,44 @@ function downloadFile(name: string, bytes: ArrayBuffer) {
 
 /* ---------- Publishing ---------- */
 
-export type PublishSource = { kind: MarketplaceKind; workspaceId: string; id?: string | null; title?: string };
+// The texts of a theme's pictures (modules/appearance/ui-theme-preview.ts), in the
+// publisher's language.
+const previewLabels = (t: T): PreviewLabels => ({
+  light: t("Hell", "Light"),
+  dark: t("Dunkel", "Dark"),
+  primary: t("Speichern", "Save"),
+  secondary: t("Abbrechen", "Cancel"),
+  field: t("Suchen …", "Search …"),
+  chips: [t("Geplant", "Planned"), t("Offen", "Open"), t("Fertig", "Done")],
+  menu: [t("Favorit", "Favourite"), t("Umbenennen", "Rename"), t("Verschieben", "Move")],
+  dialogTitle: t("Seite löschen?", "Delete the page?"),
+  dialogText: t("Sie kommt in den Papierkorb.", "It goes to the trash."),
+  cancel: t("Abbrechen", "Cancel"),
+  confirm: t("Löschen", "Delete"),
+  table: [t("Name", "Name"), t("Fällig", "Due"), t("Status", "Status")],
+  rows: [
+    [t("Entwurf", "Draft"), "12.", t("Offen", "Open")],
+    [t("Prüfung", "Review"), "14.", t("Geplant", "Planned")],
+    [t("Start", "Launch"), "20.", t("Fertig", "Done")],
+  ],
+  card: t("Kundenportal", "Client portal"),
+  home: t("Startseite", "Home"),
+  greeting: t("Guten Morgen", "Good morning"),
+  recent: t("Zuletzt geöffnet", "Recently opened"),
+  tasks: t("Meine Aufgaben", "My tasks"),
+  pages: [t("Handbuch", "Handbook"), t("Projektstart", "Project kickoff"), t("Aufgaben", "Tasks"), t("Wochenplan", "Weekly plan"), t("Ideen", "Ideas"), t("Archiv", "Archive")],
+  docTitle: t("Projektstart", "Project kickoff"),
+  heading: t("Warum wir das machen", "Why we are doing this"),
+  paragraph: t("Ein kurzer Absatz, ruhig gesetzt.", "A short paragraph, set calmly."),
+  callout: t("Ein Hinweis in der Akzentfläche.", "A note on the accent's tint."),
+  quote: t("Ein Zitat.", "A quote."),
+  code: "const theme = 'clear';",
+  dbTitle: t("Aufgaben", "Tasks"),
+  views: [t("Tabelle", "Table"), t("Board", "Board"), t("Kalender", "Calendar")],
+});
+
+// `theme`: a theme's file, for the pictures the dialog draws of it (docs/specs/themes.md).
+export type PublishSource = { kind: MarketplaceKind; workspaceId: string; id?: string | null; title?: string; theme?: ThemeFile };
 type Draft = { kind: MarketplaceKind; title: string; category: string; minVersion: string; notes: { code: string; count?: number }[] };
 type Picture = { file: File; url: string };
 // "file": no hand-over possible here (or no answer) – the package was saved
@@ -184,6 +229,8 @@ const defaultSummary = (kind: MarketplaceKind, title: string) => {
     whiteboard: `Whiteboard-Vorlage „${title}“.`,
     appearance: "Erscheinungsbild für einen Arbeitsbereich: Akzentfarbe, Hintergrund und Schriften.",
     "link-rules": "Regeln für automatische Links.",
+    theme: `Theme „${title}“: Farben, Schriften und Größen der Oberfläche.`,
+    flowlet: `Flowlet „${title}“.`,
   } satisfies Record<MarketplaceKind, string>;
   const en = {
     document: `Document template “${title}”.`,
@@ -192,6 +239,8 @@ const defaultSummary = (kind: MarketplaceKind, title: string) => {
     whiteboard: `Whiteboard template “${title}”.`,
     appearance: "Appearance for a workspace: accent colour, background and typefaces.",
     "link-rules": "Rules for automatic links.",
+    theme: `Theme “${title}”: colours, typefaces and sizes of the interface.`,
+    flowlet: `Flowlet “${title}”.`,
   } satisfies Record<MarketplaceKind, string>;
   return { de: de[kind], en: en[kind] };
 };
@@ -256,6 +305,18 @@ function PublishForm({ config, source, onClose }: { config: MarketplaceClientCon
     return await r.json();
   }, [source.kind, source.workspaceId, source.id]);
   useAbortableTask(loadDraft, { onSuccess: showDraft, onError: showDraftError });
+  // A theme: four pictures drawn from its tokens – the components, home, a
+  // document and a database, light and dark side by side. Without them the
+  // dialog works as before: pictures can still be added by hand.
+  const theme = source.kind === "theme" ? source.theme : undefined;
+  const drawPictures = useCallback(async () => (theme ? (await import("@/modules/appearance/theme-preview-images")).renderThemePreviews(theme, previewLabels(t)) : []), [theme, t]);
+  const showDrawn = (files: File[]) => {
+    if (!files.length || pictures.length) return;
+    const drawn = files.map((file) => ({ file, url: URL.createObjectURL(file) }));
+    for (const picture of drawn) pictureUrls.current.add(picture.url);
+    setPictures(drawn);
+  };
+  useAbortableTask(drawPictures, { onSuccess: showDrawn, onError: () => {} });
 
   function addPictures(files: FileList | null) {
     setPictureError("");
@@ -396,6 +457,10 @@ function PublishForm({ config, source, onClose }: { config: MarketplaceClientCon
       ? t(`${n.count} Elemente bleiben hier (hochgeladene Bilder und Datensatzkarten gibt es nur in diesem Arbeitsbereich).`, `${n.count} elements stay here (uploaded pictures and record cards only exist in this workspace).`)
       : n.code === "references-cleared"
         ? t(`${n.count} Verweise auf Seiten, Personen oder Zugänge dieses Arbeitsbereichs werden beim Import neu zugeordnet oder geleert. Namen von Personen und die Adresse dieser Instanz kommen nicht mit.`, `${n.count} references to pages, people or credentials of this workspace are matched again or cleared on import. Names of people and the address of this instance are not included.`)
+        : n.code === "theme-fonts"
+          ? t(`${n.count} hochgeladene Schriften bleiben hier; ihre Stellen nehmen wieder die Standardschrift.`, `${n.count} uploaded typefaces stay here; their places take the default typeface again.`)
+        : n.code === "flowlet-source"
+          ? t(`Alle ${n.count} Dateien des Flowlets werden öffentlich, samt Quelltext. Prüfe, dass keine Zugangsdaten darin stehen.`, `All ${n.count} files of the Flowlet become public, including their source. Check that they contain no credentials.`)
         : n.code === "fonts"
           ? t(`Enthält ${n.count} hochgeladene Schriften – veröffentliche nur Schriften, deren Lizenz das erlaubt.`, `Contains ${n.count} uploaded typefaces – only publish typefaces whose licence allows it.`)
           : n.code === "study-never"
@@ -641,6 +706,7 @@ type Preview = {
   url: string | null;
   previews: string[];
   size: number;
+  flowlet?: FlowletPreview;
   creates: {
     name?: string;
     files?: number;
@@ -856,8 +922,12 @@ function ImportDialog({
 
   const ws = boot.workspace;
   const kind = preview?.kind;
-  const ownerOnly = kind === "appearance" || kind === "link-rules";
-  const workspaces = boot.workspaces.filter((w) => !w.guest && (ownerOnly ? w.role === "owner" : w.role === "owner" || w.role === "editor"));
+  // A Flowlet: whoever may create Flowlets there, and only where there is something to install.
+  const flowlet = preview?.flowlet;
+  const flowletHere = flowlet?.workspaces[ws.id];
+  const installs = (id: string) => !!flowlet?.workspaces[id]?.may && ["new", "update"].includes(flowlet.workspaces[id].state);
+  const ownerOnly = kind === "appearance" || kind === "link-rules" || (kind === "theme" && !mine);
+  const workspaces = boot.workspaces.filter((w) => !w.guest && (flowlet ? installs(w.id) : ownerOnly ? w.role === "owner" : w.role === "owner" || w.role === "editor"));
   const allowedHere = workspaces.some((w) => w.id === ws.id);
   const spaces = boot.spaces.filter((s) => !s.deleted_at);
   const needsSpace = kind === "workflow";
@@ -897,7 +967,7 @@ function ImportDialog({
       if (mine) body.set("private", "true");
       const response = await fetch("/api/marketplace/import", { method: "POST", body, headers: { "Idempotency-Key": crypto.randomUUID() } });
       await checkEditorResponse(response);
-      const result: { kind: string; pageId?: string; unresolved?: number; added?: number; dropped?: number } = await response.json();
+      const result: { kind: string; pageId?: string; unresolved?: number; added?: number; dropped?: number; updated?: boolean; active?: boolean } = await response.json();
       showToast({
         text:
           result.kind === "workflow"
@@ -906,6 +976,12 @@ function ImportDialog({
               ? t(`${result.added ?? 0} Linkregeln hinzugefügt.`, `${result.added ?? 0} link rules added.`)
               : result.kind === "appearance"
                 ? t("Erscheinungsbild übernommen.", "Appearance taken over.")
+                : result.kind === "theme"
+                  ? t("Theme installiert – wähle es unter Einstellungen → Darstellung → Themes.", "Theme installed – choose it under Settings → Appearance → Themes.")
+                : result.kind === "flowlet"
+                  ? result.updated && !result.active
+                    ? t("Neue Version geladen. Aktiviere sie unter Einstellungen → Block-Erweiterungen.", "New version added. Activate it under Settings → Block extensions.")
+                    : t("Flowlet installiert. Füge es mit /Flowlet in eine Seite ein.", "Flowlet installed. Insert it into a page with /Flowlet.")
                 : t("Vorlage übernommen.", "Template taken over."),
         tone: "info",
       });
@@ -931,12 +1007,16 @@ function ImportDialog({
             ? t(`Eine neue Workflow-Seite „${c.name}“.`, `A new workflow page “${c.name}”.`)
             : preview.kind === "appearance"
               ? t("Das Erscheinungsbild des Arbeitsbereichs – es ersetzt das jetzige.", "The workspace's appearance – it replaces the current one.")
+              : preview.kind === "theme"
+                ? mine
+                  ? t(`Ein Theme „${c.name}“ für dich – angewendet wird es erst, wenn du es wählst.`, `A theme “${c.name}” for you – it applies only once you choose it.`)
+                  : t(`Ein Theme „${c.name}“ für den Arbeitsbereich – angewendet wird es erst, wenn es gewählt wird.`, `A theme “${c.name}” for the workspace – it applies only once it is chosen.`)
               : t(`${c.rules?.length ?? 0} Regeln für automatische Links, zu den vorhandenen hinzugefügt.`, `${c.rules?.length ?? 0} rules for automatic links, added to the existing ones.`);
   const wf = c?.workflow;
   // The node's kind in the reader's language (the server sends both).
   const nodeName = (n: { type: string; name: [string, string] | null }) => (n.name ? (locale === "de" ? n.name[0] : n.name[1]) : n.type);
   return (
-    <Modal open onClose={discard} title={t("Vorlage übernehmen", "Take over template")} subtitle={preview ? kindLabel(preview.kind, t) : undefined} sheet wide>
+    <Modal open onClose={discard} title={flowlet ? t("Flowlet installieren", "Install Flowlet") : t("Vorlage übernehmen", "Take over template")} subtitle={preview ? kindLabel(preview.kind, t) : undefined} sheet wide>
       {error && !preview ? (
         <>
           <p className={ERROR} role="alert">
@@ -975,7 +1055,7 @@ function ImportDialog({
           )}
           <section>
             <h4 className={HEADING}>{t("Was entsteht", "What will be created")}</h4>
-            <p className={CREATES_TEXT}>{what}</p>
+            {flowlet ? <FlowletImport name={c?.name ?? preview.title} flowlet={flowlet} workspaceId={ws.id} /> : <p className={CREATES_TEXT}>{what}</p>}
             {preview.kind === "whiteboard" && !!c?.dropped && <p className={`muted ${CREATES_TEXT}`}>{t(`${c.dropped} Elemente werden nicht übernommen (Bilder ohne https-Adresse, Datensatzkarten).`, `${c.dropped} elements are left out (pictures without an https address, record cards).`)}</p>}
             {preview.kind === "appearance" && (
               <p className={`${CREATES_TEXT} flex items-center gap-2 flex-wrap`}>
@@ -1033,7 +1113,10 @@ function ImportDialog({
                   ))}
               </Select>
             </label>
-            {!allowedHere && (
+            {!allowedHere && flowlet && !flowlet.problem && !flowletHere?.may && (
+              <p className={ERROR}>{t("Hier dürfen das nur Eigentümer und Gruppen mit dem Recht „Flowlets erstellen“, beim Aktualisieren wer das Flowlet verwaltet.", "Only owners and groups with the permission “Create Flowlets” may do this here; for an update, whoever manages the Flowlet.")}</p>
+            )}
+            {!allowedHere && !flowlet && (
               <p className={ERROR}>
                 {ownerOnly ? t("Das dürfen nur Eigentümer dieses Arbeitsbereichs.", "Only owners of this workspace may do this.") : t("Hier darfst du nichts erstellen.", "You may not create anything here.")}
               </p>
@@ -1064,7 +1147,7 @@ function ImportDialog({
                 </Select>
               </label>
             )}
-            {(kind === "document" || kind === "database" || kind === "whiteboard") && (
+            {(kind === "document" || kind === "database" || kind === "whiteboard" || kind === "theme") && (
               <label className="checkbox-label">
                 <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
                 {t("Nur für mich", "Only for me")}
@@ -1081,7 +1164,13 @@ function ImportDialog({
               {t("Verwerfen", "Discard")}
             </button>
             <button type="button" className="button primary" disabled={busy || !allowedHere || (needsSpace && !spaceId)} onClick={importNow}>
-              {busy ? t("Wird übernommen …", "Taking over …") : t("Übernehmen", "Take over")}
+              {busy
+                ? t("Wird übernommen …", "Taking over …")
+                : !flowlet
+                  ? t("Übernehmen", "Take over")
+                  : flowletHere?.state === "update"
+                    ? t("Neue Version holen", "Get the new version")
+                    : t("Installieren", "Install")}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 import { databaseError } from "./database-action";
+import { NumberTextInput } from "@/modules/database-model/ui/number-text-input";
 import { SLA_STATES, SLA_STATE_TEXT } from "@/modules/shared/sla-schema";
 import { useThisRecord } from "./this-record-context";
 import { offersThisRecord, resolveThisRecord, THIS_RECORD, usesToken } from "@/modules/database-model/this-record";
@@ -15,6 +16,7 @@ import {
   relativeWindowLabel,
 } from "@/modules/database-model/relative-dates";
 import { useFilterClock } from "./use-filter-clock";
+import { isDateValueType } from "@/modules/database-model/date-field-types";
 import { browserZone } from "@/modules/shared/date-values";
 import { hasClockFormulas } from "@/modules/shared/formula";
 import { Plus, Trash } from "@phosphor-icons/react";
@@ -285,7 +287,7 @@ export function FilterConditionFields({
               </option>
             ))}
           </Select>
-        ) : (field && ["date", "created_at", "updated_at"].includes(field.type)) ||
+        ) : (field && isDateValueType(field.type)) ||
           ["before", "after", "on_or_before", "on_or_after"].includes(node.op) ? (
           // The shared date picker (#1137); for "between" on a date it
           // picks both ends at once.
@@ -295,16 +297,24 @@ export function FilterConditionFields({
             disabled={isEmpty}
             onChange={(value) => patch({ value })}
             range={
-              node.op === "between" && field && ["date", "created_at", "updated_at"].includes(field.type)
+              node.op === "between" && field && isDateValueType(field.type)
                 ? { from: node.value || "", to: node.to || "", onChange: (value, to) => patch({ value, to }) }
                 : null
             }
           />
+        ) : field?.type === "number" ? (
+          // A decimal comma counts whatever the browser's language (#1411).
+          <NumberTextInput
+            aria-label={t("Filterwert", "Filter value")}
+            maxLength={500}
+            value={node.value}
+            disabled={isEmpty}
+            onValue={(n) => patch({ value: n === null ? "" : String(n) })}
+          />
         ) : (
           <input
             aria-label={t("Filterwert", "Filter value")}
-            type={field?.type === "number" ? "number" : "text"}
-            step="any"
+            type="text"
             maxLength={500}
             value={node.value}
             disabled={isEmpty}
@@ -315,7 +325,7 @@ export function FilterConditionFields({
       {node.op === "between" &&
         caption(
           t("Bis", "To||range"),
-          field && ["date", "created_at", "updated_at"].includes(field.type) ? (
+          field && isDateValueType(field.type) ? (
             <DateField
               label={t("Filterwert bis", "Filter value to")}
               value={node.to || ""}
@@ -323,7 +333,7 @@ export function FilterConditionFields({
               range={{ from: node.value || "", to: node.to || "", onChange: (value, to) => patch({ value, to }) }}
             />
           ) : (
-            <input aria-label={t("Filterwert bis", "Filter value to")} type="number" step="any" value={node.to || ""} onChange={(e) => patch({ to: e.target.value })} />
+            <NumberTextInput aria-label={t("Filterwert bis", "Filter value to")} value={node.to || ""} onValue={(n) => patch({ to: n === null ? "" : String(n) })} />
           ),
         )}
       {remove}

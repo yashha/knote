@@ -50,6 +50,7 @@ export const MODULE_OFF_TEXT = {
   scheduling: "Meetings sind auf dieser Instanz ausgeschaltet.",
   guestlinks: "Gastlinks sind auf dieser Instanz ausgeschaltet.",
   calls: "Anrufe sind auf dieser Instanz ausgeschaltet.",
+  mail: "Der Mail-Client ist auf dieser Instanz ausgeschaltet.",
 } satisfies Record<FeatureModule, string>;
 export const moduleOffError = (module: FeatureModule) => new HttpError(403, MODULE_OFF_TEXT[module]);
 
@@ -92,6 +93,8 @@ const COMMANDS = {
   "whiteboard.sync": "whiteboards",
   "whiteboard.toRecords": "whiteboards",
   "dashboard.save": "dashboards",
+  "dashboard.flowlet": "marketplace",
+  "database.flowlet": "marketplace",
   "form.update": "forms",
   "form.submit": "forms",
   "survey.save": "forms",
@@ -148,6 +151,7 @@ export function toolModule(name: string): FeatureModule | undefined {
   if (name.endsWith("_meeting_note")) return "meetings";
   if (/(^|_)workflows?(_|$)/.test(name)) return "workflows";
   if (/(^|_)chat(_|$)/.test(name)) return "chat";
+  if (/(^|_)flowlet(_|$)/.test(name)) return "marketplace";
   return undefined;
 }
 

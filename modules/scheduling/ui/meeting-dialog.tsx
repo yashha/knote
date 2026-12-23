@@ -9,13 +9,15 @@
 // "Mehr Optionen", the reminder and the agenda. Planning a new meeting is
 // the step dialog of modules/scheduling/ui/meeting-wizard.tsx.
 import { useState } from "react";
-import { ArrowsClockwise, CalendarBlank, CaretRight, UsersThree } from "@phosphor-icons/react";
+import { ArrowsClockwise, CalendarBlank, CaretRight, MapPin, UsersThree } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api, reportError } from "@/modules/ui/ui/ui";
 import type { MeetingView } from "@/modules/calls/meetings";
-import { MEETING_LIMITS, MIN_DURATION_MIN } from "@/modules/calls/meeting-rules";
+import { MAX_DURATION_MIN, MEETING_LIMITS, MIN_DURATION_MIN } from "@/modules/shared/meeting-rules";
 import { meetingRule } from "@/modules/scheduling/meeting-wizard";
 import { AgendaField, FindTime, InviteeFields, PlanLine, ReminderField, RepeatFields, TimeFields, type Invitees, type MeetingDialogContext, type Repeat } from "./plan-fields";
+import { useRooms, type RoomPick } from "@/modules/rooms/ui/room-data";
+import { RoomPicker } from "@/modules/rooms/ui/room-picker";
 
 export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: MeetingDialogContext; meeting: MeetingView; onClose: () => void; onSaved: (id: string) => void }) {
   const t = useT();
@@ -29,17 +31,20 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
   });
   const [agenda, setAgenda] = useState(meeting.agenda);
   const [remind, setRemind] = useState(meeting.remindMin);
+  const rooms = useRooms(meeting.workspaceId);
+  const [room, setRoom] = useState<RoomPick | null>(meeting.room ? { id: meeting.room.id, name: meeting.room.name, show: meeting.room.show, notes: meeting.room.notes, partly: false } : null);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const poll = meeting.status === "poll";
+  // The repeat fields do not include cancelled dates. Leave the stored rule
+  // intact (including cancellations from other clients) unless it changed.
+  const nextRule = meetingRule(repeat);
+  const changed = JSON.stringify(nextRule) !== JSON.stringify(meetingRule(initialRepeat));
+  const rule = changed ? nextRule : meeting.rule;
 
   async function save() {
     setBusy(true);
     try {
-      // The repeat fields do not include cancelled dates. Leave the stored rule
-      // intact (including cancellations from other clients) unless it changed.
-      const rule = meetingRule(repeat);
-      const changed = JSON.stringify(rule) !== JSON.stringify(meetingRule(initialRepeat));
       await api("/api/command", {
         action: "scheduling.update",
         meetingId: meeting.id,
@@ -51,6 +56,7 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
         remindMin: remind,
         ...(!poll && { start: time.start }),
         ...(!poll && changed && { rule }),
+        ...(!poll && !!(room || meeting.room) && { room: room && { id: room.id, show: room.show, notes: room.notes, ...(room.partly && { skipTaken: true }) } }),
       });
       onSaved(meeting.id);
     } finally {
@@ -86,7 +92,7 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
         />
 
         {!poll && (
-          <PlanLine icon={<CalendarBlank size={18} />} label={t("Wann", "When")}>
+          <PlanLine icon={<CalendarBlank size={18} />} label={t("Wann", "When||time")}>
             <TimeFields value={time} onChange={(patch) => setTime((x) => ({ ...x, ...patch }))} />
           </PlanLine>
         )}
@@ -94,6 +100,18 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
         {!poll && (
           <PlanLine icon={<ArrowsClockwise size={18} />} label={t("Wiederholen", "Repeat")}>
             <RepeatFields value={repeat} onChange={(patch) => setRepeat((r) => ({ ...r, ...patch }))} />
+          </PlanLine>
+        )}
+
+        {!poll && (rooms.length > 0 || room) && (
+          <PlanLine icon={<MapPin size={18} />} label={t("Raum", "Room")}>
+            <RoomPicker
+              query={{ workspaceId: meeting.workspaceId, meetingId: meeting.id, start: time.start, timeZone: time.zone, duration: Math.min(MAX_DURATION_MIN, Math.max(MIN_DURATION_MIN, time.duration)), rule }}
+              zone={time.zone}
+              value={room}
+              onChange={setRoom}
+              mayShow={meeting.room ? meeting.room.mayShow : meeting.me.organizer}
+            />
           </PlanLine>
         )}
 
@@ -118,7 +136,8 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
           </div>
         </details>
 
-        <div className="modal-actions position-sticky bottom-[calc(var(--modal-edge,0rem)-var(--meeting-pad))] z-2 mx-[calc(-1*var(--meeting-pad))] mt-2 mb-[calc(var(--modal-edge,0rem)-var(--meeting-pad))] border-t border-t-border [background:var(--modal-bg,var(--bg))] px-(--meeting-pad) pt-3 pb-[calc(var(--meeting-pad)-var(--modal-edge,0rem))] at-sheet:bottom-[calc(-1.25rem-var(--safe-bottom,0rem))] at-sheet:ms-[calc(-1.25rem-var(--safe-left,0rem))] at-sheet:me-[calc(-1.25rem-var(--safe-right,0rem))] at-sheet:mt-auto at-sheet:mb-[calc(-1.25rem-var(--safe-bottom,0rem))] at-sheet:ps-[calc(1.25rem+var(--safe-left,0rem))] at-sheet:pe-[calc(1.25rem+var(--safe-right,0rem))] at-sheet:pt-3 at-sheet:pb-[calc(0.875rem+var(--safe-bottom,0rem))]">
+        {/* Reaches down behind the button that hides the keyboard, so nothing scrolls past below it. */}
+        <div className="modal-actions position-sticky bottom-[calc(var(--modal-edge,0rem)-var(--meeting-pad)-var(--modal-fab,0rem))] z-2 mx-[calc(-1*var(--meeting-pad))] mt-2 mb-[calc(var(--modal-edge,0rem)-var(--meeting-pad)-var(--modal-fab,0rem))] border-t border-t-border [background:var(--modal-bg,var(--bg))] px-(--meeting-pad) pt-3 pb-[calc(var(--meeting-pad)-var(--modal-edge,0rem)+var(--modal-fab,0rem))] at-sheet:bottom-[calc(-1.25rem-var(--safe-bottom,0rem)-var(--modal-fab,0rem))] at-sheet:ms-[calc(-1.25rem-var(--safe-left,0rem))] at-sheet:me-[calc(-1.25rem-var(--safe-right,0rem))] at-sheet:mt-auto at-sheet:mb-[calc(-1.25rem-var(--safe-bottom,0rem)-var(--modal-fab,0rem))] at-sheet:ps-[calc(1.25rem+var(--safe-left,0rem))] at-sheet:pe-[calc(1.25rem+var(--safe-right,0rem))] at-sheet:pt-3 at-sheet:pb-[calc(0.875rem+var(--safe-bottom,0rem)+var(--modal-fab,0rem))]">
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
           </button>

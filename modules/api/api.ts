@@ -23,6 +23,7 @@ import { setUserQuoteShortcut, userQuoteShortcut } from "@/modules/documents/use
 import { setUserGoogleEmbedsAuto, userGoogleEmbedsAuto } from "@/modules/document-model/user-google-embeds";
 import { setUserNextcloudEmbedsAuto, userNextcloudEmbedsAuto } from "@/modules/nextcloud/user-nextcloud-embeds";
 import { setUserFormattingToolbar, userFormattingToolbar } from "@/modules/documents/user-formatting-toolbar";
+import { bootTheme, chooseTheme, deleteTheme, saveTheme, setWorkspaceTheme, themeToolbarDefault, themesView } from "@/modules/appearance/ui-themes-server";
 import { setUserToolbarLayout, userToolbarLayoutState } from "@/modules/documents/user-toolbar-layout";
 import { setUserMotion, userMotion } from "@/modules/appearance/user-motion";
 import { setUserCorners, userCorners } from "@/modules/appearance/user-corners";
@@ -80,6 +81,7 @@ import { importPrintPresets, saveWorkspacePrintPresets, setUserPrintSettings, us
 import { deletePdfTemplate, listPdfTemplates, savePdfTemplate, starterSource, usablePdfTemplate } from "@/modules/import-export/pdf-templates";
 import { requireDocumentSize } from "@/modules/document-model/document-size";
 import { patchStillApplies } from "@/modules/databases/row-patch";
+import { writeLinkResults } from "./link-check-write";
 import { bannersFor } from "@/modules/admin/banners-for";
 import type { TransactionHook } from "@/modules/platform/idempotency";
 import { teamReply } from "@/modules/forms/service-desk";
@@ -128,6 +130,9 @@ import { studyOptimize } from "@/modules/study/study-optimize";
 import { chatCommand, isChatAction, UNAUDITED_CHAT_ACTIONS } from "@/modules/chat/chat";
 // The chat's conversations as the context of a call, what calls ask of the chat and where their recordings go (modules/chat/chat-registrations.ts).
 import "@/modules/chat/chat-registrations";
+// The displays of a call and the calls of a booked room (modules/calls/call-extras-registry.ts, modules/rooms/meeting-calls.ts).
+import "@/modules/displays/call-registration";
+import "@/modules/calls/room-calls";
 // The calendar statuses of the chat's presence register from scheduling (modules/chat/presence.ts).
 import "@/modules/scheduling/calendar-status";
 // Install the document search port for command and data-step entry points.
@@ -204,7 +209,7 @@ import { isLdapAccount } from "@/modules/auth/ldap-auth";
 import { validWorkspaceIcon } from "@/modules/workspaces/workspace-icon";
 import { applyWorkspaceSetup, setupSummary, workspaceSetupSchema } from "@/modules/feature-modules/workspace-setup";
 import { cleanRecordLayout, parseRecordLayout, recordLayoutSchema } from "@/modules/database-model/record-layout";
-import { afterContactWrite, contactCellsFor } from "@/modules/contacts/contacts";
+import { afterContactWrite, contactCellsFor, deriveContactCells, isContactsDatabase } from "@/modules/contacts/contacts";
 import {
   assertRowAccess,
   hiddenRowIds,
@@ -250,11 +255,13 @@ import {
 } from "@/modules/databases/row-order-server";
 import { remapViewReferences } from "@/modules/database-model/view-references";
 import { remapLinkedAttributes } from "@/modules/databases/linked-view-references";
+import { remapFlowletBindings, templateFlowlets } from "@/modules/document-model/flowlet-copy";
 import { transformFilterGroup } from "@/modules/database-model/database-filters";
 import type { Filter, Identity, Page, Space, Field, Row, View, Workspace } from "@/modules/shared/types";
 import { captureTemplateFiles } from "@/modules/templates/template-files";
 import { detachOccurrence } from "@/modules/calendar/recurrence-detach";
 import { instanceSettings, saveInstanceSettings } from "@/modules/instance/instance-settings";
+import { ownDisplays, presentDisplays } from "@/modules/displays/store";
 import { mailClientBoot } from "@/modules/mail/mail-client-config";
 import { adminBrandingView, createBrandingProfile, deleteBrandingProfile, removeBrandingAsset, saveBranding, workspaceBrand, workspaceBrandingView } from "@/modules/publishing/branding";
 import { starterSettingsInput } from "@/modules/workspaces/starter-content";
@@ -387,6 +394,7 @@ import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-gue
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 // ---- end Drizzle ----
 import { convertFormattedValues } from "@/modules/platform/formatted-text";
+import { applyOptionConversions, prepareOptionConversions } from "@/modules/database-model/select-conversion-server";
 import { applyOptionRenames } from "@/modules/databases/option-renames-server";
 import { optionRenamesSchema } from "@/modules/databases/option-renames";
 import { colorOptions, fillOptionColors, withOptionColors } from "@/modules/database-model/option-colors";
@@ -398,7 +406,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { chosenInviteGroups } from "@/modules/workspaces/invite-groups";
 import { createInviteLink, inviteLinksEnabled, revokeInviteLink } from "@/modules/workspaces/invite-links";
 import { documentRevision } from "@/modules/document-model/document-revision";
-import { applyDocumentUpdate, cleanHtml, htmlState, stateHtml } from "@/modules/document-model/document-server";
+import { applyDocumentUpdate, cleanHtml, htmlState, storedDocument, stateHtml } from "@/modules/document-model/document-server";
 import { importDocument, importedDocument, type ImportFormat } from "@/modules/import-export/document-import";
 import { assertDocumentFits } from "@/modules/import-export/document-limits";
 import {
@@ -413,6 +421,7 @@ import {
   writableSpaceIds,
   callShareOnly,
   withSteadyRights,
+  assertSharingRight,
 } from "@/modules/workspaces/permissions";
 import {
   createPage,
@@ -541,6 +550,7 @@ async function bootstrapOnce(user: Identity, wid?: string, zone?: string | null)
   // The workspace as a library and its hidden places (#564).
   const navigation = await workspaceNavigation(workspace.id);
   const settings = await instanceSettings();
+  const shownTheme = await bootTheme(user.id, workspace.id);
   return withKeptParts({
     // The session's unlock key stays on the server (#950).
     user: { ...user, unlockKey: undefined },
@@ -557,6 +567,9 @@ async function bootstrapOnce(user: Identity, wid?: string, zone?: string | null)
     // person chose Flowplan's own look or their own colours instead (#796:
     // lookChoice, plainLook, personalLook).
     look: await workspaceLook(workspace.id),
+    // The theme that applies here (docs/specs/themes.md, modules/appearance/ui-theme.ts):
+    // this person's choice over the workspace's default over Flowplan's.
+    uiTheme: shownTheme,
     // The workspace's own logo and icon (#1127, modules/publishing/branding.ts): the
     // sidebar's mark and the browser tab while it is open.
     branding: await workspaceBrand(workspace.id),
@@ -594,7 +607,8 @@ async function bootstrapOnce(user: Identity, wid?: string, zone?: string | null)
     // "Nextcloud-Einbettungen immer laden" (#1274, modules/nextcloud/nextcloud-embeds-pref.ts).
     nextcloudEmbedsAuto: await userNextcloudEmbedsAuto(user.id),
     // "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts).
-    formattingToolbar: await userFormattingToolbar(user.id),
+    // Never chosen: the theme's default (switch formattingToolbar).
+    formattingToolbar: await userFormattingToolbar(user.id, themeToolbarDefault(shownTheme)),
     // "Formatierungsleiste anpassen" (#292, modules/shared/toolbar-layout.ts).
     // The layout, the default it falls back to (the instance's, else the
     // built-in one) and whether it is the person's own.
@@ -730,6 +744,10 @@ async function bootstrapOnce(user: Identity, wid?: string, zone?: string | null)
       inviteLinks: await inviteLinksEnabled(),
       // Google Drive and Docs as click-to-load embeds (#1095, modules/document-model/embed-providers.ts).
       googleEmbeds: (await instanceSettings()).googleEmbeds,
+      // "Show on a display" (#1479): only for members, in the browser.
+      ...((await presentDisplays(user, workspace.id)) && { presentDisplays: true }),
+      // Settings → Offline & devices: displays of one's own (#1516).
+      ...((await ownDisplays(user)) && { ownDisplays: true }),
       // The Nextcloud servers whose share links become embeds (#1274, modules/nextcloud/nextcloud.ts).
       nextcloudServers: (await instanceSettings()).nextcloudServers,
       legal: legalLinks(),
@@ -792,7 +810,7 @@ async function pageTemplatePayload(user: Identity, p: Page): Promise<string> {
   // Workflows start from the gallery's templates (modules/workflows/templates.ts)
   // or an export (modules/workflows/portable.ts), not from saved page templates.
   if (p.kind === "workflow") throw new HttpError(409, "Workflow-Seiten lassen sich noch nicht als Vorlage speichern.");
-  return (
+  return templateFlowlets(
     p.kind === "database"
       ? JSON.stringify({
           appearance: pageAppearance(p),
@@ -1444,6 +1462,24 @@ async function runCommand(
       case "workspace.theme":
         result = await saveWorkspaceTheme(user, wid(), b.theme === null ? null : workspaceThemeSchema.parse(b.theme));
         break;
+      // Themes (docs/specs/themes.md, modules/appearance/ui-themes-server.ts): the list,
+      // saving and deleting (the instance's: administrators, a workspace's:
+      // owners, one's own), a person's choice and the workspace's default.
+      case "theme.list":
+        result = await themesView(user, wid());
+        break;
+      case "theme.save":
+        result = await saveTheme(user, { id: b.id, scope: b.scope, workspaceId: wid(), theme: b.theme });
+        break;
+      case "theme.delete":
+        result = await deleteTheme(user, b.id);
+        break;
+      case "theme.choose":
+        result = await chooseTheme(user, b.themeId, wid());
+        break;
+      case "workspace.uiTheme":
+        result = await setWorkspaceTheme(user, wid(), b.themeId);
+        break;
       // The workspace's own logo and icon (#1127, modules/publishing/branding.ts): members
       // read them, owners remove them (uploads: POST /api/branding/upload).
       case "workspace.branding":
@@ -1759,6 +1795,7 @@ async function runCommand(
                 };
               },
             );
+            remapFlowletBindings(attrs, mapped);
             if (attrs.href) {
               // Page links and block links (#88) to copied pages.
               const match = /^\/?#page=([^&]+)((?:&block=[\w-]{1,64})?)$/.exec(attrs.href);
@@ -1786,8 +1823,7 @@ async function runCommand(
               .object({ html: z.string().max(2_000_000) })
               .parse(p.data);
             assertDocumentFits(doc.html);
-            const html = rewriteHtml(doc.html);
-            await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, np));
+            await orm.update(documentsTable).set(storedDocument(rewriteHtml(doc.html))).where(eq(documentsTable.page_id, np));
           } else {
             const d = z
               .object({
@@ -2492,7 +2528,7 @@ async function runCommand(
           host.journal_date ? host.parent_id : host.id,
         );
         await orm.update(pagesTable).set({ synced: 1 }).where(eq(pagesTable.id, sid));
-        if (html) await orm.update(documentsTable).set({ html: cleanHtml(html), state: htmlState(html) }).where(eq(documentsTable.page_id, sid));
+        if (html) await orm.update(documentsTable).set(storedDocument(html)).where(eq(documentsTable.page_id, sid));
         result = { id: sid };
         break;
       }
@@ -3354,6 +3390,8 @@ async function runCommand(
         const dbWorkspace = (await write()).workspace_id;
         const instanceOff = await modulesOff(),
           workspaceOff = await workspaceModulesOff(dbWorkspace);
+        // A Flowlet's state and bindings stay as stored (database.flowlet).
+        keepFlowletViews(views, d.views);
         const offView = addedOffViews(instanceOff, d.views, views) ?? addedOffFields(instanceOff, d.fields, fields);
         if (offView) throw moduleOffError(offView);
         const workspaceOffView = addedOffViews(workspaceOff, d.views, views) ?? addedOffFields(workspaceOff, d.fields, fields);
@@ -3371,6 +3409,9 @@ async function runCommand(
         prepareSubtaskFields(await write(), fields, await databaseSettings(pid()));
         // Multi-selects with the workspace's tags as options (#79).
         await prepareTagFields(user, await write(), fields, d.fields);
+        // A text property that becomes a select or multi-select (#1410):
+        // its values become the options (before they get their colours).
+        const optionConversions = await prepareOptionConversions(user, await write(), d.fields, fields);
         // Option colours (#242): new options get the next colour, renamed
         // ones keep theirs.
         colorOptions(fields, d.fields, optionRenamesSchema.parse(b.optionRenames ?? []));
@@ -3431,6 +3472,8 @@ async function runCommand(
         await convertFormattedValues(pid(), d.fields, fields);
         // "Mehrere Personen" switched on or off (#535): lists or the first person.
         await convertPersonValues(pid(), d.fields, fields);
+        // …and the records' values take the options' spelling (#1410).
+        await applyOptionConversions(pid(), optionConversions, fields);
         // "Vorhandene Nummern übernehmen" (#1087): a text or number property
         // that becomes the ticket number gives the records its values as
         // their numbers; `copyName` keeps the old values in a new text
@@ -3469,6 +3512,9 @@ async function runCommand(
         if (b.restoreValues === true) await restoreRemovedValues(pid(), d.fields, fields);
         await forgetAiFields(pid(), aiChanges.removed);
         await configureRelation(user, pid(), d.version, b.relation);
+        // A new "Letzter Kontakt" / "Nächster Schritt" (#1440): filled at once.
+        if (fields.some((f) => (f.type === "last_contact" || f.type === "next_step") && !d.fields.some((o) => o.id === f.id && o.type === f.type)))
+          await (await import("@/modules/databases/record-contact-server")).refreshRecordContacts(pid());
         break;
       }
       case "row.schedule":
@@ -3506,6 +3552,15 @@ async function runCommand(
       case "rows.bulk":
         result = await bulkRows(user, pid(), b);
         break;
+      case "rows.linkCheck": {
+        // "Links prüfen" (#1176): results written into the records.
+        const p = await write();
+        // Several records at once: a version to go back to, as rows.bulk.
+        if (Array.isArray(b.rows) && b.rows.length > 1) await databaseSnapshot(user, p);
+        else await autoDatabaseSnapshot(user, p);
+        result = await writeLinkResults(user, p, (await database(p.id)).fields, b);
+        break;
+      }
       case "row.create": {
         await autoDatabaseSnapshot(user, await write());
         const selectedTemplate = await selectedRowTemplate(pid(), b.templateId);
@@ -3893,11 +3948,15 @@ async function runCommand(
         // when the batches of one file follow each other within seconds.
         const last = (await orm.select({ p: max(rowsTable.position) }).from(rowsTable).where(eq(rowsTable.page_id, pid())))[0]?.p;
         const start = Math.max(Date.now(), Number(last ?? 0) + 1);
+        // A contacts database (#1444): the title follows the imported names
+        // and birthdays repeat, as for records typed in.
+        const contactsImport = await isContactsDatabase(pid());
         // One "imported" entry per record in its activity (#1091).
         await withRowActivity({ k: "import" }, () => forEachAsync(adding, async (i, at) => {
-          const cells = imported[i];
+          const cells = contactsImport ? deriveContactCells(importFields, {}, imported[i], Object.keys(imported[i])) : imported[i];
           const rid = newIds.get(i) ?? id();
-          const html = documents?.[i] ? cleanHtml(documents[i]) : contents?.[i] ? importContentHtml(contents[i]) : "";
+          const html = documents?.[i] || (contents?.[i] ? importContentHtml(contents[i]) : "");
+          const document = html ? storedDocument(html) : null;
           const created = createdTimes[i];
           await orm.insert(rowsTable).values({
             id: rid,
@@ -3916,12 +3975,13 @@ async function runCommand(
             position: start + at,
             created_by: user.id,
             updated_by: user.id,
-            content: html,
+            content: document?.html ?? "",
             // A number of the file, or the next one (the insert trigger).
             number: ticketNumbers?.[i] ?? kept?.numbers.get(i) ?? null,
             ...(created != null && { created_at: nowText(created) }),
           });
-          if (html) await orm.insert(rowDocumentsTable).values({ row_id: rid, state: htmlState(html), html, generation: id() });
+          if (document?.html) await orm.insert(rowDocumentsTable).values({ row_id: rid, ...document, generation: id() });
+          if (contactsImport) await afterContactWrite(pid(), rid);
         }));
         // The notes (#1285): on each added or updated (or unchanged) record;
         // with `report`, how many each row got and skipped.
@@ -4089,6 +4149,14 @@ async function runCommand(
         break;
       case "dashboard.save":
         result = await saveDashboard(await write(), b.tiles);
+        break;
+      // The state or the data sources of a Flowlet's tile and of a database
+      // view "Flowlet" (#1318, modules/shared/flowlet-surfaces.ts).
+      case "dashboard.flowlet":
+        result = await saveFlowletTile(await write(), b);
+        break;
+      case "database.flowlet":
+        result = await saveFlowletView(await write(), b);
         break;
       // Notebooks: sheets, their order and paper, PDF import (modules/notebooks/notebook.ts).
       case "notebook.paper":
@@ -4547,9 +4615,12 @@ async function runCommand(
       case "record.publication.protect":
         result = await recordShareCommand(user, action, b);
         break;
-      case "publication.protect":
-        await protectPublication(await write(), protectionChanges(b));
+      case "publication.protect": {
+        const p = await write();
+        await assertSharingRight(user, p);
+        await protectPublication(p, protectionChanges(b));
         break;
+      }
       case "page.publish": {
         const p = await write();
         const enabled = z.boolean().parse(b.enabled);
@@ -4557,9 +4628,11 @@ async function runCommand(
           user,
           p,
           enabled,
-          z.boolean().optional().parse(b.includeChildren) ?? false,
-          z.boolean().optional().parse(b.allowCopy) ?? true,
-          z.boolean().optional().parse(b.autoChildren) ?? false,
+          // Not given: what the publication had when it was switched off
+          // (#1413, modules/publishing/publication.ts), else the defaults.
+          z.boolean().optional().parse(b.includeChildren),
+          z.boolean().optional().parse(b.allowCopy),
+          z.boolean().optional().parse(b.autoChildren),
           z.boolean().optional().parse(b.externalLinkIcon),
           // Page icon, font and done tasks for visitors (#526).
           b.appearance === undefined ? undefined : publicAppearanceSchema.parse(b.appearance),
@@ -4623,6 +4696,8 @@ async function runCommand(
           internal = b.internal === undefined ? (previous?.internal ?? 1) : b.internal ? 1 : 0;
         // No public form in a journal with a PIN (modules/page-locks/page-locks.ts).
         if (enabled && !internal && await inPinJournal({ id: pid() })) throw new HttpError(423, PIN_JOURNAL_NOT_SHARED);
+        // A public form is a link that outlives a call: not on a call's right alone.
+        if (enabled && !internal) await assertSharingRight(user, formPage);
         // A form that becomes public counts against who may share publicly
         // (#819, modules/publishing/public-sharing.ts); one that stays public does not.
         if (enabled && !internal && !(previous?.enabled && !previous.internal)) await assertMayPublish(user, formPage.workspace_id);
@@ -5270,7 +5345,7 @@ async function runCommand(
           break;
         }
         const created = await createPage(wid(), sid, user.id, title.slice(0, 200), "document");
-        await orm.update(documentsTable).set({ html: body, state: htmlState(body) }).where(eq(documentsTable.page_id, created));
+        await orm.update(documentsTable).set(storedDocument(body)).where(eq(documentsTable.page_id, created));
         result = { id: created };
         break;
       }
@@ -5745,6 +5820,7 @@ const recordEditActions = new Set([
   "row.move",
   "row.schedule",
   "rows.bulk",
+  "rows.linkCheck",
   "rows.transfer",
   "rows.import",
 ]);
@@ -5858,7 +5934,8 @@ import { useFile } from "@/modules/files/file-links";
 import { mediaToPage, mediaToRecord } from "@/modules/databases/media-reuse";
 import { mergeFiles } from "@/modules/whiteboards/file-duplicates";
 import { emptyTrash, purgeTemplate, purgeTrashedPage, restoreTrashedPage, trashDays } from "@/modules/documents/trash";
-import { saveDashboard } from "@/modules/home/dashboard";
+import { saveDashboard, saveFlowletTile } from "@/modules/home/dashboard";
+import { keepFlowletViews, saveFlowletView } from "@/modules/flowlets/flowlet-view";
 import { notebookArchive, notebookCommand } from "@/modules/notebooks/notebook";
 import { discardTemplateDraft, openTemplateDraft, replaceTemplateContent, requireEditableTemplate } from "@/modules/templates/template-drafts";
 import { deleteSticker, deleteTemplate, insertSticker, listStickers, listTemplates, notebookPictures, renameSticker, saveSticker, updateTemplate } from "@/modules/notebooks/notebook-library";

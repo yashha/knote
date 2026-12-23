@@ -204,12 +204,16 @@ async function settlePage(page: Page, idle = 2500) {
   ]);
 }
 
+// A promise a scene left behind (it failed before awaiting it) must not end
+// the run: the scene is a red card already, the others go on.
+process.on("unhandledRejection", (error) => console.warn(`Gallery: a scene left a failed promise behind – ${shortError(error)}`));
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const unknown = options.scenes.filter((id) => !SCENES.some((s) => s.id === id));
   if (unknown.length) throw new Error(`--scene: no scene ${unknown.join(", ")} (see --list)`);
   // The mail scenes need the e2e build's fake mail server (mail-seed.ts).
-  const e2e = options.dist === ".next-e2e" && !options.url && !options.session;
+  const e2e = options.dist === "dist-e2e" && !options.url && !options.session;
   const scenes = SCENES.filter((s) => matches(s, options.only) && (!options.scenes.length || options.scenes.includes(s.id)) && (!s.e2eBuild || e2e));
   const variants = VARIANTS.filter((v) => options.devices.includes(v.device) && options.themes.includes(v.theme));
   if (options.list) {
@@ -399,8 +403,14 @@ async function main() {
         result.givenUp = true;
         result.error ??= shortError(e);
       }
-      // Closing also stops what a timed-out scene still had running.
-      if (result.context) await Promise.allSettled([withDeadline(result.context.close(), 10_000, "close")]);
+      // Closing also stops what a timed-out scene still had running. Route
+      // handlers still waiting on route.fetch() would otherwise throw
+      // "Request context disposed" outside any await and end the whole run
+      // (the scenes after it never rendered); unrouting first lets them go.
+      if (result.context) {
+        await Promise.allSettled([...result.context.pages(), result.context].map((routed) => routed.unrouteAll({ behavior: "ignoreErrors" })));
+        await Promise.allSettled([withDeadline(result.context.close(), 10_000, "close")]);
+      }
       const shot: Shot = {
         scene: scene.id,
         group: scene.group,

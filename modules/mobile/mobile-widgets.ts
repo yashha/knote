@@ -237,7 +237,7 @@ export const dueFilter = (filter: "today" | "overdue" | "open", today: string) =
 
 const taskSettings = z.object({ done: doneSchema.optional() });
 
-async function tasksData(ctx: Context, config: WidgetConfig<"tasks">) {
+export async function tasksData(ctx: Context, config: WidgetConfig<"tasks">) {
   const { user, today } = ctx;
   const keep = dueFilter(config.filter, today);
   // With what puts them in order (modules/database-model/task-order.ts), dropped before sending.
@@ -682,7 +682,7 @@ const writtenOn = async (dayPage: Page, date: string) => {
     });
   return own || await hasEntryData(dayPage.id);
 };
-async function journalData(ctx: Context, config: WidgetConfig<"journal">) {
+export async function journalData(ctx: Context, config: WidgetConfig<"journal">) {
   const { user, today } = ctx;
   const journals = await readablePages(user, ["journal"], 100);
   const chosen = config.journalId

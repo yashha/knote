@@ -19,6 +19,8 @@ export type MailClientPolicy = {
   ai: boolean;
   // "Postfächer teilen erlauben" (modules/mail/mail-shares.ts).
   share: boolean;
+  // "Serienmails erlauben" (modules/mail/serial-mail.ts).
+  serial: boolean;
   oauth: { microsoft: string | null };
   connections: number;
   // Bytes a person may relay per day (both directions), 0: unlimited.
@@ -27,10 +29,13 @@ export type MailClientPolicy = {
   allow: HostRule[];
 };
 export function mailClientPolicyOf(settings: InstanceSettings, env: Record<string, string | undefined> = process.env): MailClientPolicy | null {
-  if (!settings.mailClient || mailClientForcedOff(env)) return null;
+  // The building block "mail" switched off for the instance (Administration
+  // → Instanz → Funktionen, modules/feature-modules/instance-modules.ts) is off as well.
+  if (!settings.mailClient || mailClientForcedOff(env) || settings.modulesOff.includes("mail")) return null;
   return {
     ai: settings.mailClientAi,
     share: settings.mailClientShare,
+    serial: settings.mailClientSerial,
     oauth: { microsoft: settings.mailClientMicrosoftId || null },
     connections: settings.mailRelayConnections,
     dailyBytes: settings.mailRelayDailyMb * 1024 * 1024,
@@ -58,7 +63,7 @@ export async function mailClientBoot(user: Pick<Identity, "demo" | "twoFactorSet
   const settings = await instanceSettings();
   const policy = mailClientPolicyOf(settings);
   if (!policy) return null;
-  return { relay: MAIL_RELAY_PATH, ai: policy.ai, share: policy.share, oauth: policy.oauth, connections: policy.connections, dailyMb: settings.mailRelayDailyMb };
+  return { relay: MAIL_RELAY_PATH, ai: policy.ai, share: policy.share, serial: policy.serial, oauth: policy.oauth, connections: policy.connections, dailyMb: settings.mailRelayDailyMb };
 }
 
 // For the vault API and anything else of the mail client: 404 while it is
@@ -88,7 +93,7 @@ export async function requireMailClientAi(user: Identity | null | undefined) {
 export const OAUTH_CONNECT_ORIGINS = {
   microsoft: ["https://login.microsoftonline.com"],
 } as const;
-export function mailClientConnectOrigins(settings: Pick<InstanceSettings, "mailClient" | "mailClientMicrosoftId">, env: Record<string, string | undefined> = process.env): string[] {
-  if (!settings.mailClient || mailClientForcedOff(env)) return [];
+export function mailClientConnectOrigins(settings: Pick<InstanceSettings, "mailClient" | "mailClientMicrosoftId"> & Partial<Pick<InstanceSettings, "modulesOff">>, env: Record<string, string | undefined> = process.env): string[] {
+  if (!settings.mailClient || mailClientForcedOff(env) || settings.modulesOff?.includes("mail")) return [];
   return [ISPDB_ORIGIN, ...(settings.mailClientMicrosoftId ? OAUTH_CONNECT_ORIGINS.microsoft : [])];
 }

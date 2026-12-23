@@ -1,5 +1,5 @@
 // Tabs in the sidebar (#1082, modules/chat/sidebar-tabs.ts, modules/shared/sidebar-tabs-pref.ts,
-// modules/scheduling/sidebar-month.ts): which tabs show, the tab remembered on the device,
+// modules/shared/sidebar-month.ts): which tabs show, the tab remembered on the device,
 // switching to Chat when a conversation opens, the keys, the badge, the
 // "unread first" order, the small month and the setting saved per person;
 // which tabs show in which order (the layout: parsing, showing and hiding,
@@ -14,7 +14,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-sidebar-tabs-"));
 const tabs = await import("../modules/chat/sidebar-tabs");
-const month = await import("../modules/scheduling/sidebar-month");
+const month = await import("../modules/shared/sidebar-month");
 const pref = { ...(await import("../modules/shared/sidebar-tabs-pref")), ...(await import("../modules/chat/sidebar-tabs-pref-client")) };
 
 const key = (code: string, mods: Partial<Record<"altKey" | "ctrlKey" | "metaKey" | "shiftKey", boolean>> = {}) => ({
@@ -366,9 +366,30 @@ test("the setting: on by default, saved per person, with the bootstrap, validate
   assert.deepEqual(pref.sidebarTabLayoutPref(), tabs.DEFAULT_SIDEBAR_TAB_LAYOUT);
 });
 
+test("an older answer does not undo a tab choice that is still being saved", async () => {
+  const layoutOf = (hidden: string[]) => tabs.sidebarTabLayoutOf({ order: [...tabs.SIDEBAR_TABS], hidden });
+  const first = layoutOf(["favorites"]);
+  const second = layoutOf([]);
+  let answer = () => {};
+  const saved = pref.saveSidebarTabLayoutWith(first, async () => {});
+  const saving = pref.saveSidebarTabLayoutWith(second, () => new Promise<void>((resolve) => (answer = resolve)));
+  await saved;
+  pref.receiveSidebarTabLayout(first);
+  assert.deepEqual(pref.sidebarTabLayoutPref(), second);
+  answer();
+  await saving;
+  // Afterwards the server's word counts again (another device).
+  pref.receiveSidebarTabLayout(first);
+  assert.deepEqual(pref.sidebarTabLayoutPref(), first);
+  // A save that fails is undone.
+  await assert.rejects(pref.saveSidebarTabLayoutWith(second, () => Promise.reject(new Error("offline"))));
+  assert.deepEqual(pref.sidebarTabLayoutPref(), first);
+  pref.setSidebarTabLayoutLocal(undefined);
+});
+
 test("“unread first” is an icon toggle inside the Chat tab's filter field", () => {
   const nav = readFileSync(new URL("../modules/chat/ui/chat-nav.tsx", import.meta.url), "utf8");
-  const field = nav.slice(nav.indexOf('className="tree-filter chat-nav-filter"'));
+  const field = nav.slice(nav.indexOf('className="tree-filter chat-nav-filter'));
   const toggle = field.slice(field.indexOf("chat-nav-unread-first"), field.indexOf("</button>"));
   // Inside the field: the button comes before the field's closing tag.
   assert.ok(field.indexOf("chat-nav-unread-first") < field.indexOf("</div>"));
@@ -380,4 +401,27 @@ test("“unread first” is an icon toggle inside the Chat tab's filter field", 
   const css = readFileSync(new URL("../modules/chat/ui/chat.css", import.meta.url), "utf8");
   assert.match(css, /\.chat-nav-unread-first\.active \{[^}]*color: var\(--blue\)/);
   assert.match(css, /\.chat-nav-unread-first::after \{[^}]*44px/);
+});
+
+test("tab names: all while every full name fits, else the chosen one's, else icons; never cut; no flicker at the edge", () => {
+  const { sidebarTabLabels: labels, sidebarTabWidths: widths, SIDEBAR_TAB_LABELS_SLACK: slack } = tabs;
+  // The phone's drawer: 16 px padding, a 15 px icon, 4 px gap, 40 px minimum; six names.
+  const names = [44, 30, 60, 28, 63, 65];
+  const need = widths({ names, active: 2, icon: 15, padding: 16, gap: 4, between: 0, min: 40 });
+  assert.equal(need.all, names.reduce((s, w) => s + 35 + w, 0));
+  assert.equal(need.active, 5 * 40 + 35 + 60);
+  // Chosen tab "Mail" (short): less room needed than for "Kalender".
+  assert.ok(widths({ names, active: 3, icon: 15, padding: 16, gap: 4, between: 0, min: 40 }).active < need.active);
+  // Gaps between the tabs count.
+  assert.equal(widths({ names, active: 2, icon: 15, padding: 16, gap: 4, between: 2, min: 40 }).active, need.active + 10);
+  // 338 px (a 390 px phone): only the chosen tab named.
+  assert.equal(labels({ width: 338, ...need, current: null }), "active");
+  assert.equal(labels({ width: need.all, ...need, current: null }), "all");
+  assert.equal(labels({ width: need.active - 1, ...need, current: null }), "icons");
+  // Growing past the edge by less than the slack keeps what shows; shrinking below it drops at once.
+  assert.equal(labels({ width: need.all + slack - 1, ...need, current: "active" }), "active");
+  assert.equal(labels({ width: need.all + slack, ...need, current: "active" }), "all");
+  assert.equal(labels({ width: need.all - 1, ...need, current: "all" }), "active");
+  assert.equal(labels({ width: need.active + 2, ...need, current: "icons" }), "icons");
+  assert.equal(labels({ width: need.active, ...need, current: "active" }), "active");
 });

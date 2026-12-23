@@ -12,7 +12,7 @@ Flowplan läuft im Browser, lässt sich als App installieren und funktioniert au
 
 Dokumente speichert Flowplan immer zuerst lokal im Browser (IndexedDB) und gleicht sie mit dem Server ab, sobald er erreichbar ist. Bricht die Verbindung ab, schreibst du einfach weiter; Änderungen anderer werden beim Wiederverbinden zusammengeführt.
 
-Ohne Verbindung steht rechts in der oberen Leiste ein kleines gelbes Symbol. Ein Tipp darauf erklärt, dass du den zuletzt gespeicherten Stand siehst; <kbd>Esc</kbd> oder ein Tipp daneben schließt die Erklärung. Screenreader sagen den Wechsel an. {since=0.9.7} Ein Abbruch von wenigen Sekunden (ein Tunnel) zeigt nichts an. {since=0.15.1}
+Ohne Verbindung steht rechts in der oberen Leiste ein kleines gelbes Symbol. Ein Tipp darauf erklärt, dass du den zuletzt gespeicherten Stand siehst; <kbd>Esc</kbd> oder ein Tipp daneben schließt die Erklärung. Screenreader sagen den Wechsel an. {since=0.9.7} Ein Abbruch von wenigen Sekunden (ein Tunnel) zeigt nichts an. {since=0.16.0}
 
 **Während der Server neu startet** (Update, Wartung), antwortet der Reverse Proxy statt Flowplan – Traefik etwa mit „404 page not found“. Flowplan bleibt auf der Seite, auf der du bist, und behält, was du tippst; es geht an den Server, sobald er wieder da ist. Lädst du die Seite in der Zeit neu, öffnet sich die gespeicherte Kopie, wenn auf diesem Gerät die [Offline-Nutzung](#offline-nutzung-einschalten) an ist. {since=0.9.7}
 
@@ -37,11 +37,11 @@ Zur Kopie gehört die ganze App – nicht nur die Teile, die du online schon ge�
 
 #### Die Kopie bleibt aktuell
 
-Solange Flowplan geöffnet ist, gleicht es die Kopie selbst ab: beim Start, wenn die Verbindung zurückkommt, wenn du die App wieder in den Vordergrund holst, und alle 6 Stunden. Dabei lädt es nur, was sich seit dem letzten Abgleich geändert hat – meist zwei kleine Anfragen.
+Solange Flowplan geöffnet ist, gleicht es die Kopie selbst ab: beim Start, wenn die Verbindung zurückkommt, wenn du die App wieder in den Vordergrund holst, und alle 6 Stunden. Dabei lädt es nur, was sich geändert hat.
 
 - **Neue Seiten** kommen dazu, **geänderte** Seiten, Einträge und Dokumente werden neu geladen.
 - **Gelöschte Seiten** und Seiten, die du nicht mehr lesen darfst (auch ein Journal hinter einer PIN), verschwinden samt ihren Einträgen und Dateien aus der Kopie.
-- Läuft ein Abgleich länger, steht unten links kurz **Offline-Kopie wird aktualisiert …**.
+- Nur bei zu wenig freiem Speicher oder einer Kopie, die nach einem misslungenen Abgleich älter als 7 Tage ist, steht unten in der Seitenleiste **Offline-Kopie nicht aktuell**. {since=0.16.0}
 - Ist die Anmeldung abgelaufen, gleicht Flowplan nicht ab – die vorhandene Kopie bleibt unverändert.
 
 Unter **Einstellungen → Offline & Geräte** steht der Stand, etwa „Offline-Kopie aktualisiert vor 2 Std. · 312 Seiten · 85 MB“. **Jetzt aktualisieren** lädt alle Seiten neu. Während eines Abgleichs steht dort stattdessen, wie weit er ist („Offline-Kopie wird erstellt … 2 von 3“), und die Zeile bleibt oben sichtbar; die Einstellungen, die von der Kopie abhängen, sind bis dahin ausgegraut. {since=0.12.3}
@@ -51,11 +51,11 @@ Unter **Einstellungen → Offline & Geräte** steht der Stand, etwa „Offline-K
 Ohne Verbindung zeigt Flowplan außerdem das Datum der Kopie, wenn sie älter als 7 Tage ist („Offline-Kopie vom 12. Okt.“).
 
 > [!NOTE]
-> Als App installiert (Chrome, Edge, Android), gleicht Flowplan die Kopie auf Wunsch des Browsers auch im Hintergrund ab, wenn die App geschlossen ist (Periodic Background Sync). Ob und wie oft, entscheidet der Browser – meist nur bei häufig genutzten Apps. Einträge und Dateien, die noch nie geöffnet wurden, lädt erst die geöffnete App.
+> Als App installiert (Chrome, Edge, Android), gleicht Flowplan die Kopie auf Wunsch des Browsers auch im Hintergrund ab, wenn die App geschlossen ist (Periodic Background Sync). Ob und wie oft, entscheidet der Browser. Einträge und Dateien, die noch nie geöffnet wurden, lädt erst die geöffnete App.
 
 ### Datenbank-Einträge offline
 
-Änderungen an Einträgen ohne Verbindung erscheinen sofort in den Ansichten und werden auf dem Gerät gesammelt. Sobald die Verbindung zurück ist, gehen sie der Reihe nach an den Server. Ist der Server dabei kurz nicht erreichbar – etwa während eines Neustarts hinter dem Proxy (Antworten 502, 503, 504, 429 oder 408) –, bleiben die Änderungen in der Warteschlange und gehen beim nächsten Versuch hinaus, statt verworfen zu werden. Hat jemand denselben Eintrag inzwischen geändert, führt Flowplan die Änderungen Feld für Feld zusammen; wurde dasselbe Feld auf beiden Seiten geändert oder der Eintrag gelöscht, entscheidest du im Konfliktdialog.
+Änderungen an Einträgen ohne Verbindung erscheinen sofort in den Ansichten und werden auf dem Gerät gesammelt. Sobald die Verbindung zurück ist, gehen sie der Reihe nach an den Server. Ist der Server dabei kurz nicht erreichbar (etwa während eines Neustarts), bleiben die Änderungen in der Warteschlange und gehen beim nächsten Versuch hinaus, statt verworfen zu werden. Hat jemand denselben Eintrag inzwischen geändert, führt Flowplan die Änderungen Feld für Feld zusammen; wurde dasselbe Feld auf beiden Seiten geändert oder der Eintrag gelöscht, entscheidest du im Konfliktdialog.
 
 > [!NOTE]
 > Das Schema einer Datenbank – Eigenschaften und Ansichten – lässt sich nur mit Verbindung ändern.
@@ -118,17 +118,17 @@ In deinem Eingang zum Erfassen zeigt **Sortieren** einen Eintrag nach dem andere
 
 ### Lesezeichen
 
-Lesezeichen landen in der Datenbank **Lesezeichen** des gewählten Bereichs; sie entsteht beim ersten Mal von selbst, mit Link, Website, Ordner, Notiz, Datum und „Gelesen“ sowie den Ansichten Alle, Karten und Ungelesen. Der mitgenommene Artikeltext steht im Eintrag. **Lesezeichen-Datei wählen** importiert die HTML-Datei, die Chrome, Edge, Firefox und Safari beim Exportieren der Lesezeichen erzeugen – samt Ordnern und Datum; Links, die schon da sind, werden übersprungen.
+Lesezeichen landen in der Datenbank **Lesezeichen** des gewählten Bereichs; sie entsteht beim ersten Mal von selbst, mit Link, Website, Ordner, Notiz, Datum und „Gelesen“ sowie den Ansichten Alle, Karten und Ungelesen. Der mitgenommene Artikeltext steht im Eintrag. **Lesezeichen-Datei wählen** importiert die HTML-Datei, die Chrome, Edge, Firefox und Safari beim Exportieren der Lesezeichen erzeugen – samt Ordnern und Datum; Links, die schon da sind, werden übersprungen. Tote Links findet [Links prüfen](/archive-and-upkeep#links-pruefen).
 
 [**Links prüfen**](/browser-extension#defekte-links-finden). {since=0.15.0}
 
 ## Hell und dunkel
 
-Flowplan folgt von sich aus dem Hell- oder Dunkelmodus deines Geräts – auch wenn er sich ändert, während Flowplan offen ist. Unter **Einstellungen → Darstellung & Sprache → Design** wählst du statt **Wie das Gerät** fest **Hell** oder **Dunkel**. {since=0.15.1} Die Wahl gilt pro Gerät. Anmeldung, öffentliche Seiten und Formulare, die Webseite und diese Dokumentation folgen ebenfalls dem Gerät, die Apps auch mit ihren eigenen Bildschirmen und Widgets.
+Flowplan folgt von sich aus dem Hell- oder Dunkelmodus deines Geräts – auch wenn er sich ändert, während Flowplan offen ist. Unter **Einstellungen → Darstellung & Sprache → Design** wählst du statt **Wie das Gerät** fest **Hell** oder **Dunkel**. {since=0.16.0} Die Wahl gilt pro Gerät. Anmeldung, öffentliche Seiten und Formulare, die Webseite und diese Dokumentation folgen ebenfalls dem Gerät, die Apps auch mit ihren eigenen Bildschirmen und Widgets.
 
 **Animationen** legt fest, wie viel sich in Flowplan bewegt. *Normal*: Menüs und Dialoge blenden kurz ein und wachsen dabei leicht aus ihrem Ausgangspunkt, Seitenleisten und Blätter gleiten vom Rand herein; beim Öffnen einer Seite blendet nur der Inhaltsbereich kurz über, der Titel steht sofort an seinem Platz. *Reduziert*: nur kurzes Einblenden, nichts gleitet oder wächst. *Aus*: nichts bewegt sich. Aufklappen, Ziehen und Ablegen und Seitenleisten funktionieren in jeder Stufe gleich. Ist auf deinem Gerät „Bewegung reduzieren“ eingeschaltet, bleiben Animationen immer aus. Die Einstellung gilt für dein Konto auf allen Geräten, auch in der Desktop-App und auf dem Handy. {since=0.9.6}
 
-Unter **Editor** zeigt **Griffe immer anzeigen** den Griff `⋮⋮` wieder neben jedem Block statt nur am Block unter dem Mauszeiger und am Block mit dem Cursor (siehe [Blöcke bearbeiten](/blocks)), und **Zeilennummern standardmäßig anzeigen** schaltet die Zeilennummern für alle Codeblöcke ohne eigene Einstellung ein – beides nur auf diesem Gerät, wie das Erscheinungsbild. **Formatierungsleiste** blendet die feste Leiste über dem Text aus oder ein; ausgeblendet trägt das Textmenü alle Formatierungen (siehe [Text formatieren](/formatting#text-formatieren)). **Seiten in voller Breite anzeigen** lässt alle Seiten und als Seite geöffneten Einträge die ganze Breite des Fensters nutzen, als hätte jede [Volle Breite](/pages-and-spaces#seitenaktionen). Das betrifft nur deine Ansicht: Die Einstellung **Volle Breite** der einzelnen Seite (Menü `…`) bleibt unverändert und gilt weiter für alle anderen. Solange sie an ist, zeigt das Menü `…` **Volle Breite** als eingeschaltet mit dem Hinweis „Deine Einstellung“. {since=0.9.6} **Textkommentare** zeigt offene Textkommentare auf breiten Bildschirmen [am Rand neben dem Text](/collaboration#am-rand-neben-dem-text) oder unter dem Dokument. {since=0.11.0} **Seitenkommentare** zeigt die Kommentare einer Seite [rechts oder über dem Text](/collaboration#seitenkommentare). {since=0.15.1} Diese Einstellungen gelten für dein Konto auf allen Geräten.
+Unter **Editor** zeigt **Griffe immer anzeigen** den Griff `⋮⋮` wieder neben jedem Block statt nur am Block unter dem Mauszeiger und am Block mit dem Cursor (siehe [Blöcke bearbeiten](/blocks)), und **Zeilennummern standardmäßig anzeigen** schaltet die Zeilennummern für alle Codeblöcke ohne eigene Einstellung ein – beides nur auf diesem Gerät, wie das Erscheinungsbild. **Formatierungsleiste** blendet die feste Leiste über dem Text aus oder ein; ausgeblendet trägt das Textmenü alle Formatierungen (siehe [Text formatieren](/formatting#text-formatieren)). **Seiten in voller Breite anzeigen** lässt alle Seiten und als Seite geöffneten Einträge die ganze Breite des Fensters nutzen, als hätte jede [Volle Breite](/pages-and-spaces#seitenaktionen). Das betrifft nur deine Ansicht: Die Einstellung **Volle Breite** der einzelnen Seite (Menü `…`) bleibt unverändert und gilt weiter für alle anderen. Solange sie an ist, zeigt das Menü `…` **Volle Breite** als eingeschaltet mit dem Hinweis „Deine Einstellung“. {since=0.9.6} **Textkommentare** zeigt offene Textkommentare auf breiten Bildschirmen [am Rand neben dem Text](/collaboration#am-rand-neben-dem-text) oder unter dem Dokument. {since=0.11.0} **Seitenkommentare** zeigt die Kommentare einer Seite [rechts oder über dem Text](/collaboration#seitenkommentare). {since=0.16.0} Diese Einstellungen gelten für dein Konto auf allen Geräten.
 
 Unter Seiten und Einträgen zeigt Flowplan **Verwandte Seiten**, **Verlinkt von** bzw. **Verknüpft von** und **Nicht verlinkte Erwähnungen**. Unter **Einstellungen → Darstellung & Sprache → Verwandte Seiten und Rückverweise** hat jeder Bereich einen eigenen Schalter; ausgeschaltet wird er weder angezeigt noch geladen. Die Wahl gilt für dein Konto auf allen Geräten. Ohne eigene Wahl gilt der Standard, den Eigentümer unter **Einstellungen → Arbeitsbereich → Allgemein** festlegen (alles an); **Standard** kehrt zu ihm zurück. {since=0.14.1}
 

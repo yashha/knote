@@ -20,19 +20,23 @@
 // their own.
 import { useCallback, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useSubscription } from "@/modules/ui/ui/effects";
+import { useAbortableTask } from "@/modules/ui/ui/use-abortable-task";
 import { useLiveRef } from "@/modules/ui/ui/use-live-ref";
 import { api } from "@/modules/ui/ui/ui";
 import { expandRows, mergeDelta, windowState, type RowsDelta, type RowWindowInfo, type WindowWant } from "@/modules/database-model/ui/page-rows";
+import type { ColumnSummary } from "@/modules/databases/database-summary";
 import type { Row } from "@/modules/shared/types";
 
 export const WINDOW_STEP = 200;
 const WINDOW_MAX = 1000;
 const REFRESH_MAX = 5000;
 
-type Answer = { total: number; offset: number; rows: RowsDelta["changed"]; cursor: string; summaries?: RowWindowInfo["summaries"] };
+type FooterAnswer = { summaries: Record<string, ColumnSummary | null> };
+type Footer = FooterAnswer & { key: string; cursor: string | undefined };
+type Answer = { total: number; offset: number; rows: RowsDelta["changed"]; cursor: string };
 export type RowsUpdate = (rows: Row[], info: RowWindowInfo | undefined) => { rows: Row[]; info: RowWindowInfo };
 
-export function windowUrl(pageId: string, request: { view?: string; query?: string; searchIn?: string; offset?: number; limit?: number; all?: boolean; ids?: boolean; row?: string; csv?: string[]; content?: boolean }) {
+export function windowUrl(pageId: string, request: { view?: string; query?: string; searchIn?: string; offset?: number; limit?: number; all?: boolean; ids?: boolean; row?: string; csv?: string[]; content?: boolean; summaries?: boolean }) {
   const params = new URLSearchParams();
   if (request.all) params.set("all", "1");
   else if (request.row) params.set("row", request.row);
@@ -42,6 +46,7 @@ export function windowUrl(pageId: string, request: { view?: string; query?: stri
     // The column searched (#1171).
     if (request.query && request.searchIn) params.set("in", request.searchIn);
     if (request.ids) params.set("select", "ids");
+    else if (request.summaries) params.set("summaries", "1");
     else if (request.csv) {
       params.set("format", "csv");
       params.set("columns", request.csv.join(","));
@@ -72,6 +77,7 @@ export function useRowWindow({
   rowId,
   onRows,
   page,
+  footer = false,
 }: {
   pageId: string;
   // The page's answer had no records (rowsPaged); without onRows the view
@@ -99,6 +105,9 @@ export function useRowWindow({
   onRows?: (update: RowsUpdate) => void;
   // A table in pages (#1173): the page to load instead of a growing window.
   page?: { offset: number; size: number } | null;
+  // A table: the footer's calculations over every record of the view,
+  // asked for once its window is there (they take longer).
+  footer?: boolean;
 }) {
   const active = paged && !!onRows;
   const wantedView = all ? "" : viewId;
@@ -163,7 +172,7 @@ export function useRowWindow({
       // A page: exactly its records (#1173).
       if (want.offset !== undefined) {
         const answer = await api<Answer>(windowUrl(pageId, { view: want.viewId, query: want.query, searchIn: want.searchIn, offset: want.offset, limit: want.size }));
-        return () => ({ rows: expandRows(answer.rows, pageId, role), info: { ...want, total: answer.total, cursor: answer.cursor, ...(!!answer.summaries && { summaries: answer.summaries }) } });
+        return () => ({ rows: expandRows(answer.rows, pageId, role), info: { ...want, total: answer.total, cursor: answer.cursor } });
       }
       // A window: as many records as were shown (a refresh), else the first.
       const keep = again ? Math.min(REFRESH_MAX, Math.max(WINDOW_STEP, loaded)) : WINDOW_STEP;
@@ -176,7 +185,7 @@ export function useRowWindow({
         if (offset + answer.rows.length >= answer.total || answer.rows.length === 0) break;
       }
       const head = first!;
-      return () => ({ rows: expandRows(rows, pageId, role), info: { ...want, total: head.total, cursor: head.cursor, ...(!!head.summaries && { summaries: head.summaries }) } });
+      return () => ({ rows: expandRows(rows, pageId, role), info: { ...want, total: head.total, cursor: head.cursor } });
     })()
       .then((update) => {
         if (run !== request.current) return;
@@ -200,9 +209,30 @@ export function useRowWindow({
       loadWindow(`${cursor}|${want.viewId}|${want.query}|${want.searchIn}|${want.all}|${want.spec}|${want.version}|${want.offset ?? ""}|${want.size ?? ""}`, pageId, role, current);
     return () => { receive.current = null; };
   }, [active, fresh, cursor, pageId, want, current, sameView, settling, role, onRowsRef]);
+  // The footer's calculations: after the window, again when the records
+  // change (the last ones stay until the new ones are there); never those
+  // of other filters, sorts or another search.
+  const footerKey = `${want.viewId}|${want.query}|${want.searchIn}|${want.spec}|${want.version}`;
+  const [footerState, setFooterState] = useState<Footer | null>(null);
+  const wantsFooter = active && !all && footer && usable;
+  const loadFooter = useCallback(async (): Promise<Footer | null> => {
+    if (!wantsFooter) return null;
+    const { summaries } = await api<FooterAnswer>(windowUrl(pageId, { view: wantedView, query: wantedQuery, searchIn: wantedColumn, summaries: true }));
+    return { key: footerKey, cursor, summaries };
+  }, [wantsFooter, cursor, footerKey, pageId, wantedView, wantedQuery, wantedColumn]);
+  // One that failed is asked again with the next change.
+  useAbortableTask(loadFooter, {
+    onSuccess: (loaded) => {
+      if (loaded) setFooterState(loaded);
+    },
+    onError: (cause) => console.warn("Loading the footer calculations failed", cause),
+  });
   // The next window, appended (records already there are not repeated).
+  // `until`: as many windows as it takes to have that many records (a long
+  // table scrolled or jumped far ahead, #1417), up to WINDOW_MAX at a time,
+  // each shown as it arrives.
   const more = useRef(false);
-  const loadMore = useCallback(async () => {
+  const loadMore = useCallback(async (until = 0) => {
     const shown = infoRef.current;
     const offset = loadedRef.current;
     // Never more of a window loaded for other filters or sorts: the next one
@@ -210,12 +240,25 @@ export function useRowWindow({
     if (!active || !shown || shown.all || shown.offset !== undefined || more.current || offset === null || offset >= shown.total || (shown.spec ?? "") !== specRef.current) return;
     more.current = true;
     try {
-      const answer = await api<Answer>(windowUrl(pageId, { view: shown.viewId, query: shown.query, searchIn: shown.searchIn, offset, limit: WINDOW_STEP }));
-      onRowsRef.current?.((rows, info) => {
-        if (!info || info.viewId !== shown.viewId || info.query !== shown.query || (info.searchIn || "") !== (shown.searchIn || "") || info.all || info.spec !== shown.spec) return { rows, info: info ?? shown };
-        const known = new Set(rows.map((r) => r.id));
-        return { rows: [...rows, ...expandRows(answer.rows.filter((r) => !known.has(String(r.id))), pageId, role)], info: { ...info, total: answer.total } };
-      });
+      const want = Math.min(shown.total, Math.max(offset + WINDOW_STEP, until));
+      let before = -1;
+      for (;;) {
+        const from = loadedRef.current;
+        if (from === null || from >= want || from === before || (infoRef.current?.spec ?? "") !== (shown.spec ?? "") || specRef.current !== (shown.spec ?? "")) break;
+        const answer = await api<Answer>(windowUrl(pageId, { view: shown.viewId, query: shown.query, searchIn: shown.searchIn, offset: from, limit: Math.min(WINDOW_MAX, Math.max(WINDOW_STEP, want - from)) }));
+        // Loaded anew meanwhile (a change elsewhere): appended now, these
+        // records would leave a hole; asked again from where it ends.
+        if (loadedRef.current !== from) continue;
+        before = from;
+        onRowsRef.current?.((rows, info) => {
+          if (!info || info.viewId !== shown.viewId || info.query !== shown.query || (info.searchIn || "") !== (shown.searchIn || "") || info.all || info.spec !== shown.spec) return { rows, info: info ?? shown };
+          const known = new Set(rows.map((r) => r.id));
+          return { rows: [...rows, ...expandRows(answer.rows.filter((r) => !known.has(String(r.id))), pageId, role)], info: { ...info, total: answer.total } };
+        });
+        if (!answer.rows.length || from + answer.rows.length >= want) break;
+        // The records drawn (and counted) before the next window.
+        await new Promise((done) => setTimeout(done));
+      }
     } catch {
       setFailed(true);
     }
@@ -250,7 +293,7 @@ export function useRowWindow({
     busy,
     failed,
     total: active && usable ? info!.total : null,
-    summaries: active && usable && !all ? info!.summaries : undefined,
+    summaries: active && usable && !all && footerState?.key === footerKey ? footerState.summaries : undefined,
     loadMore,
     selectAll,
     csvUrl,

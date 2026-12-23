@@ -4,7 +4,7 @@ import { useLiveRef } from "@/modules/ui/ui/use-live-ref";
 import { databaseError, reportDatabaseError, useLatestRequest } from "./database-action";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useSubscription } from "@/modules/ui/ui/effects";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   NodeViewWrapper,
   ReactNodeViewRenderer,
@@ -28,6 +28,7 @@ import { MenuContent } from "@/modules/ui/ui/menu-sheet";
 import { ArrowSquareOut, Check, DotsThree, MagnifyingGlass, Trash } from "@phosphor-icons/react";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { registerLinkedDatabase } from "./linked-database-registry";
+import { linkedUrl, takeLinked } from "./linked-preload";
 const DatabaseView = dynamic(() => loadView(() => loadHost("databaseView")), {
   ssr: false,
   loading: () => <ViewSkeleton />,
@@ -93,15 +94,14 @@ function LinkedDatabaseView({
     : null;
   const lockedRef = useLiveRef(!!access?.reading);
   const busy = useRef(0);
-  const url = hostRow
-    ? `/api/pages/${host}/rows/${hostRow}/linked/${block}`
-    : `/api/pages/${host}/linked/${block}`;
+  const url = useMemo(() => linkedUrl(host, block, hostRow), [host, block, hostRow]);
   const start = useLatestRequest(url);
   const load = useCallback(async () => {
     if (busy.current) return;
     const currentRequest = start();
     try {
-      const next = await api<LinkedData>(url);
+      // The first answer may have been loaded with the document (modules/databases/ui/linked-preload.ts).
+      const next = await (takeLinked<LinkedData>(url) ?? api<LinkedData>(url));
       if (currentRequest()) {
         setData(next);
         setError("");
@@ -142,6 +142,13 @@ function LinkedDatabaseView({
     // Reading mode (#1347): the records stay editable, the views as saved.
     if (lockedRef.current && !readingAllows(String(mutation.action)))
       throw new Error(t("Im Lesemodus lassen sich die Ansichten nicht ändern.", "In reading mode the views cannot be changed."));
+    // A record of a related database, made in the relation picker (#1517):
+    // a linked command only reaches this view's own source.
+    if (mutation.action === "row.create" && !!mutation.pageId && mutation.pageId !== data.page.id) {
+      const created = commandAnswerSchema.parse(await api("/api/command", mutation));
+      await load();
+      return created;
+    }
     busy.current++;
     const currentRequest = start();
     setError("");

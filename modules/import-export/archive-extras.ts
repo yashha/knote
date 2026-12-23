@@ -1,6 +1,6 @@
 // Parts of a workspace archive (modules/import-export/archive.ts) beyond pages, records and
 // files: database settings (done rule, workflow, automations, sprints),
-// record access modes, time entries and the status log behind burndown
+// record access modes, time entries, the records' own history and the status log behind burndown
 // charts, journal settings and the trackers of each day, the ink on PDF
 // files, the synced-block flag, the exporter's start page and the page
 // references inside blocks (embedded whiteboards, synced blocks, metrics,
@@ -26,7 +26,9 @@ import { journalOptionsSchema, trackerSchema } from "@/modules/journal/journal-e
 import { parseLayout, layoutBytes, MAX_LAYOUT_BYTES } from "@/modules/shared/home-layout-schema";
 import { parseInk, serializeInk, inkText, INK_LIMITS } from "@/modules/shared/ink/model";
 import { cleanRecognizedMap, parseRecognizedMap } from "@/modules/shared/ink/recognized";
+import { archivedEntries, archivedEntrySchema, importEntries, type ArchivedEntry } from "@/modules/databases/record-entries";
 import type { Field, Row } from "@/modules/shared/types";
+import { remapBindings, remapFlowletBindings } from "@/modules/document-model/flowlet-copy";
 
 // The value of the row an upsert would have inserted.
 const excluded = (column: string) => sql`excluded.${sql.identifier(column)}`;
@@ -53,6 +55,8 @@ export const databaseExtras = {
   // size limit bounds them.
   timeEntries: z.array(timeEntrySchema).max(500_000).optional(),
   statusLog: z.array(statusEntrySchema).max(500_000).optional(),
+  // Calls, meetings, notes and attached mails of the records (#1440).
+  recordEntries: z.array(archivedEntrySchema).max(500_000).optional(),
 };
 const entryValues = z.record(z.string().regex(/^[a-z0-9-]{1,40}$/), z.union([z.number().min(-1e6).max(1e6), z.boolean()]));
 export const pageExtras = {
@@ -96,8 +100,10 @@ export async function exportDatabaseExtras(pageId: string, visibleRows: Set<stri
   const statusLog = (
     await orm.select({ row_id: log.row_id, done: log.done, at: log.at }).from(log).where(eq(log.page_id, pageId)).orderBy(asc(log.at))
   ).filter((e) => visibleRows.has(e.row_id));
+  const recordEntries = (await archivedEntries(pageId)).filter((e) => visibleRows.has(e.row_id));
   return {
     ...(!!settings && { settings }),
+    ...(!!recordEntries.length && { recordEntries }),
     ...(!!timeEntries.length && { timeEntries }),
     ...(!!statusLog.length && { statusLog }),
   };
@@ -158,7 +164,8 @@ export function remapBlockAttributes(attrs: Record<string, string>, pages: Map<s
     if (metric === null) throw new TypeError("Cannot read properties of null (reading 'source')");
     if (z.util.isObject(metric) && isText(metric.source) && pages.has(metric.source)) attrs["data-metric"] = JSON.stringify({ ...metric, source: pages.get(metric.source) });
   }
-  return attrs;
+  // A Flowlet's data sources (#1318): imported databases, others cleared.
+  return remapFlowletBindings(attrs, pages);
 }
 
 // Settings of an imported database: rules act for the person importing,
@@ -216,7 +223,7 @@ export async function importDatabaseSettings(
 
 export async function importDatabaseHistory(
   pageId: string,
-  data: { timeEntries?: z.infer<typeof timeEntrySchema>[]; statusLog?: z.infer<typeof statusEntrySchema>[] },
+  data: { timeEntries?: z.infer<typeof timeEntrySchema>[]; statusLog?: z.infer<typeof statusEntrySchema>[]; recordEntries?: ArchivedEntry[] },
   ctx: { user: string; rows: Map<string, string>; fields: Field[] },
 ) {
   const timeFields = new Set(ctx.fields.filter((f) => f.type === "time").map((f) => f.id));
@@ -232,6 +239,7 @@ export async function importDatabaseHistory(
         end: e.end,
         note: e.note,
       });
+  await importEntries(pageId, data.recordEntries || [], ctx.rows);
   for (const e of data.statusLog || [])
     if (ctx.rows.has(e.row_id))
       await orm.insert(rowStatusLogTable).values({ id: id(), page_id: pageId, row_id: ctx.rows.get(e.row_id)!, done: e.done, at: e.at });
@@ -305,6 +313,8 @@ export async function importHomeLayout(user: string, workspaceId: string, raw: P
       if (!maps.pages.has(config.targetId)) return false;
       config.targetId = maps.pages.get(config.targetId);
     }
+    // A Flowlet's data sources (#1318): imported databases, others cleared.
+    if ("bindings" in config) config.bindings = remapBindings(config.bindings, maps.pages);
     if ("spaceId" in config && config.spaceId !== undefined) {
       if (!maps.spaces.has(config.spaceId)) delete config.spaceId;
       else config.spaceId = maps.spaces.get(config.spaceId);

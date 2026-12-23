@@ -1,4 +1,5 @@
 import { aliasList } from "@/modules/shared/aliases";
+import { parseNumber } from "./table-database";
 import { isMultiPerson, MAX_PEOPLE, personCell, personIds } from "./person-values";
 import { numberCell } from "./field-format";
 import { z } from "zod";
@@ -217,6 +218,8 @@ export function publicFormFields(fields: Field[], internal = false) {
         "progress",
         "time",
         "sla",
+        "last_contact",
+        "next_step",
         ...(internal ? [] : ["person", "relation"]),
       ].includes(f.type),
   );
@@ -315,11 +318,15 @@ export function validateFormValues(
     try {
       if (f.type === "checkbox") cells[f.id] = z.boolean().parse(value);
       else if (f.type === "number") {
-        const number = numberCell(f, value);
+        // A number written as text ("199,99", #1411) is read like an
+        // imported one; the form itself sends numbers.
+        const read = isCellText(value) ? (value.trim() ? (parseNumber(value) ?? Number.NaN) : null) : value;
+        const number = numberCell(f, read);
         cells[f.id] = number;
         if (
           questionStyle(f, config) === "scale" &&
-          (number === null || !Number.isInteger(number) || number < SCALE_MIN || number > SCALE_MAX)
+          number !== null &&
+          (!Number.isInteger(number) || number < SCALE_MIN || number > SCALE_MAX)
         )
           throw new Error();
       } else if (f.type === "multiselect") {

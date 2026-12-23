@@ -1,17 +1,19 @@
 "use client";
 import type { CommandRunner } from "@/modules/platform/command-runner";
 import type { CommandAnswer } from "@/modules/shared/command-answer";
-import { useSubscription } from "@/modules/ui/ui/effects";
+import { useLayoutSync, useSubscription } from "@/modules/ui/ui/effects";
 import { util } from "zod";
 import { choiceChipClass, optionColor } from "@/modules/database-model/option-colors";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { useState, useEffectEvent, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { useState, useEffectEvent, useRef, useSyncExternalStore, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { isCellNumber, isEmptyValue } from "@/modules/database-model/empty-value";
 import { isRequired } from "@/modules/database-model/field-required";
 import { InlineText } from "@/modules/ui/ui/inline-text";
 import { fieldUnit, ratingMax, stripUnit } from "@/modules/database-model/field-format";
 import { parseNumber } from "@/modules/database-model/table-database";
+import { numberDraft, parseNumberInput } from "@/modules/database-model/number-input";
+import { useDecimalSeparator, useNotANumber } from "@/modules/database-model/ui/number-text-input";
 import DateInput from "@/modules/ui/ui/date-input";
 import { useInlineCell } from "./inline-cell-editor";
 import { cellText } from "@/modules/database-model/database";
@@ -31,7 +33,8 @@ import { TagCellInput } from "./tag-cell-input";
 import { OptionInput, type CreateOption } from "./option-picker";
 import { isMultiPerson, personIds } from "@/modules/database-model/person-values";
 import { PageIcon, reportError } from "@/modules/ui/ui/ui";
-import { Cube, Eye, PencilSimple } from "@phosphor-icons/react";
+import { searchRelation } from "@/modules/databases/relation-search";
+import { Cube, Eye, PencilSimple, Plus } from "@phosphor-icons/react";
 import { isModelName } from "@/modules/files/model-formats";
 import { isHtmlName } from "@/modules/files/html-files";
 import { openHtml } from "@/modules/viewers/ui/html-viewer";
@@ -43,6 +46,10 @@ import { fileImageProps } from "./file-image-viewer";
 import { FileNameField } from "@/modules/files/ui/file-name-field";
 import { onFileRenamed as subscribeFileRenamed } from "@/modules/files/ui/file-rename";
 type RelationRow = Pick<Row, "id" | "cells" | "icon">;
+// The records of a relation's database that can be made in its picker (#1517):
+// the database's name and what creates one there; true once it is there. The
+// id is the picker's, so trying the same title again never makes a second one.
+export type RelationCreate = { database: string; create: (id: string, title: string) => Promise<boolean> };
 export type CellFile = { url: string; name: string; mime: string };
 // The editor of formatted text (#126) loads with the first text cell that
 // is edited (TipTap is shared with the comment composer's chunk). Without a
@@ -147,6 +154,7 @@ function CellInputBody({
   formatted,
   multiline = false,
   optionPicker,
+  relationCreate,
   keep = false,
 }: {
   // A required property's value that may not become empty (CellInput).
@@ -156,6 +164,10 @@ function CellInputBody({
   // for people who may change its properties. Left out (forms, bulk
   // changes, shared records): the plain list and checkboxes.
   optionPicker?: { create?: CreateOption };
+  // "+ Create …" in a relation's picker (#1517), for people who may create
+  // records in the related database. Left out for forms, shared records and
+  // page properties.
+  relationCreate?: RelationCreate;
   // A formatted text property (#126, modules/shared/inline-markdown.ts) edited with
   // its formatting. Left out for the title, page properties and forms
   // (answers are plain text; the server escapes them).
@@ -192,12 +204,25 @@ function CellInputBody({
   const sprints = useSprints();
   const inCell = useInlineCell();
   const rich = useRichTextEditor(f.type === "text" && !!formatted);
-  const stored = cellText(value);
+  // Numbers are typed as text (#1411): a decimal comma counts whatever the
+  // browser's language; what cannot be read is marked, never saved.
+  const decimal = useDecimalSeparator();
+  const notANumber = useNotANumber();
+  const isNumber = f.type === "number";
+  const readNumber = (text: string) => (text.trim() === "" ? null : parseNumberInput(text, decimal));
+  const stored = isNumber ? numberDraft(value, decimal) : cellText(value);
   const [edit, setEdit] = useState<{ text: string; source: string | null } | null>(null);
   // A previous save can arrive while the next edit is still being typed.
   // Only follow the stored value once the current draft has been submitted.
-  if (edit && edit.source !== null && edit.source !== stored) setEdit(null);
+  // A number typed as "1,50" stays as typed when it is the value.
+  if (edit && edit.source !== null && edit.source !== stored)
+    setEdit(isNumber && edit.text.trim() !== "" && readNumber(edit.text) === value ? { ...edit, source: stored } : null);
   const draft = edit?.text ?? stored;
+  const numberInvalid = isNumber && draft.trim() !== "" && readNumber(draft) === null;
+  const numberInput = useRef<HTMLInputElement>(null);
+  useLayoutSync(() => {
+    numberInput.current?.setCustomValidity(numberInvalid ? notANumber : "");
+  }, [numberInvalid, notANumber]);
   // What was typed into a plain field (commit "blur") and not saved yet.
   type PlainValue = string | string[] | number | null;
   const unsaved = useRef<{ value: PlainValue } | null>(null);
@@ -221,7 +246,7 @@ function CellInputBody({
     if (e.key !== "Enter" || commit !== "blur") return;
     e.preventDefault();
     e.currentTarget.blur();
-    if (draft === stored) onCancel?.();
+    if (isNumber ? !numberInvalid && readNumber(draft) === (value ?? null) : draft === stored) onCancel?.();
   };
   // They also save when they unmount: a record closed with Escape or a
   // click outside removes the field without a blur.
@@ -308,6 +333,8 @@ function CellInputBody({
         value={Array.isArray(value) ? value : []}
         disabled={disabled}
         single={!!f.parent}
+        create={relationCreate}
+        draft={commit === "change"}
         onChange={onChange}
       />
     );
@@ -513,14 +540,16 @@ function CellInputBody({
               const n = stripped === text ? null : parseNumber(stripped);
               if (n === null) return;
               e.preventDefault();
-              return typed(String(n), n);
+              return typed(numberDraft(n, decimal), n);
             }
           : undefined
       }
+      ref={isNumber ? numberInput : undefined}
+      inputMode={isNumber ? "decimal" : undefined}
+      aria-invalid={numberInvalid || undefined}
+      title={numberInvalid ? notANumber : undefined}
       type={
-        f.type === "number"
-          ? "number"
-          : f.type === "email"
+        f.type === "email"
             ? "email"
             : f.type === "url"
               ? "url"
@@ -528,45 +557,65 @@ function CellInputBody({
                 ? "tel"
                 : "text"
       }
-      step={f.type === "number" ? "any" : undefined}
       disabled={disabled}
       autoFocus={!!editing}
       value={draft}
       placeholder={placeholder ?? t("Leer", "Empty")}
       onChange={(e) => {
-        const next =
-          f.type === "number"
-            ? e.target.value === ""
-              ? null
-              : Number(e.target.value)
-            : e.target.value;
-        return typed(e.target.value, next);
+        if (isNumber && e.target.value.trim() !== "" && readNumber(e.target.value) === null) {
+          // Not a number: nothing is saved, the input says so.
+          setEdit({ text: e.target.value, source: commit === "change" ? stored : null });
+          unsaved.current = null;
+          return;
+        }
+        return typed(e.target.value, isNumber ? readNumber(e.target.value) : e.target.value);
       }}
       onKeyDown={enterSaves}
-      onBlur={() =>
-        blurred(
-          f.type === "number" ? (draft === "" ? null : Number(draft)) : draft,
-        )
-      }
+      onBlur={() => {
+        if (numberInvalid) {
+          unsaved.current = null;
+          return;
+        }
+        return blurred(isNumber ? readNumber(draft) : draft);
+      }}
     />
   );
-  if (!unit) return input;
-  return (
-    <span className="number-unit-input flex items-center gap-fixed-6 min-w-[0]">
-      {input}
-      <span className="number-unit flex-none text-secondary-text whitespace-nowrap" aria-hidden="true">
-        {unit}
-      </span>
+  // Outside a table cell the message shows under the input.
+  const error = numberInvalid && !inCell && (
+    <span className="field-error number-input-error" role="alert">
+      {notANumber}
     </span>
+  );
+  if (!unit)
+    return error ? (
+      <>
+        {input}
+        {error}
+      </>
+    ) : (
+      input
+    );
+  return (
+    <>
+      <span className="number-unit-input flex items-center gap-fixed-6 min-w-[0]">
+        {input}
+        <span className="number-unit flex-none text-secondary-text whitespace-nowrap" aria-hidden="true">
+          {unit}
+        </span>
+      </span>
+      {error}
+    </>
   );
 }
 
 function RelationPicker({
   name,
-  rows,
+  rows: given,
   value,
   disabled,
   single = false,
+  create,
+  draft = false,
   onChange,
 }: {
   name: string;
@@ -575,6 +624,11 @@ function RelationPicker({
   disabled?: boolean;
   // One record only (parent record of subtasks).
   single?: boolean;
+  // Only for people who may create records in the related database (#1517).
+  create?: RelationCreate;
+  // A value that is saved with others later (bulk change, quick add): once
+  // the picker is gone, so is what the value belonged to.
+  draft?: boolean;
   onChange: (value: string[]) => void | ReturnType<CommandRunner>;
 }) {
   const t = useT();
@@ -585,11 +639,31 @@ function RelationPicker({
     [pending, setPending] = useState(false);
   if (picked && picked.key !== key) setPicked(null);
   const selection = picked?.ids ?? value;
+  const [creating, setCreating] = useState(false),
+    [failure, setFailure] = useState(""),
+    // Records made here, until the reloaded view brings them.
+    [made, setMade] = useState<{ id: string; title: string }[]>([]);
+  // Set before the next render: a double click or a held Enter asks twice.
+  const busy = useRef(false);
+  const attempt = useRef<{ id: string; title: string } | null>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const online = useOnline();
+  // As last rendered: creating takes a moment, in which the record's data
+  // was loaded again. Kept when the picker closes meanwhile: the new record
+  // still joins what was linked last, not what was linked when it started.
+  const latest = useRef({ key, selection, onChange, open: true });
+  useLayoutSync(() => {
+    latest.current = { key, selection, onChange, open: true };
+    return () => {
+      latest.current = { ...latest.current, open: false };
+    };
+  }, [key, selection, onChange]);
   async function change(next: string[]) {
-    setPicked({ key, ids: next });
+    const now = latest.current;
+    setPicked({ key: now.key, ids: next });
     setPending(true);
     try {
-      const result = await onChange(next);
+      const result = await now.onChange(next);
       if (result === null || result === false) setPicked(null);
     } catch (error) {
       setPicked(null);
@@ -598,25 +672,76 @@ function RelationPicker({
       setPending(false);
     }
   }
-  const filtered = (rows || []).filter((r) =>
-    cellText(r.cells.title)
-      .toLocaleLowerCase("de")
-      .includes(query.toLocaleLowerCase("de")),
-  );
+  const rows: RelationRow[] | undefined = given && [
+    ...given,
+    ...made.filter((m) => !given.some((r) => r.id === m.id)).map((m) => ({ id: m.id, cells: { title: m.title } })),
+  ];
+  const found = searchRelation(rows || [], query, (r) => cellText(r.cells.title));
+  const filtered = found.matches;
+  // Not without a connection: the new record could not be shown anywhere.
+  const newTitle = rows && create && online && !disabled ? found.create : undefined;
+  async function createRecord() {
+    if (!newTitle || !create || busy.current || pending) return;
+    busy.current = true;
+    // Reached by keyboard, "+ Create" goes away with the focus on it.
+    if (document.activeElement?.classList.contains("relation-create")) search.current?.focus({ preventScroll: true });
+    setCreating(true);
+    setFailure("");
+    const record = attempt.current?.title === newTitle ? attempt.current : { id: crypto.randomUUID(), title: newTitle };
+    attempt.current = record;
+    try {
+      if (!(await create.create(record.id, record.title))) throw new Error("");
+      attempt.current = null;
+      setMade((list) => [...list, record]);
+      if (!latest.current.open && draft) return;
+      // The text stays: the list shows the new record, ticked.
+      const now = latest.current.selection;
+      await change(single ? [record.id] : [...now.filter((id) => id !== record.id), record.id]);
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : "";
+      setFailure(t(`„${record.title}“ wurde nicht erstellt.`, `“${record.title}” was not created.`) + (reason ? ` ${reason}` : ""));
+    } finally {
+      busy.current = false;
+      setCreating(false);
+    }
+  }
+  // ↓ and ↑ move through the search, the records and "+ Create", Enter in the
+  // search creates when nothing else is found.
+  function keyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.nativeEvent.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Enter" && e.target === search.current) {
+      if (!newTitle || filtered.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) createRecord().catch(reportError);
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const stops = [...e.currentTarget.querySelectorAll<HTMLElement>('input[type="search"], .relation-options input:not(:disabled), .relation-create')];
+    const at = stops.findIndex((stop) => stop === e.target);
+    if (at < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    stops[(at + (e.key === "ArrowDown" ? 1 : -1) + stops.length) % stops.length].focus();
+  }
   return (
-    <div className="relation-picker">
+    <div className="relation-picker" onKeyDown={keyDown}>
       <input
+        ref={search}
         type="search"
         aria-label={t(`${name}: Einträge suchen`, `${name}: search records`)}
         placeholder={t("Einträge suchen …", "Search records …")}
         value={query}
-        disabled={disabled || pending || !rows}
+        disabled={disabled || !rows}
+        // Not disabled meanwhile: the field keeps the focus.
+        readOnly={pending || creating}
         onChange={(e) => {
           setQuery(e.target.value);
           setLimit(50);
+          setFailure("");
         }}
       />
-      <small>
+      <small aria-live="polite">
         {selection.length} {t("ausgewählt", "selected")}
         {rows
           ? ` · ${filtered.length === 1 ? t("1 Treffer", "1 match") : t(`${filtered.length} Treffer`, `${filtered.length} matches`)}`
@@ -627,7 +752,7 @@ function RelationPicker({
           <label className="checkbox-label" key={r.id}>
             <input
               type="checkbox"
-              disabled={disabled || pending}
+              disabled={disabled || pending || creating}
               checked={selection.includes(r.id)}
               onChange={(e) =>
                 change(
@@ -648,6 +773,31 @@ function RelationPicker({
           <p className="muted">{t("Keine passenden Einträge.", "No matching records.")}</p>
         )}
       </div>
+      {/* Below the scrolling list, so it shows however many records match. */}
+      {newTitle && create && (
+        <button
+          className="relation-create mt-1 flex min-h-(--control-md) w-full items-center justify-start gap-2 rounded-sm border-0 bg-transparent px-2 py-1 text-start text-sm text-foreground hover:bg-hover aria-busy:cursor-progress aria-busy:text-secondary-text pointer-coarse:min-h-(--control-touch)"
+          type="button"
+          aria-disabled={creating || pending || undefined}
+          aria-busy={creating || undefined}
+          // The focus stays in the search: a table cell's editor closes once
+          // the focus leaves it (Safari does not focus a clicked button).
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => { createRecord().catch(reportError); }}
+        >
+          <Plus size={14} className="flex-none text-secondary-text" aria-hidden="true" />
+          <span className="min-w-0 wrap-anywhere">
+            {create.database
+              ? t(`„${newTitle}“ in ${create.database} erstellen`, `Create “${newTitle}” in ${create.database}`)
+              : t(`„${newTitle}“ erstellen`, `Create “${newTitle}”`)}
+          </span>
+        </button>
+      )}
+      {failure && (
+        <p className="error field-error" role="alert">
+          {failure}
+        </p>
+      )}
       {filtered.length > limit && (
         <button
           className="button"
@@ -661,13 +811,29 @@ function RelationPicker({
         <button
           className="button"
           type="button"
-          disabled={disabled || pending || !rows}
-          onClick={() => change([])}
+          disabled={disabled || pending || creating || !rows}
+          // The second click of a double click on "+ Create", which stood here.
+          onClick={(e) => { if (e.detail <= 1) change([]).catch(reportError); }}
         >
           {t("Auswahl leeren", "Clear selection")}
         </button>
       )}
     </div>
+  );
+}
+// Whether this device has a connection.
+function useOnline() {
+  return useSyncExternalStore(
+    (changed) => {
+      window.addEventListener("online", changed);
+      window.addEventListener("offline", changed);
+      return () => {
+        window.removeEventListener("online", changed);
+        window.removeEventListener("offline", changed);
+      };
+    },
+    () => navigator.onLine,
+    () => true,
   );
 }
 

@@ -22,11 +22,11 @@ import { useAbortableTask } from "@/modules/ui/ui/use-abortable-task";
 import { LOCALE_TAG, WEEK_START } from "@/modules/i18n/locale-tag";
 import { clockOptions } from "@/modules/ui/clock";
 import { addDays, endOfWeek, moveFocus, startOfWeek } from "@/modules/shared/date-grid";
-import { agendaDays, dayOf, meetingLive, monthGrid, shiftMonth, weekdayOrder, type AgendaDay, type AgendaEntry } from "@/modules/scheduling/sidebar-month";
+import { agendaDays, dayOf, meetingLive, monthGrid, shiftMonth, weekdayOrder, type AgendaDay, type AgendaEntry } from "@/modules/shared/sidebar-month";
 import { localDay, localZone } from "@/modules/ui/ui/format";
 import { displayWeekdayDate } from "@/modules/shared/display-date";
 import type { MeetingListItem } from "@/modules/calls/meetings";
-import { meetingHash } from "@/modules/calls/meeting-rules";
+import { meetingHash } from "@/modules/shared/meeting-rules";
 import { AGENDA_DAYS, agendaEvents, weekMeetings, type DayEvent, type WidgetAnswer } from "./sidebar-calendar-data";
 import { ListSkeleton } from "@/modules/ui/ui/skeleton";
 
@@ -59,7 +59,7 @@ const EMPTY = "sidebar-empty block mx-5.5 mt-0.5 mb-1.5 text-sm text-muted-foreg
 const AGENDA = "mb-1.5";
 const AGENDA_DAY = "mx-5.5 mt-2.5 mb-0.5 text-xs font-semibold tracking-normal normal-case";
 const AGENDA_LIST = "m-0 list-none p-0";
-const EVENT = "favorite-nav [border:0] [background:none] font-inherit text-left no-underline items-center gap-2 py-1.25";
+const EVENT = "favorite-nav flex justify-start [border:0] [background:none] font-inherit text-left no-underline items-center gap-2 py-1.25";
 const EVENT_TIME = "min-w-11 flex-none text-sm leading-[1.2] tabular-nums";
 const EVENT_TITLE = "flex min-w-0 flex-1 flex-col leading-[1.25] [&>small]:truncate [&>small]:text-xs [&>small]:text-muted-foreground [&>span]:truncate";
 const EVENT_NOW = "flex-none text-xs font-semibold text-ok";
